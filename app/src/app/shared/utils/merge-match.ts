@@ -23,7 +23,7 @@ export function suggestMatches(source: Listing, candidates: Listing[]): MergeSug
 
 export function isPossibleMatch(source: Listing, candidate: Listing): boolean {
   if (candidate.postalCode !== source.postalCode) return false;
-  if (source.price === null || candidate.price === null) return true;
+  if (source.price === null || candidate.price === null || sameAddress(source, candidate)) return true;
   const [earlier, later] = candidate.firstSeenAt <= source.firstSeenAt ? [candidate, source] : [source, candidate];
   return later.price! <= earlier.price!;
 }
