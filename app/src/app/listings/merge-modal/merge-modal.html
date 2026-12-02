@@ -55,8 +55,12 @@
         <div class="text-sm font-medium text-gray-900 truncate">{{ candidate.price | price }} - {{ candidate.title }}</div>
         <div class="text-xs text-gray-500">{{ candidate.locality }} ({{ candidate.postalCode }}) · {{ candidate.agencyName ?? unknownAgency }}</div>
         <div class="text-xs text-gray-400">
-          {{ candidate.netHabitableSurface ?? '?' }} m² · {{ candidate.bedroomCount ?? '?' }} ch. · vue le {{ candidate.firstSeenAt | date: 'dd/MM/yy' }}@if (candidate.removedAt) { · disparue le
-            {{ candidate.removedAt | date: 'dd/MM/yy' }}}
+          {{ candidate.netHabitableSurface ?? '?' }} m² · {{ candidate.bedroomCount ?? '?' }} ch. ·
+          @if (candidate.removedAt) {
+            en ligne du {{ candidate.firstSeenAt | date: 'dd/MM/yy' }} au {{ candidate.removedAt | date: 'dd/MM/yy' }}
+          } @else {
+            vue le {{ candidate.firstSeenAt | date: 'dd/MM/yy' }}
+          }
         </div>
       </div>
       <button type="button" class="primary small ml-auto shrink-0" [disabled]="merging" (click)="$event.stopPropagation(); merge(candidate)">
