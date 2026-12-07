@@ -55,9 +55,10 @@ export class ImmowebService {
     const pageCount = Math.min(MAX_PAGES, Math.ceil(first.totalItems / first.results.length));
     const otherPages = Array.from({ length: pageCount - 1 }, (_, index) => index + 2);
     const rest = await mapWithConcurrency(otherPages, PAGE_CONCURRENCY, (page) => this.fetchPage(url, params, page));
-    const listings = [first, ...rest].flatMap((page) => page.results.map((raw) => this.mapListing(raw)));
+    const results = [first, ...rest].flatMap((page) => page.results);
+    const complete = new Set(results.map((raw) => raw.id)).size >= first.totalItems;
+    const listings = results.filter((raw) => !raw?.transaction?.sale?.lifeAnnuity).map((raw) => this.mapListing(raw));
 
-    const complete = new Set(listings.map((l) => l.immowebId)).size >= first.totalItems;
     this.logger.log(`[${search.id}] ${pageCount} page(s): ${listings.length}/${first.totalItems}${complete ? '' : ' (incomplete, removals skipped)'}`);
     return { listings, complete };
   }
