@@ -66,11 +66,10 @@ export class MergeModal {
       if (seen.has(l.immowebId)) return false;
       seen.add(l.immowebId);
       if (!query) return true;
-      return (
-        l.title.toLowerCase().includes(query) ||
-        (l.locality ?? '').toLowerCase().includes(query) ||
-        (l.postalCode ?? '').toLowerCase().includes(query) ||
-        (l.agencyName ?? '').toLowerCase().includes(query)
+      return [l, ...(l.groupHistory ?? [])].some(
+        (m) =>
+          query.includes(String(m.immowebId)) ||
+          [m.street, m.title, m.locality, m.postalCode, m.agencyName].some((field) => (field ?? '').toLowerCase().includes(query)),
       );
     });
   }
