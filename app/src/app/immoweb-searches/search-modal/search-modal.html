@@ -10,7 +10,7 @@
 
           <div class="field">
             <label for="propertyType">Type de bien</label>
-            <app-dropdown [items]="propertyTypeOptions" [attributes]="['value']" [(ngModel)]="draft.propertyType" id="propertyType" name="propertyType"></app-dropdown>
+            <app-dropdown [items]="propertyTypeOptions" [attributes]="['value']" [clearable]="false" [(ngModel)]="draft.propertyType" id="propertyType" name="propertyType"></app-dropdown>
           </div>
 
           <div class="field">

@@ -29,6 +29,7 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
   @Input() disabled: boolean = false;
   @Input() returnObjects: boolean = false;
   @Input() badge: boolean = false;
+  @Input() clearable: boolean = true;
   @Input() colorFn?: (item: any) => string;
   @Input() disabledFn?: (item: any) => string | null | undefined;
 
@@ -147,6 +148,20 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
 
     this.propagateChange(this.returnObjects ? (this.multi ? this.selectedItems : this.selectedItems[0]) : (this.multi ? this.selectedIds : this.selectedIds[0]));
     this.change.emit(this.returnObjects ? this.selectedItems : this.selectedIds);
+    this.selectItems();
+  }
+
+  get showClear(): boolean {
+    return this.clearable && !this.multi && !this.disabled && this.selectedItems.length > 0;
+  }
+
+  clear(event: Event) {
+    event.stopPropagation();
+    this.selectedIds = [];
+    this.selectedItems = [];
+    this.isExpanded = false;
+    this.propagateChange(null);
+    this.change.emit([]);
     this.selectItems();
   }
 

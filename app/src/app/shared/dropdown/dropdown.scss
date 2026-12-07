@@ -38,7 +38,15 @@
   }
 }
 
+.clear {
+  @apply absolute right-8 top-1/2 -translate-y-1/2 z-1 flex items-center justify-center size-5 p-0 border-0 bg-transparent text-gray-400 cursor-pointer hover:text-gray-600;
+}
+
 .selection {
+  &.clearable {
+    @apply pr-14;
+  }
+
   @apply w-full min-h-9 flex gap-2 flex-wrap items-center pr-10 pl-3 py-1 rounded-lg bg-white border border-gray-200;
 
   .placeholder {

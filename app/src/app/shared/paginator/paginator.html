@@ -1,6 +1,6 @@
 <div class="flex items-center justify-end gap-3 text-sm text-gray-600">
   @if (!compact) {
-    <app-dropdown [items]="sizeItems" [attributes]="['value']" [ngModel]="pageSize" (ngModelChange)="pageSizeChange.emit($event)" />
+    <app-dropdown [items]="sizeItems" [attributes]="['value']" [clearable]="false" [ngModel]="pageSize" (ngModelChange)="pageSizeChange.emit($event)" />
   }
   @if (!compact) {
     <span class="whitespace-nowrap">{{ rangeLabel }}</span>
