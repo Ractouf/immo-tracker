@@ -3,6 +3,7 @@ import { ImmowebSearch } from './immoweb-search.model';
 import { FetchedListing, ImmowebService } from './immoweb.service';
 import { Listing, ListingStatus, SyncSummary } from './listing.model';
 import { ListingsStore } from './listings.store';
+import { mapWithConcurrency } from '../utils/concurrency';
 
 @Injectable()
 export class ListingsService {
@@ -17,7 +18,7 @@ export class ListingsService {
     const fetchedById = new Map<number, { item: FetchedListing; searchIds: Set<string> }>();
     const fetchedPerSearch = await Promise.all(searches.map((search) => this.immoweb.fetchAllListings(search)));
     for (const [index, search] of searches.entries()) {
-      for (const item of fetchedPerSearch[index]) {
+      for (const item of fetchedPerSearch[index].listings) {
         const entry = fetchedById.get(item.immowebId);
         if (entry) entry.searchIds.add(search.id);
         else fetchedById.set(item.immowebId, { item, searchIds: new Set([search.id]) });
@@ -93,15 +94,17 @@ export class ListingsService {
       byId.set(item.immowebId, updated);
     }
 
-    const ranSearchIds = new Set(searches.map((s) => s.id));
+    const ranSearchIds = new Set(searches.filter((_, index) => fetchedPerSearch[index].complete).map((s) => s.id));
+    const missing = [...byId.values()].filter(
+      (listing) => !listing.removedAt && !seenIds.has(listing.immowebId) && (!listing.searchIds?.length || listing.searchIds.some((id) => ranSearchIds.has(id))),
+    );
+    const gone = await mapWithConcurrency(missing, 3, (listing) => this.immoweb.isGone(listing.url));
     let disparues = 0;
-    for (const listing of byId.values()) {
-      const coveredByThisSync = !listing.searchIds?.length || listing.searchIds.some((id) => ranSearchIds.has(id));
-      if (coveredByThisSync && !seenIds.has(listing.immowebId) && !listing.removedAt) {
-        listing.removedAt = now;
-        listing.updatedAt = now;
-        disparues += 1;
-      }
+    for (const [index, listing] of missing.entries()) {
+      if (!gone[index]) continue;
+      listing.removedAt = now;
+      listing.updatedAt = now;
+      disparues += 1;
     }
 
     const all = Array.from(byId.values());

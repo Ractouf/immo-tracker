@@ -37,7 +37,7 @@ export interface FetchedListing {
 export class ImmowebService {
   private readonly logger = new Logger(ImmowebService.name);
 
-  async fetchAllListings(search: ImmowebSearch): Promise<FetchedListing[]> {
+  async fetchAllListings(search: ImmowebSearch): Promise<{ listings: FetchedListing[]; complete: boolean }> {
     const url = `${SEARCH_URL}/${search.propertyType}/for-sale`;
     const params: Record<string, string> = {
       countries: 'BE',
@@ -50,15 +50,25 @@ export class ImmowebService {
     if (search.minBedroomCount !== null) params.minBedroomCount = String(search.minBedroomCount);
 
     const first = await this.fetchPage(url, params, 1);
-    if (first.results.length === 0) return [];
+    if (first.results.length === 0) return { listings: [], complete: first.totalItems === 0 };
 
     const pageCount = Math.min(MAX_PAGES, Math.ceil(first.totalItems / first.results.length));
     const otherPages = Array.from({ length: pageCount - 1 }, (_, index) => index + 2);
     const rest = await mapWithConcurrency(otherPages, PAGE_CONCURRENCY, (page) => this.fetchPage(url, params, page));
     const listings = [first, ...rest].flatMap((page) => page.results.map((raw) => this.mapListing(raw)));
 
-    this.logger.log(`[${search.id}] ${pageCount} page(s): ${listings.length}/${first.totalItems}`);
-    return listings;
+    const complete = new Set(listings.map((l) => l.immowebId)).size >= first.totalItems;
+    this.logger.log(`[${search.id}] ${pageCount} page(s): ${listings.length}/${first.totalItems}${complete ? '' : ' (incomplete, removals skipped)'}`);
+    return { listings, complete };
+  }
+
+  async isGone(url: string): Promise<boolean> {
+    try {
+      const response = await axios.get<string>(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
+      return response.status === 404 || response.status === 410 || response.data.includes('"isSoldOrRented":true');
+    } catch {
+      return false;
+    }
   }
 
   private async fetchPage(url: string, params: Record<string, string>, page: number): Promise<{ totalItems: number; results: any[] }> {
