@@ -46,6 +46,7 @@ export class Card {
     this._listing = value;
     this.ownerNoteDraft = value.ownerNote ?? '';
     this.priceHistory = propertyPriceHistory(value);
+    this.onlineSince = [value, ...(value.groupHistory ?? [])].map((l) => l.firstSeenAt).reduce((a, b) => (new Date(b) < new Date(a) ? b : a));
     this.pricePerSqm = value.price !== null && value.netHabitableSurface ? Math.round(value.price / value.netHabitableSurface) : null;
     this.refreshSearches();
   }
@@ -62,6 +63,7 @@ export class Card {
   searches: ImmowebSearch[] = [];
   priceHistory: PriceHistoryEntry[] = [];
   pricePerSqm: number | null = null;
+  onlineSince = '';
 
   private _listing!: Listing;
 

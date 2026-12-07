@@ -62,7 +62,7 @@
 
     @if (mode === 'removed') {
       <div class="mt-1 text-sm text-gray-500">
-        <span>En ligne du {{ listing.firstSeenAt | date }} au {{ listing.removedAt | date }}</span>
+        <span>En ligne du {{ onlineSince | date }} au {{ listing.removedAt | date }}</span>
       </div>
     }
 
