@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { BRUSSELS_MUNICIPALITIES } from '../../shared/constants/municipalities';
 import { ThousandSeparatorDirective } from '../../shared/directives/thousand-separator.directive';
 import { Dropdown } from '../../shared/dropdown/dropdown';
@@ -22,7 +22,6 @@ export class ImmowebSearchModal {
 
   modalOpen = false;
   draft: SearchDraft | null = null;
-  draftError: string | null = null;
   private draftFromList = false;
 
   constructor(readonly searchesService: ImmowebSearchesService) { }
@@ -40,7 +39,6 @@ export class ImmowebSearchModal {
   newSearch(): void {
     this.draftFromList = this.modalOpen;
     this.modalOpen = true;
-    this.draftError = null;
     this.draft = {
       id: crypto.randomUUID(),
       name: '',
@@ -56,24 +54,17 @@ export class ImmowebSearchModal {
   edit(search: ImmowebSearch): void {
     this.draftFromList = this.modalOpen;
     this.modalOpen = true;
-    this.draftError = null;
     this.draft = { ...search, postalCodes: search.postalCodes.join(', ') };
   }
 
-  saveDraft(): void {
-    if (!this.draft) return;
+  get priceRangeInvalid(): boolean {
+    const { minPrice, maxPrice } = this.draft ?? {};
+    return minPrice != null && maxPrice != null && minPrice > maxPrice;
+  }
+
+  saveDraft(form: NgForm): void {
+    if (!this.draft || form.invalid || this.priceRangeInvalid) return;
     const postalCodes = this.parsePostalCodes(this.draft.postalCodes);
-    const { minPrice, maxPrice } = this.draft;
-
-    this.draftError = !this.draft.name.trim()
-      ? 'Donne un nom à cette recherche.'
-      : postalCodes.length === 0 || postalCodes.some((code) => !/^\d{4}$/.test(code))
-        ? 'Indique au moins un code postal (4 chiffres, séparés par des virgules).'
-        : minPrice !== null && maxPrice !== null && minPrice > maxPrice
-          ? 'Le prix minimum dépasse le prix maximum.'
-          : null;
-    if (this.draftError) return;
-
     this.searchesService.save({ ...this.draft, name: this.draft.name.trim(), postalCodes });
     this.cancelEdit();
   }

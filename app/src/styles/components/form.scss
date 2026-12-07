@@ -21,6 +21,26 @@
     textarea {
       @apply resize-none;
     }
+
+    .labels {
+      @apply flex justify-between gap-2;
+
+      .error {
+        @apply font-medium text-red-600;
+      }
+    }
+  }
+
+  form.ng-submitted {
+    input.ng-invalid,
+    textarea.ng-invalid,
+    input.error {
+      @apply text-red-600 border-red-400 focus:border-red-400 focus:ring-3 focus:ring-red-50;
+    }
+
+    app-dropdown.ng-invalid .selection {
+      @apply border-red-400;
+    }
   }
 
   .chip {

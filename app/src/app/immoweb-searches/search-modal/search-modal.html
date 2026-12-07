@@ -1,11 +1,16 @@
 @if (modalOpen) {
   <app-modal [title]="draft ? (draft.name || 'Nouvelle recherche') : 'Recherches Immoweb'" (close)="closeModal()">
     @if (draft) {
-      <form autocomplete="off" (ngSubmit)="saveDraft()">
+      <form #form="ngForm" autocomplete="off" (ngSubmit)="saveDraft(form)">
         <div class="content">
           <div class="field">
-            <label for="searchName">Nom</label>
-            <input type="text" id="searchName" name="searchName" placeholder="Ex. Maisons Ixelles" [(ngModel)]="draft.name">
+            <div class="labels">
+              <label for="searchName">Nom*</label>
+              @if (form.submitted && name.invalid) {
+                <label class="error">Requis</label>
+              }
+            </div>
+            <input type="text" id="searchName" name="searchName" placeholder="Ex. Maisons Ixelles" [(ngModel)]="draft.name" #name="ngModel" required pattern=".*\S.*">
           </div>
 
           <div class="field">
@@ -14,8 +19,16 @@
           </div>
 
           <div class="field">
-            <label for="postalCodes">Codes postaux</label>
-            <input type="text" id="postalCodes" name="postalCodes" placeholder="1000, 1040, 1050" [(ngModel)]="draft.postalCodes">
+            <div class="labels">
+              <label for="postalCodes">Codes postaux*</label>
+              @if (form.submitted && postal.errors?.['required']) {
+                <label class="error">Requis</label>
+              } @else if (form.submitted && postal.errors?.['pattern']) {
+                <label class="error">4 chiffres, séparés par des virgules</label>
+              }
+            </div>
+            <input type="text" id="postalCodes" name="postalCodes" placeholder="1000, 1040, 1050" [(ngModel)]="draft.postalCodes" #postal="ngModel" required
+              pattern="[\s,;]*\d{4}([\s,;]+\d{4})*[\s,;]*">
             <div class="flex flex-wrap gap-1">
               @for (m of quickPostalCodes; track m.code) {
                 <button type="button" class="chip" [class.selected]="hasPostalCode(m.code)" (click)="togglePostalCode(m.code)">{{ m.code }} {{ m.name }}</button>
@@ -24,10 +37,15 @@
           </div>
 
           <div class="field">
-            <label for="minPrice">Prix</label>
+            <div class="labels">
+              <label for="minPrice">Prix</label>
+              @if (form.submitted && priceRangeInvalid) {
+                <label class="error">Le minimum dépasse le maximum</label>
+              }
+            </div>
             <div class="flex gap-2">
               <input type="text" inputmode="numeric" placeholder="Min" appThousandSeparator id="minPrice" name="minPrice" [(ngModel)]="draft.minPrice">
-              <input type="text" inputmode="numeric" placeholder="Max" appThousandSeparator id="maxPrice" name="maxPrice" [(ngModel)]="draft.maxPrice">
+              <input type="text" inputmode="numeric" placeholder="Max" appThousandSeparator id="maxPrice" name="maxPrice" [(ngModel)]="draft.maxPrice" [class.error]="priceRangeInvalid">
             </div>
           </div>
 
@@ -37,10 +55,6 @@
           </div>
 
           <app-toggle [(ngModel)]="draft.active" name="draftActive" [id]="'draftActive'" [label]="'Active à la prochaine synchronisation'" />
-
-          @if (draftError) {
-            <p class="error">{{ draftError }}</p>
-          }
         </div>
 
         <div class="commands">
