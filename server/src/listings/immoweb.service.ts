@@ -72,6 +72,15 @@ export class ImmowebService {
     }
   }
 
+  async fetchPublicSaleUrl(url: string): Promise<string | null> {
+    try {
+      const response = await axios.get<string>(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 15000, responseType: 'text' });
+      return response.data.match(/"venue":"(https?:[^"]+)"/)?.[1].replaceAll('\\/', '/') ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   private async fetchPage(url: string, params: Record<string, string>, page: number): Promise<{ totalItems: number; results: any[] }> {
     const response = await axios.get(url, {
       params: { ...params, page },

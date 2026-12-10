@@ -60,6 +60,26 @@
       }
     </div>
 
+    @if (publicSale; as sale) {
+      <div class="relative z-2 rounded bg-gray-50 border border-gray-200 p-2 text-xs text-gray-600 flex flex-col gap-1">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium text-gray-700">Vente publique @if (publicSaleLabel) {<span class="font-normal text-gray-500">· {{ publicSaleLabel }}</span>}</span>
+          @if (sale.url) {
+            <a class="text-blue-600 hover:underline" [href]="sale.url" target="_blank" rel="noopener">Voir la vente <i class="far fa-arrow-up-right-from-square"></i></a>
+          }
+        </div>
+        @if (sale.startAt && sale.endAt) {
+          <div>Du {{ sale.startAt | date: 'dd/MM/yy à HH:mm' }} au {{ sale.endAt | date: 'dd/MM/yy à HH:mm' }}</div>
+        }
+        @if (publicSaleLabel === 'En cours' && sale.currentPrice !== null) {
+          <div>Prix actuel : <span class="font-semibold text-gray-900">{{ sale.currentPrice | price }}</span></div>
+        }
+        @if (sale.finalPrice !== null) {
+          <div>Prix final : <span class="font-semibold text-gray-900">{{ sale.finalPrice | price }}</span></div>
+        }
+      </div>
+    }
+
     @if (mode === 'removed') {
       <div class="mt-1 text-sm text-gray-500">
         <span>En ligne du {{ onlineSince | date }} au {{ listing.removedAt | date }}</span>

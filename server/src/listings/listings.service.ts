@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { BidditService, FINAL_SALE_STATUSES } from './biddit.service';
 import { ImmowebSearch } from './immoweb-search.model';
 import { FetchedListing, ImmowebService } from './immoweb.service';
 import { Listing, ListingStatus, SyncSummary } from './listing.model';
@@ -10,6 +11,7 @@ export class ListingsService {
   constructor(
     private readonly store: ListingsStore,
     private readonly immoweb: ImmowebService,
+    private readonly biddit: BidditService,
   ) { }
 
   async sync(searches: ImmowebSearch[]): Promise<SyncSummary> {
@@ -108,6 +110,8 @@ export class ListingsService {
     }
 
     const all = Array.from(byId.values());
+    const salesToRefresh = all.filter((listing) => this.needsPublicSaleRefresh(listing, now));
+    await mapWithConcurrency(salesToRefresh, 3, (listing) => this.refreshPublicSale(listing));
     await this.store.writeAll(all);
 
     return { nouvelles, misesAJour, disparues, total: all.length };
@@ -204,6 +208,20 @@ export class ListingsService {
     listing.groupId = listing.immowebId;
 
     await this.store.writeAll(all);
+  }
+
+  private needsPublicSaleRefresh(listing: Listing, now: string): boolean {
+    if (!listing.isAuction) return false;
+    const sale = listing.publicSale;
+    if (!sale) return true;
+    if (!sale.url || FINAL_SALE_STATUSES.includes(sale.status ?? '')) return false;
+    return !sale.startAt || sale.startAt <= now;
+  }
+
+  private async refreshPublicSale(listing: Listing): Promise<void> {
+    const url = listing.publicSale?.url ?? (await this.immoweb.fetchPublicSaleUrl(listing.url));
+    const sale = url ? await this.biddit.fetchSale(url) : null;
+    listing.publicSale = { status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...listing.publicSale, ...sale, url };
   }
 
   private groupAndRepresent(all: Listing[]): Listing[] {

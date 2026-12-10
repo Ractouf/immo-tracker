@@ -6,7 +6,7 @@ import { Badge } from '../../shared/badge/badge';
 import { UNKNOWN_AGENCY } from '../../shared/constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../../shared/constants/listing-statuses';
 import { ImmowebSearch } from '../../shared/models/immoweb-search.model';
-import { Listing, ListingStatus, PriceHistoryEntry } from '../../shared/models/listing.model';
+import { Listing, ListingStatus, PriceHistoryEntry, PublicSale } from '../../shared/models/listing.model';
 import { PebBadge } from '../../shared/peb-badge/peb-badge';
 import { PricePipe } from '../../shared/pipes/price.pipe';
 import { Price } from '../../shared/price/price';
@@ -24,6 +24,12 @@ const FLAG_LABELS: Record<string, string> = {
   under_option: 'Sous option',
   sold: 'Vendu',
   new: 'Nouveau',
+};
+
+const PUBLIC_SALE_STATUS_LABELS: Record<string, string> = {
+  ENDED: 'Terminée',
+  SOLD: 'Vendue',
+  WITHDRAWN: 'Retirée',
 };
 
 const STATUS_ACTIONS: Record<ListingStatus, ListingStatus[]> = {
@@ -105,6 +111,22 @@ export class Card {
   get flagLabel(): string | null {
     if (!this.listing.flagMain) return null;
     return FLAG_LABELS[this.listing.flagMain] ?? this.listing.flagMain;
+  }
+
+  get publicSale(): PublicSale | null {
+    const sale = this.listing.publicSale;
+    return sale && (sale.url || this.publicSaleLabel) ? sale : null;
+  }
+
+  get publicSaleLabel(): string | null {
+    const sale = this.listing.publicSale;
+    if (!sale) return null;
+    if (sale.status && PUBLIC_SALE_STATUS_LABELS[sale.status]) return PUBLIC_SALE_STATUS_LABELS[sale.status];
+    const now = new Date().toISOString();
+    if (sale.startAt && now < sale.startAt) return 'À venir';
+    if (sale.endAt && now < sale.endAt) return 'En cours';
+    if (sale.endAt) return 'Terminée, prix final à la prochaine synchro';
+    return null;
   }
 
   get statusLabel(): string {

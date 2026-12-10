@@ -5,6 +5,15 @@ export interface PriceHistoryEntry {
   price: number;
 }
 
+export interface PublicSale {
+  url: string | null;
+  status: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  currentPrice: number | null;
+  finalPrice: number | null;
+}
+
 export interface Listing {
   immowebId: number;
   title: string;
@@ -26,6 +35,7 @@ export interface Listing {
   agencyName: string | null;
   peb: string | null;
   isAuction?: boolean;
+  publicSale?: PublicSale;
   url: string;
   firstSeenAt: string;
   lastSeenAt: string;
