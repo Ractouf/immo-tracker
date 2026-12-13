@@ -5,10 +5,18 @@ import { firstValueFrom } from 'rxjs';
 import { LISTING_STATUSES } from '../../shared/constants/listing-statuses';
 import { BRUSSELS_MUNICIPALITIES, BRUSSELS_MUNICIPALITY_CENTERS } from '../../shared/constants/municipalities';
 import { Listing, ListingStatus } from '../../shared/models/listing.model';
+import { formatArea, formatLength, pathLength, polygonArea } from '../../shared/utils/measure';
 import { decodeZone, encodeZone, LatLng } from '../../shared/utils/zone';
 import { Card, ListingPatch } from '../card/card';
 
 const BRUSSELS: L.LatLngTuple = [50.8466, 4.3528];
+
+type MeasureMode = 'distance' | 'area';
+
+const MEASURE_TOOLS: { mode: MeasureMode; icon: string; title: string }[] = [
+  { mode: 'distance', icon: 'ruler', title: 'Mesurer une distance' },
+  { mode: 'area', icon: 'draw-polygon', title: 'Mesurer une surface' },
+];
 
 @Component({
   selector: 'app-map',
@@ -42,6 +50,8 @@ export class MapView implements AfterViewInit, OnDestroy {
     return this._zone;
   }
 
+  @Input() focusId: number | null = null;
+
   @Input()
   set drawing(value: boolean) {
     this._drawing = value;
@@ -61,6 +71,10 @@ export class MapView implements AfterViewInit, OnDestroy {
   private readonly markers = L.layerGroup();
   private readonly zoneLayer = L.layerGroup();
   private trace?: L.Polyline;
+  private readonly measureLayer = L.layerGroup();
+  private readonly measureButtons = new Map<MeasureMode, HTMLAnchorElement>();
+  private measureMode: MeasureMode | null = null;
+  private measurePoints: L.LatLng[] = [];
   private _zone: string | null = null;
   private _drawing = false;
 
@@ -76,11 +90,12 @@ export class MapView implements AfterViewInit, OnDestroy {
     this.map = L.map(this.mapElement.nativeElement, { zoomControl: false, maxZoom: 20 }).setView(BRUSSELS, 13);
     this.zoneLayer.addTo(this.map);
     this.markers.addTo(this.map);
+    this.measureLayer.addTo(this.map);
     const container = this.mapElement.nativeElement;
     container.addEventListener('pointerdown', (e) => this.startTrace(e));
     container.addEventListener('pointermove', (e) => this.trace?.addLatLng(this.map!.mouseEventToLatLng(e)));
     container.addEventListener('pointerup', () => this.endTrace());
-    this.map.on('click', (e) => (this.isStreetViewClick(e) ? this.openStreetView(e.latlng) : this.select(null)));
+    this.map.on('click', (e) => this.onMapClick(e));
     this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
     this.resizeObserver.observe(this.mapElement.nativeElement);
     this.render();
@@ -99,6 +114,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       maxZoom: 20,
     });
     L.control.layers({ Plan: plan, Satellite: satellite }, undefined, { position: 'topright' }).addTo(this.map);
+    this.addMeasureControl();
   }
 
   ngOnDestroy(): void {
@@ -152,10 +168,74 @@ export class MapView implements AfterViewInit, OnDestroy {
         .on('click', () => this.select(listings[0], listings))
         .addTo(this.markers);
     }
+    const focused = this.focusId !== null && this._listings.find((l) => l.immowebId === this.focusId);
+    if (!this.fitted && focused) {
+      this.fitted = true;
+      this.map.setView([focused.latitude!, focused.longitude!], 18);
+      this.select(focused);
+      return;
+    }
     if (!this.fitted && this._listings.length) {
       this.map.fitBounds(L.latLngBounds(this._listings.map((l) => [l.latitude!, l.longitude!])), { padding: [40, 40] });
       this.fitted = true;
     }
+  }
+
+  private onMapClick(e: L.LeafletMouseEvent): void {
+    if (this.measureMode) {
+      this.measurePoints.push(e.latlng);
+      this.renderMeasure();
+    } else if (this.isStreetViewClick(e)) {
+      this.openStreetView(e.latlng);
+    } else {
+      this.select(null);
+    }
+  }
+
+  private addMeasureControl(): void {
+    const control = new L.Control({ position: 'topright' });
+    control.onAdd = () => {
+      const bar = L.DomUtil.create('div', 'leaflet-bar');
+      for (const { mode, icon, title } of MEASURE_TOOLS) {
+        const button = L.DomUtil.create('a', 'cursor-pointer', bar);
+        button.title = title;
+        button.innerHTML = `<i class="far fa-${icon}"></i>`;
+        L.DomEvent.on(button, 'click', (e) => {
+          L.DomEvent.stop(e);
+          this.toggleMeasure(mode);
+        });
+        this.measureButtons.set(mode, button);
+      }
+      L.DomEvent.disableClickPropagation(bar);
+      return bar;
+    };
+    control.addTo(this.map!);
+  }
+
+  private toggleMeasure(mode: MeasureMode): void {
+    this.measureMode = this.measureMode === mode ? null : mode;
+    this.measurePoints = [];
+    this.renderMeasure();
+    for (const [buttonMode, button] of this.measureButtons) {
+      button.classList.toggle('bg-blue-100!', buttonMode === this.measureMode);
+      button.classList.toggle('text-blue-600!', buttonMode === this.measureMode);
+    }
+    if (this.measureMode) this.map!.doubleClickZoom.disable();
+    else this.map!.doubleClickZoom.enable();
+    this.mapElement.nativeElement.style.cursor = this.measureMode ? 'crosshair' : '';
+  }
+
+  private renderMeasure(): void {
+    this.measureLayer.clearLayers();
+    const points = this.measurePoints;
+    if (!points.length) return;
+    const style = { color: '#dc2626', weight: 2, interactive: false };
+    const isArea = this.measureMode === 'area';
+    (isArea ? L.polygon(points, { ...style, fillOpacity: 0.15 }) : L.polyline(points, style)).addTo(this.measureLayer);
+    for (const point of points) L.circleMarker(point, { ...style, radius: 3, fillOpacity: 1 }).addTo(this.measureLayer);
+    if (points.length < (isArea ? 3 : 2)) return;
+    const label = isArea ? formatArea(polygonArea(points)) : formatLength(pathLength(points));
+    L.tooltip({ permanent: true, direction: 'top', offset: [0, -4] }).setLatLng(points.at(-1)!).setContent(label).addTo(this.measureLayer);
   }
 
   private startTrace(e: PointerEvent): void {

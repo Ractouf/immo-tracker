@@ -128,6 +128,9 @@
         @if (listing.suggestionCount) {
           <app-badge class="ml-1 text-xs" color="blue" [text]="listing.suggestionCount.toString()" title="Correspondances suggérées" />
         }
+        @if (showOnMap.observed && listing.latitude !== null) {
+          <button type="button" class="link ml-3" (click)="showOnMap.emit(listing)">Voir sur la carte</button>
+        }
       </div>
     }
 

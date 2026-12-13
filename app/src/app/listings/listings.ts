@@ -127,6 +127,7 @@ export class Listings implements OnInit, AfterViewInit {
 
   mergeSource: Listing | null = null;
   drawingZone = false;
+  focusId: number | null = null;
 
   historyDetail: Listing | null = null;
   historyDetailCanUnlink = true;
@@ -203,6 +204,14 @@ export class Listings implements OnInit, AfterViewInit {
 
   setTab(tab: Tab): void {
     this.location.go(this.tabUrl(tab));
+    this.applyUrl();
+  }
+
+  showOnMap(listing: Listing): void {
+    const [path, query = ''] = this.tabUrl('map').split('?');
+    const params = new URLSearchParams(query);
+    params.set('focus', String(listing.immowebId));
+    this.location.go(this.joinUrl(path, params));
     this.applyUrl();
   }
 
@@ -321,6 +330,7 @@ export class Listings implements OnInit, AfterViewInit {
     const params = new URLSearchParams(query);
     this.activeTab = tab;
     this.drawingZone = false;
+    this.focusId = Number(params.get('focus')) || null;
     this.listingAttributes.find((a) => a.name === 'status')!.isFilter = tab === 'map';
     if (this.searchComponent) this.searchComponent.searchBy = params.get('q') ?? '';
     if (this.filtersComponent) this.filtersComponent.filters = paramsToFilters(params, this.currentAttributes);
@@ -435,7 +445,7 @@ export class Listings implements OnInit, AfterViewInit {
     const sorted = this.activeTab === 'agencies' ? this.filteredItems : sortListings(this.filteredItems, this.sortField, this.sortDirection);
     this.pagedItems = sorted.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize);
     const showRemoved = [this.filtersComponent?.filters['status']?.value ?? []].flat().includes('removed');
-    this.mapItems = showRemoved ? this.filteredItems : this.filteredItems.filter((l) => !l.removedAt);
+    this.mapItems = showRemoved ? this.filteredItems : this.filteredItems.filter((l) => !l.removedAt || l.immowebId === this.focusId);
   }
 
   private countSuggestions(): void {

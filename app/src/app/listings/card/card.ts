@@ -61,6 +61,7 @@ export class Card {
   @Output() statusChange = new EventEmitter<{ listing: Listing; status: ListingStatus }>();
   @Output() mergeRequest = new EventEmitter<Listing>();
   @Output() historyOpen = new EventEmitter<Listing>();
+  @Output() showOnMap = new EventEmitter<Listing>();
   @Output() listingChange = new EventEmitter<{ listing: Listing; patch: ListingPatch }>();
 
   readonly unknownAgency = UNKNOWN_AGENCY;
