@@ -59,7 +59,7 @@
   }
 
   @if (mergeSource) {
-    <app-merge-modal [source]="mergeSource" [lists]="lists" (close)="closeMergePicker()" (merged)="onMerged()" (preview)="openMergePreview($event)" />
+    <app-merge-modal [source]="mergeSource" [listings]="mergeCandidates" (close)="closeMergePicker()" (merged)="onMerged()" (preview)="openMergePreview($event)" />
   }
 
   @if (historyDetail) {

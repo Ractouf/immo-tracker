@@ -1,18 +1,7 @@
 <app-modal title="Fusionner avec quelle annonce ?" (close)="close.emit()">
   <div class="content overflow-hidden">
-    <p class="text-sm text-gray-500">
-      "{{ source.title }}" ({{ source.price | price }}) sera regroupée avec l'annonce choisie ci-dessous, comme un seul et même bien.
-    </p>
     <div class="field">
       <input type="text" placeholder="Rechercher par titre, rue, commune, code postal, agence ou lien Immoweb…" [(ngModel)]="query" />
-    </div>
-
-    <div class="flex gap-1 flex-wrap">
-      @for (cat of categories; track cat.value) {
-        <button type="button" class="chip" [class.selected]="category === cat.value" (click)="category = cat.value">
-          {{ cat.label }}
-        </button>
-      }
     </div>
 
     @if (error) {

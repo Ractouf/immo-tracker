@@ -126,6 +126,7 @@ export class Listings implements OnInit, AfterViewInit {
   sortDirection: SortDirection;
 
   mergeSource: Listing | null = null;
+  mergeCandidates: Listing[] = [];
   drawingZone = false;
   focusId: number | null = null;
 
@@ -288,6 +289,7 @@ export class Listings implements OnInit, AfterViewInit {
 
   openMergePicker(listing: Listing): void {
     this.mergeSource = listing;
+    this.mergeCandidates = Object.values(this.lists).flat();
   }
 
   closeMergePicker(): void {
