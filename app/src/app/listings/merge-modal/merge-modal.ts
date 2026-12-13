@@ -2,6 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Badge } from '../../shared/badge/badge';
+import { ListingSpecs } from '../../shared/listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../../shared/constants/agencies';
 import { LISTING_CATEGORIES, LISTING_STATUSES, ListingCategory } from '../../shared/constants/listing-statuses';
 import { Modal } from '../../shared/modal/modal';
@@ -14,7 +15,7 @@ export type MergeLists = Record<ListingCategory, Listing[]>;
 
 @Component({
   selector: 'app-merge-modal',
-  imports: [FormsModule, DatePipe, NgTemplateOutlet, PricePipe, Badge, Modal],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, PricePipe, Badge, Modal, ListingSpecs],
   templateUrl: './merge-modal.html',
 })
 export class MergeModal {

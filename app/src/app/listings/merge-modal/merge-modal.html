@@ -54,8 +54,8 @@
       <div class="min-w-0">
         <div class="text-sm font-medium text-gray-900 truncate">{{ candidate.price | price }} - {{ candidate.title }}</div>
         <div class="text-xs text-gray-500">{{ candidate.locality }} ({{ candidate.postalCode }}) · {{ candidate.agencyName ?? unknownAgency }}</div>
+        <app-listing-specs class="mt-0.5" [listing]="candidate" />
         <div class="text-xs text-gray-400">
-          {{ candidate.netHabitableSurface ?? '?' }} m² · {{ candidate.bedroomCount ?? '?' }} ch. ·
           @if (candidate.removedAt) {
             en ligne du {{ candidate.firstSeenAt | date: 'dd/MM/yy' }} au {{ candidate.removedAt | date: 'dd/MM/yy' }}
           } @else {
