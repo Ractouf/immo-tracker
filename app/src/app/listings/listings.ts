@@ -446,8 +446,10 @@ export class Listings implements OnInit, AfterViewInit {
     }
     const sorted = this.activeTab === 'agencies' ? this.filteredItems : sortListings(this.filteredItems, this.sortField, this.sortDirection);
     this.pagedItems = sorted.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize);
-    const showRemoved = [this.filtersComponent?.filters['status']?.value ?? []].flat().includes('removed');
-    this.mapItems = showRemoved ? this.filteredItems : this.filteredItems.filter((l) => !l.removedAt || l.immowebId === this.focusId);
+    const wantedStatuses = [this.filtersComponent?.filters['status']?.value ?? []].flat();
+    this.mapItems = this.filteredItems.filter(
+      (l) => l.immowebId === this.focusId || (l.removedAt ? wantedStatuses.includes('removed') : l.status !== 'non' || wantedStatuses.includes('non')),
+    );
   }
 
   private countSuggestions(): void {
