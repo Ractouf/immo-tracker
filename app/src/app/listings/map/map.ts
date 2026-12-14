@@ -18,6 +18,8 @@ const MEASURE_TOOLS: { mode: MeasureMode; icon: string; title: string }[] = [
   { mode: 'area', icon: 'draw-polygon', title: 'Mesurer une surface' },
 ];
 
+const MEASURE_VERTEX = L.divIcon({ className: 'rounded-full border-2 border-red-600 bg-white cursor-move!', iconSize: [10, 10] });
+
 @Component({
   selector: 'app-map',
   standalone: true,
@@ -231,11 +233,23 @@ export class MapView implements AfterViewInit, OnDestroy {
     if (!points.length) return;
     const style = { color: '#dc2626', weight: 2, interactive: false };
     const isArea = this.measureMode === 'area';
-    (isArea ? L.polygon(points, { ...style, fillOpacity: 0.15 }) : L.polyline(points, style)).addTo(this.measureLayer);
-    for (const point of points) L.circleMarker(point, { ...style, radius: 3, fillOpacity: 1 }).addTo(this.measureLayer);
-    if (points.length < (isArea ? 3 : 2)) return;
-    const label = isArea ? formatArea(polygonArea(points)) : formatLength(pathLength(points));
-    L.tooltip({ permanent: true, direction: 'top', offset: [0, -4] }).setLatLng(points.at(-1)!).setContent(label).addTo(this.measureLayer);
+    const shape = (isArea ? L.polygon(points, { ...style, fillOpacity: 0.15 }) : L.polyline(points, style)).addTo(this.measureLayer);
+    const label = points.length >= (isArea ? 3 : 2)
+      ? L.tooltip({ permanent: true, direction: 'top', offset: [0, -6] }).setLatLng(points.at(-1)!).addTo(this.measureLayer)
+      : null;
+    const update = () => {
+      shape.setLatLngs(points);
+      label?.setLatLng(points.at(-1)!).setContent(isArea ? formatArea(polygonArea(points)) : formatLength(pathLength(points)));
+    };
+    points.forEach((point, index) => {
+      L.marker(point, { icon: MEASURE_VERTEX, draggable: true })
+        .on('drag', (e) => {
+          points[index] = (e.target as L.Marker).getLatLng();
+          update();
+        })
+        .addTo(this.measureLayer);
+    });
+    update();
   }
 
   private startTrace(e: PointerEvent): void {
