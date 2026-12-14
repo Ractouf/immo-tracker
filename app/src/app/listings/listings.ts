@@ -216,6 +216,15 @@ export class Listings implements OnInit, AfterViewInit {
     this.applyUrl();
   }
 
+  openAgency(agencyName: string): void {
+    const tab = LISTING_CATEGORIES.find((category) => this.visibleListFor(category).some((l) => l.agencyNames?.includes(agencyName))) ?? 'oui';
+    const [path, query = ''] = this.tabUrl(tab).split('?');
+    const params = new URLSearchParams(query);
+    params.set('agency', agencyName);
+    this.location.go(this.joinUrl(path, params));
+    this.applyUrl();
+  }
+
   async onStatusChange({ listing, status }: { listing: Listing; status: ListingStatus }): Promise<void> {
     this.lists[listing.status] = this.lists[listing.status].filter((l) => l.immowebId !== listing.immowebId);
     this.lists[status] = [{ ...listing, status }, ...this.lists[status]];

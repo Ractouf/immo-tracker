@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
 import { AgencyStats } from '../shared/models/listing.model';
 import { Table } from '../shared/table/table';
@@ -25,6 +25,7 @@ interface AgencyRow {
 })
 export class AgencyStatsView implements OnChanges {
   @Input({ required: true }) stats: AgencyStats[] = [];
+  @Output() agencySelect = new EventEmitter<string>();
 
   readonly options = new TableOption({ pageSizeOptions: [10, 25, 50, 100], initPageSize: 25 });
 
