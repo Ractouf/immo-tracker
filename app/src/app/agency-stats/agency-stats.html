@@ -1,1 +1,1 @@
-<app-table class="flex-1 min-h-0" [items]="rows" [attributes]="attributes" [options]="options" (action)="agencySelect.emit($event.item.agencyName)" />
+<app-table class="flex-1 min-h-0" [items]="rows" [attributes]="attributes" [options]="options" [sortState]="sort" (sortChange)="sortChange.emit($event)" (action)="agencySelect.emit($event.item.agencyName)" />

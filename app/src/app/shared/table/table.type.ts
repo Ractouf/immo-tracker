@@ -25,6 +25,8 @@ export type TableAction = {
   colorFn?: (item: unknown) => string;
 };
 
+export type TableSort = { name: string; sorted: 1 | 2 };
+
 export type TableActionEvent<T = unknown> = {
   action: TableAction;
   item: T;

@@ -15,7 +15,7 @@ import { SearchService } from '../shared/search/search.service';
 import { ImmowebSearchesService } from '../shared/services/immoweb-searches.service';
 import { ListingsService } from '../shared/services/listings.service';
 import { TableCellType } from '../shared/table/table.enum';
-import { TableAttribute } from '../shared/table/table.type';
+import { TableAttribute, TableSort } from '../shared/table/table.type';
 import { filtersToParams, paramsToFilters } from '../shared/utils/filter-params';
 import { LISTING_SORT_FIELDS, ListingSortField, SortDirection, sortListings } from '../shared/utils/listing-sort';
 import { isOtherProperty, suggestMatches } from '../shared/utils/merge-match';
@@ -92,7 +92,7 @@ export class Listings implements OnInit, AfterViewInit {
   readonly tabUrl = (tab: Tab): string => {
     const current = new URLSearchParams(this.location.path().split('?')[1] ?? '');
     const crossesAgencies = (this.activeTab === 'agencies') !== (tab === 'agencies');
-    const params = crossesAgencies ? new URLSearchParams(current.has('sort') ? { sort: current.get('sort')! } : {}) : current;
+    const params = crossesAgencies ? new URLSearchParams() : current;
     params.delete('page');
     if (tab !== 'map') params.delete('status');
     return this.joinUrl(`/${VIEW_SLUGS[tab]}`, params);
@@ -124,6 +124,7 @@ export class Listings implements OnInit, AfterViewInit {
   filtersExpanded = this.loadFiltersExpanded();
   sortField: ListingSortField;
   sortDirection: SortDirection;
+  agencySort: TableSort | null = null;
 
   mergeSource: Listing | null = null;
   mergeCandidates: Listing[] = [];
@@ -212,6 +213,15 @@ export class Listings implements OnInit, AfterViewInit {
     const [path, query = ''] = this.tabUrl('map').split('?');
     const params = new URLSearchParams(query);
     params.set('focus', String(listing.immowebId));
+    this.location.go(this.joinUrl(path, params));
+    this.applyUrl();
+  }
+
+  sortAgencies(sort: TableSort): void {
+    const [path, query = ''] = this.location.path().split('?');
+    const params = new URLSearchParams(query);
+    params.set('sort', this.agencySortParam(sort));
+    params.delete('page');
     this.location.go(this.joinUrl(path, params));
     this.applyUrl();
   }
@@ -348,6 +358,7 @@ export class Listings implements OnInit, AfterViewInit {
     const sort = this.parseSort(params.get('sort')) ?? this.loadSort();
     this.sortField = sort.field;
     this.sortDirection = sort.direction;
+    this.agencySort = tab === 'agencies' ? this.parseAgencySort(params.get('sort')) : null;
     this.page = Math.max(0, (Number(params.get('page')) || 1) - 1);
     this.pendingPageReset = false;
     this.lastCriteria = this.criteria;
@@ -360,7 +371,9 @@ export class Listings implements OnInit, AfterViewInit {
     const search = this.searchComponent?.searchBy.trim();
     if (search) params.set('q', search);
     if (this.filtersComponent) filtersToParams(this.filtersComponent.filters, this.currentAttributes, params);
-    if (this.sortField !== DEFAULT_SORT.field || this.sortDirection !== DEFAULT_SORT.direction) {
+    if (this.activeTab === 'agencies') {
+      if (this.agencySort) params.set('sort', this.agencySortParam(this.agencySort));
+    } else if (this.sortField !== DEFAULT_SORT.field || this.sortDirection !== DEFAULT_SORT.direction) {
       params.set('sort', `${this.sortSlug(this.sortField)}-${this.sortDirection === 1 ? 'asc' : 'desc'}`);
     }
     if (this.page > 0) params.set('page', String(this.page + 1));
@@ -500,6 +513,17 @@ export class Listings implements OnInit, AfterViewInit {
     const match = value?.match(/^(.+)-(asc|desc)$/);
     const field = match && this.sortFields.find((f) => this.sortSlug(f.id) === match[1]);
     return field ? { field: field.id, direction: match[2] === 'asc' ? 1 : -1 } : null;
+  }
+
+  private agencySortParam(sort: TableSort): string {
+    const param = this.agencyAttributes.find((a) => a.name === sort.name)?.param ?? sort.name;
+    return `${param}-${sort.sorted === 1 ? 'asc' : 'desc'}`;
+  }
+
+  private parseAgencySort(value: string | null): TableSort | null {
+    const match = value?.match(/^(.+)-(asc|desc)$/);
+    const attribute = match && this.agencyAttributes.find((a) => a.param === match[1]);
+    return attribute ? { name: attribute.name, sorted: match[2] === 'asc' ? 1 : 2 } : null;
   }
 
   private sortSlug(field: ListingSortField): string {

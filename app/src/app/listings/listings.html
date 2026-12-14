@@ -41,7 +41,7 @@
         @if (emptyMessage; as message) {
           <p class="empty">{{ message }}</p>
         } @else if (activeTab === 'agencies') {
-          <app-agency-stats class="flex flex-col flex-1 min-h-0" [stats]="filteredItems" (agencySelect)="openAgency($event)" />
+          <app-agency-stats class="flex flex-col flex-1 min-h-0" [stats]="filteredItems" [sort]="agencySort" (sortChange)="sortAgencies($event)" (agencySelect)="openAgency($event)" />
         } @else {
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @for (listing of pagedItems; track listing.immowebId) {

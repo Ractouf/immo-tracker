@@ -4,7 +4,7 @@ import { AgencyStats } from '../shared/models/listing.model';
 import { Table } from '../shared/table/table';
 import { TableCellType } from '../shared/table/table.enum';
 import { TableOption } from '../shared/table/table.model';
-import { TableAttribute } from '../shared/table/table.type';
+import { TableAttribute, TableSort } from '../shared/table/table.type';
 
 interface AgencyRow {
   agencyName: string;
@@ -25,6 +25,8 @@ interface AgencyRow {
 })
 export class AgencyStatsView implements OnChanges {
   @Input({ required: true }) stats: AgencyStats[] = [];
+  @Input() sort: TableSort | null = null;
+  @Output() sortChange = new EventEmitter<TableSort>();
   @Output() agencySelect = new EventEmitter<string>();
 
   readonly options = new TableOption({ pageSizeOptions: [10, 25, 50, 100], initPageSize: 25 });

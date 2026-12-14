@@ -9,7 +9,7 @@ import { EmptyPipe } from "../pipes/empty.pipe";
 import { ProfilePicture } from "../profile-picture/profile-picture";
 import { TableCellType } from './table.enum';
 import { TableOption } from './table.model';
-import { PageChanged, SELECTION, SortStrategyMap, TableAction, TableActionEvent, TableAttribute } from './table.type';
+import { PageChanged, SELECTION, SortStrategyMap, TableAction, TableActionEvent, TableAttribute, TableSort } from './table.type';
 
 @Component({
   selector: 'app-table',
@@ -23,6 +23,7 @@ export class Table implements OnInit, OnChanges {
   @Input() attributes: TableAttribute[] = [];
   @Input() options: TableOption = new TableOption();
   @Input() useServerSidePagination = false;
+  @Input() sortState: TableSort | null = null;
 
   /** Will emit an event when the user click on an action provided via the options.
    *
@@ -31,11 +32,11 @@ export class Table implements OnInit, OnChanges {
   @Output() action = new EventEmitter<TableActionEvent<any>>();
   @Output() pageChanged = new EventEmitter<PageChanged>();
   @Output() sorted = new EventEmitter<TableAttribute>();
+  @Output() sortChange = new EventEmitter<TableSort>();
   @Output() cellChange = new EventEmitter<{ item: any; attribute: TableAttribute; value: any }>();
 
   TableCellType = TableCellType;
   filtered = false;
-  sortBy: TableAttribute | null = null;
   pagedItems: any[] = [];
   itemsPerPage = 25;
   numberOfPages: number = 0;
@@ -78,24 +79,26 @@ export class Table implements OnInit, OnChanges {
   }
 
   sort(attribute: TableAttribute) {
-    if (attribute.sortable !== false) {
-      this.sortBy = attribute;
-      this.sortItems();
+    if (attribute.sortable === false) return;
+    const next: TableSort = { name: attribute.name, sorted: attribute.sorted === 1 ? 2 : 1 };
+    if (this.sortChange.observed) {
+      this.sortChange.emit(next);
+      return;
     }
+    this.sortState = next;
+    this.sortItems();
   }
 
   sortItems() {
-    if (!this.sortBy) return;
-
-    this.attributes = this.attributes.map(a => ({
-      ...a,
-      sorted: a.name === this.sortBy!.name ? !this.sortBy!.sorted || this.sortBy!.sorted === 2 ? 1 : 2 : 0
-    }));
+    const state = this.sortState;
+    this.attributes = this.attributes.map(a => ({ ...a, sorted: a.name === state?.name ? state.sorted : 0 }));
+    const sortBy = this.attributes.find(a => a.name === state?.name);
+    if (!sortBy) return;
 
     if (!this.useServerSidePagination) {
 
-      const reverse = this.sortBy!.sorted === 1 ? -1 : 1;
-      const getVal = (item: any) => this.getValue(this.sortBy!.name, item);
+      const reverse = sortBy.sorted === 2 ? -1 : 1;
+      const getVal = (item: any) => this.getValue(sortBy.name, item);
       const numberStrategy = (a: any, b: any) => (+getVal(a) - +getVal(b)) * reverse;
 
       const strategies: SortStrategyMap = {
@@ -111,13 +114,13 @@ export class Table implements OnInit, OnChanges {
         [TableCellType.TitleSubtitle]: (a: any, b: any) => (getVal(a) ?? '').toLowerCase().localeCompare((getVal(b) ?? '').toLowerCase()) * reverse,
       };
 
-      this.items.sort(strategies[this.sortBy!.type] || strategies.default);
+      this.items.sort(strategies[sortBy.type] || strategies.default);
 
       this.currentPage = 0;
       this.pageItems();
 
     } else {
-      this.sorted.emit(this.sortBy);
+      this.sorted.emit(sortBy);
     }
   }
 
