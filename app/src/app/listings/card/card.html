@@ -128,6 +128,9 @@
       @if (showOnMap.observed && listing.latitude !== null) {
         <button type="button" class="icon" title="Voir sur la carte" (click)="showOnMap.emit(listing)"><i class="far fa-map-location-dot"></i></button>
       }
+      @if (listing.latitude !== null) {
+        <button type="button" class="icon" title="Voir sur le cadastre" (click)="openCadastre()"><i class="far fa-vector-square"></i></button>
+      }
       @if (canEditNote && !listing.ownerNote && !editingNote) {
         <button type="button" class="icon" title="Ajouter une note" (click)="editingNote = true"><i class="far fa-note-sticky"></i></button>
       }

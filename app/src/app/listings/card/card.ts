@@ -32,6 +32,9 @@ const PUBLIC_SALE_STATUS_LABELS: Record<string, string> = {
   WITHDRAWN: 'Retirée',
 };
 
+const ECAD_URL = 'https://www.minfin.fgov.be/ecad-web/#/?local=fr_BE';
+const CADASTRAL_PARCELS_URL = 'https://eservices.minfin.fgov.be/geoservices/arcgis/rest/services/WMS/Cadastral_Layers/MapServer/11/query';
+
 const STATUS_ACTIONS: Record<ListingStatus, ListingStatus[]> = {
   pending: ['oui', 'peutetre', 'non'],
   oui: ['peutetre', 'non'],
@@ -76,6 +79,23 @@ export class Card {
 
   constructor(private readonly immowebSearchesService: ImmowebSearchesService, destroyRef: DestroyRef) {
     immowebSearchesService.changes.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshSearches());
+  }
+
+  async openCadastre(): Promise<void> {
+    const tab = window.open('', '_blank');
+    const params = new URLSearchParams({
+      f: 'json',
+      geometry: `${this.listing.longitude},${this.listing.latitude}`,
+      geometryType: 'esriGeometryPoint',
+      inSR: '4326',
+      outFields: 'CaPaKey',
+      returnGeometry: 'false',
+    });
+    const capakey = await fetch(`${CADASTRAL_PARCELS_URL}?${params}`)
+      .then((response) => response.json())
+      .then((body) => body.features?.[0]?.attributes?.CaPaKey as string | undefined)
+      .catch(() => undefined);
+    if (tab) tab.location.href = capakey ? `${ECAD_URL}&capakey=${encodeURIComponent(capakey)}` : ECAD_URL;
   }
 
   setStatus(status: ListingStatus): void {
