@@ -8,8 +8,16 @@ dist/
 
 # Local data (regenerated via sync, not source-controlled)
 server/data/*.json
+server/data/backups/
+# Copies of each ad, kept for the listing page
+server/data/ads/
 
 # System files
 .DS_Store
 
 .env
+
+# Personal triage rules read by the MCP server (mcp/)
+triage-criteria.md
+# The search the scheduled sync runs (scripts/triage.mjs)
+scripts/search.json
