@@ -1,5 +1,5 @@
 @if (modalOpen) {
-  <app-modal [title]="draft ? (draft.name || 'Nouvelle recherche') : 'Recherches Immoweb'" (close)="closeModal()">
+  <app-modal [title]="draft ? (draft.name || 'Nouvelle recherche') : 'Recherches'" (close)="closeModal()">
     @if (draft) {
       <form #form="ngForm" autocomplete="off" (ngSubmit)="saveDraft(form)">
         <div class="content">
@@ -11,6 +11,11 @@
               }
             </div>
             <input type="text" id="searchName" name="searchName" placeholder="Ex. Maisons Ixelles" [(ngModel)]="draft.name" #name="ngModel" required pattern=".*\S.*">
+          </div>
+
+          <div class="field">
+            <label for="transaction">Transaction</label>
+            <app-dropdown [items]="transactionOptions" [attributes]="['value']" [clearable]="false" [(ngModel)]="draft.transaction" id="transaction" name="transaction"></app-dropdown>
           </div>
 
           <div class="field">
@@ -38,7 +43,7 @@
 
           <div class="field">
             <div class="labels">
-              <label for="minPrice">Prix</label>
+              <label for="minPrice">{{ draft.transaction === 'for-rent' ? 'Loyer mensuel' : 'Prix' }}</label>
               @if (form.submitted && priceRangeInvalid) {
                 <label class="error">Le minimum dépasse le maximum</label>
               }
@@ -66,7 +71,14 @@
       <div class="content">
         @for (search of searchesService.searches; track search.id) {
           <app-search-row class="block pb-3 border-b border-gray-100 last:border-b-0 last:pb-0" [search]="search" [toggleId]="'search-' + search.id" [removable]="true"
-            (edit)="edit(search)" (remove)="remove(search)" />
+            (edit)="edit(search)" (remove)="removing = search" />
+          @if (removing?.id === search.id) {
+            <div class="mb-3 flex items-center gap-2 rounded-lg bg-red-50 p-2 text-sm text-gray-700">
+              <span class="flex-1">Supprimer la recherche « {{ search.name }} » ?</span>
+              <button type="button" class="secondary" (click)="removing = null">Annuler</button>
+              <button type="button" class="danger" (click)="remove(search)">Supprimer</button>
+            </div>
+          }
         } @empty {
           <p class="empty">Aucune recherche enregistrée.</p>
         }

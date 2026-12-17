@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Inject, Input, LOCALE_ID, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ImmowebSearch, immowebSearchSummary } from '../../shared/models/immoweb-search.model';
-import { ImmowebSearchesService } from '../../shared/services/immoweb-searches.service';
+import { ListingSearch, searchSummary } from '../../shared/models/search.model';
+import { SearchesService } from '../../shared/services/searches.service';
 import { Toggle } from '../../shared/toggle/toggle';
 
 @Component({
@@ -10,18 +10,18 @@ import { Toggle } from '../../shared/toggle/toggle';
   templateUrl: './search-row.html',
 })
 export class SearchRow {
-  @Input({ required: true }) search!: ImmowebSearch;
+  @Input({ required: true }) search!: ListingSearch;
   @Input({ required: true }) toggleId!: string;
   @Input() removable = false;
   @Output() edit = new EventEmitter<void>();
   @Output() remove = new EventEmitter<void>();
 
   constructor(
-    readonly searchesService: ImmowebSearchesService,
+    readonly searchesService: SearchesService,
     @Inject(LOCALE_ID) private readonly locale: string,
   ) {}
 
   get summary(): string {
-    return immowebSearchSummary(this.search, this.locale);
+    return searchSummary(this.search, this.locale);
   }
 }

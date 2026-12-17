@@ -4,27 +4,28 @@ import { BRUSSELS_MUNICIPALITIES } from '../../shared/constants/municipalities';
 import { ThousandSeparatorDirective } from '../../shared/directives/thousand-separator.directive';
 import { Dropdown } from '../../shared/dropdown/dropdown';
 import { Modal } from '../../shared/modal/modal';
-import { ImmowebSearch, PROPERTY_TYPE_OPTIONS } from '../../shared/models/immoweb-search.model';
-import { ImmowebSearchesService } from '../../shared/services/immoweb-searches.service';
+import { ListingSearch, PROPERTY_TYPE_OPTIONS, TRANSACTION_OPTIONS } from '../../shared/models/search.model';
+import { SearchesService } from '../../shared/services/searches.service';
 import { Toggle } from '../../shared/toggle/toggle';
 import { SearchRow } from '../search-row/search-row';
 
-type SearchDraft = Omit<ImmowebSearch, 'postalCodes'> & { postalCodes: string };
+type SearchDraft = Omit<ListingSearch, 'postalCodes'> & { postalCodes: string };
 
 @Component({
-  selector: 'app-immoweb-search-modal',
+  selector: 'app-search-modal',
   imports: [FormsModule, Dropdown, Modal, SearchRow, Toggle, ThousandSeparatorDirective],
   templateUrl: './search-modal.html',
 })
-export class ImmowebSearchModal {
+export class SearchModal {
   readonly propertyTypeOptions = PROPERTY_TYPE_OPTIONS;
+  readonly transactionOptions = TRANSACTION_OPTIONS;
   readonly quickPostalCodes = Object.entries(BRUSSELS_MUNICIPALITIES).map(([code, name]) => ({ code, name }));
 
   modalOpen = false;
   draft: SearchDraft | null = null;
   private draftFromList = false;
 
-  constructor(readonly searchesService: ImmowebSearchesService) { }
+  constructor(readonly searchesService: SearchesService) { }
 
   openModal(): void {
     this.modalOpen = true;
@@ -43,7 +44,8 @@ export class ImmowebSearchModal {
       id: crypto.randomUUID(),
       name: '',
       active: true,
-      propertyType: 'house',
+      transaction: 'for-rent',
+      propertyType: 'apartment',
       postalCodes: '',
       minPrice: null,
       maxPrice: null,
@@ -51,7 +53,7 @@ export class ImmowebSearchModal {
     };
   }
 
-  edit(search: ImmowebSearch): void {
+  edit(search: ListingSearch): void {
     this.draftFromList = this.modalOpen;
     this.modalOpen = true;
     this.draft = { ...search, postalCodes: search.postalCodes.join(', ') };
@@ -74,8 +76,11 @@ export class ImmowebSearchModal {
     else this.closeModal();
   }
 
-  remove(search: ImmowebSearch): void {
-    if (!confirm(`Supprimer la recherche "${search.name}" ?`)) return;
+  /** The search waiting for a second click before it is deleted. */
+  removing: ListingSearch | null = null;
+
+  remove(search: ListingSearch): void {
+    this.removing = null;
     this.searchesService.remove(search.id);
   }
 

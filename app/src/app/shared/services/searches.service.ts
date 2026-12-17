@@ -1,16 +1,17 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
-import { ImmowebSearch } from '../models/immoweb-search.model';
+import { ListingSearch } from '../models/search.model';
 import { readStorage, writeStorage } from '../utils/storage';
 
+// Kept from when searches ran on Immoweb only, so saved searches still load.
 const STORAGE_KEY = 'immo-tracker.immoweb-searches';
 
 @Injectable({ providedIn: 'root' })
-export class ImmowebSearchesService {
+export class SearchesService {
   readonly changes = new Subject<void>();
-  searches: ImmowebSearch[] = this.load();
+  searches: ListingSearch[] = this.load();
 
-  save(search: ImmowebSearch): void {
+  save(search: ListingSearch): void {
     const index = this.searches.findIndex((s) => s.id === search.id);
     this.searches = index === -1 ? [...this.searches, search] : this.searches.map((s, i) => (i === index ? search : s));
     this.persist();
@@ -31,15 +32,16 @@ export class ImmowebSearchesService {
     writeStorage(STORAGE_KEY, this.searches);
   }
 
-  private load(): ImmowebSearch[] {
-    return readStorage<ImmowebSearch[]>(STORAGE_KEY) ?? [];
+  private load(): ListingSearch[] {
+    // Searches saved before rentals existed have no transaction: they were sales. The server requires one.
+    return (readStorage<ListingSearch[]>(STORAGE_KEY) ?? []).map((s) => ({ ...s, transaction: s.transaction ?? 'for-sale' }));
   }
 
-  get active(): ImmowebSearch[] {
+  get active(): ListingSearch[] {
     return this.searches.filter((s) => s.active);
   }
 
-  get inactive(): ImmowebSearch[] {
+  get inactive(): ListingSearch[] {
     return this.searches.filter((s) => !s.active);
   }
 }

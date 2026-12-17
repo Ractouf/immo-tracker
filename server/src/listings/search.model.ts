@@ -1,26 +1,31 @@
 import { BadRequestException } from '@nestjs/common';
+import type { ListingTransaction } from './listing.model';
 
-export type ImmowebPropertyType = 'house' | 'apartment' | 'house-and-apartment' | 'apartment-block';
+export type SearchPropertyType = 'house' | 'apartment' | 'house-and-apartment' | 'apartment-block';
 
-export interface ImmowebSearch {
+/** What to look for; every site runs the same criteria. */
+export interface ListingSearch {
   id: string;
-  propertyType: ImmowebPropertyType;
+  transaction: ListingTransaction;
+  propertyType: SearchPropertyType;
   postalCodes: string[];
   minPrice: number | null;
   maxPrice: number | null;
   minBedroomCount: number | null;
 }
 
-const PROPERTY_TYPES: ImmowebPropertyType[] = ['house', 'apartment', 'house-and-apartment', 'apartment-block'];
+const PROPERTY_TYPES: SearchPropertyType[] = ['house', 'apartment', 'house-and-apartment', 'apartment-block'];
+const TRANSACTIONS: ListingTransaction[] = ['for-sale', 'for-rent'];
 
-export function parseImmowebSearches(body: unknown): ImmowebSearch[] {
+export function parseSearches(body: unknown): ListingSearch[] {
   const searches = (body as { searches?: unknown })?.searches;
   if (!Array.isArray(searches) || searches.length === 0) {
-    throw new BadRequestException('Aucune recherche Immoweb active');
+    throw new BadRequestException('Aucune recherche active');
   }
 
-  return searches.map((raw: any): ImmowebSearch => {
+  return searches.map((raw: any): ListingSearch => {
     if (typeof raw?.id !== 'string' || !raw.id) throw new BadRequestException('Recherche sans identifiant');
+    if (!TRANSACTIONS.includes(raw.transaction)) throw new BadRequestException(`Transaction invalide : ${raw.transaction}`);
     if (!PROPERTY_TYPES.includes(raw.propertyType)) throw new BadRequestException(`Type de bien invalide : ${raw.propertyType}`);
 
     const postalCodes = Array.isArray(raw.postalCodes) ? raw.postalCodes.map(String) : [];
@@ -30,6 +35,7 @@ export function parseImmowebSearches(body: unknown): ImmowebSearch[] {
 
     return {
       id: raw.id,
+      transaction: raw.transaction,
       propertyType: raw.propertyType,
       postalCodes,
       minPrice: toNumberOrNull(raw.minPrice),

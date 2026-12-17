@@ -1,24 +1,24 @@
 import { Component, ElementRef, EventEmitter, HostListener, Output } from '@angular/core';
 import { Badge } from '../shared/badge/badge';
-import { ImmowebSearch } from '../shared/models/immoweb-search.model';
-import { ImmowebSearchesService } from '../shared/services/immoweb-searches.service';
+import { ListingSearch } from '../shared/models/search.model';
+import { SearchesService } from '../shared/services/searches.service';
 import { SearchRow } from './search-row/search-row';
 
 @Component({
-  selector: 'app-immoweb-searches',
+  selector: 'app-searches',
   imports: [Badge, SearchRow],
   templateUrl: './immoweb-searches.html',
   styleUrl: './immoweb-searches.scss',
 })
-export class ImmowebSearches {
+export class Searches {
   @Output() create = new EventEmitter<void>();
   @Output() manage = new EventEmitter<void>();
-  @Output() editSearch = new EventEmitter<ImmowebSearch>();
+  @Output() editSearch = new EventEmitter<ListingSearch>();
 
   menuOpen = false;
 
   constructor(
-    readonly searchesService: ImmowebSearchesService,
+    readonly searchesService: SearchesService,
     private readonly elementRef: ElementRef,
   ) { }
 
@@ -38,7 +38,7 @@ export class ImmowebSearches {
     this.create.emit();
   }
 
-  edit(search: ImmowebSearch): void {
+  edit(search: ListingSearch): void {
     this.menuOpen = false;
     this.editSearch.emit(search);
   }
