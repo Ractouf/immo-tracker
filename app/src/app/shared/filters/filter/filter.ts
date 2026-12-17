@@ -1,4 +1,3 @@
-import { TitleCasePipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThousandSeparatorDirective } from '../../directives/thousand-separator.directive';
@@ -10,7 +9,7 @@ import { isDateRange, isNumberRange, isRangeType } from '../../utils/filter-rang
 
 @Component({
   selector: 'app-filter',
-  imports: [FormsModule, TitleCasePipe, Dropdown, Modal, ThousandSeparatorDirective],
+  imports: [FormsModule, Dropdown, Modal, ThousandSeparatorDirective],
   templateUrl: './filter.html',
 })
 export class Filter {
