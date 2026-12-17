@@ -138,7 +138,7 @@ export class Card {
 
   get publicSale(): PublicSale | null {
     const sale = this.listing.publicSale;
-    return sale && (sale.url || this.publicSaleLabel) ? sale : null;
+    return sale && (sale.url || sale.status || sale.endAt) ? sale : null;
   }
 
   get publicSaleLabel(): string | null {
@@ -149,7 +149,7 @@ export class Card {
     if (sale.startAt && now < sale.startAt) return 'À venir';
     if (sale.endAt && now < sale.endAt) return 'En cours';
     if (sale.endAt) return 'Prix final en attente';
-    return null;
+    return 'Dates inconnues';
   }
 
   get publicSalePrice(): { value: number; label: string } | null {
