@@ -1,0 +1,43 @@
+<div class="flex flex-col gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2 text-sm">
+  <div class="flex flex-wrap items-center gap-2">
+    <select class="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm" [ngModel]="visit.stage" (ngModelChange)="setStage($event)" title="Étape">
+      @for (stage of stages; track stage.id) {
+        <option [value]="stage.id">{{ stage.label }}</option>
+      }
+    </select>
+    <input type="datetime-local" class="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm" title="Date de la visite" [ngModel]="visit.at ?? ''"
+      (change)="setDate($any($event.target).value)">
+  </div>
+
+  <details>
+    <summary class="cursor-pointer text-gray-700">Checklist ({{ doneCount }}/{{ visit.checklist.length }})</summary>
+    <ul class="mt-1 flex flex-col gap-1">
+      @for (item of visit.checklist; track $index; let i = $index) {
+        <li class="flex flex-col gap-0.5">
+          <div class="flex items-start gap-2">
+            <input type="checkbox" class="mt-1" [checked]="item.done" (change)="toggle(i)">
+            <span class="flex-1" [class.line-through]="item.done" [class.text-gray-400]="item.done">{{ item.label }}</span>
+            <button type="button" class="link text-xs" title="Retirer" (click)="remove(i)"><i class="far fa-times"></i></button>
+          </div>
+          <input type="text" class="ml-6 rounded border border-transparent bg-transparent px-1 text-xs text-gray-600 placeholder:text-gray-300 focus:border-gray-200 focus:bg-white"
+            placeholder="Ce que j’ai vu…" [value]="item.note ?? ''" (blur)="setItemNote(i, $any($event.target).value)">
+        </li>
+      }
+    </ul>
+    <form class="mt-1 flex gap-1" (ngSubmit)="add()">
+      <input type="text" name="newItem" class="flex-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs" placeholder="Ajouter un point" [(ngModel)]="newItem">
+      <button type="submit" class="secondary text-xs" [disabled]="!newItem.trim()">Ajouter</button>
+    </form>
+  </details>
+
+  <textarea rows="2" class="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm resize-none" placeholder="Notes de visite..." [(ngModel)]="notesDraft" (blur)="saveNotes()"></textarea>
+  @if (confirmingStop) {
+    <div class="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 p-2 text-xs text-gray-700">
+      <span class="flex-1">Arrêter le suivi ? La checklist et les notes de visite seront effacées.</span>
+      <button type="button" class="danger text-xs" (click)="stop()">Arrêter</button>
+      <button type="button" class="secondary text-xs" (click)="confirmingStop = false">Annuler</button>
+    </div>
+  } @else {
+    <button type="button" class="link self-start text-xs" (click)="confirmingStop = true">Arrêter le suivi</button>
+  }
+</div>
