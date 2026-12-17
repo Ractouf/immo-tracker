@@ -1,7 +1,7 @@
 <app-modal title="Fusionner avec quelle annonce ?" (close)="close.emit()">
   <div class="content overflow-hidden">
     <div class="field">
-      <input type="text" placeholder="Rechercher par titre, rue, commune, code postal, agence ou lien Immoweb…" [(ngModel)]="query" />
+      <input type="text" placeholder="Rechercher par titre, rue, commune, code postal, agence ou lien de l’annonce…" [(ngModel)]="query" />
     </div>
 
     @if (error) {
@@ -11,7 +11,7 @@
     <div class="-mx-2 min-h-0 flex-1 overflow-y-auto flex flex-col gap-1">
       @if (suggestions.length > 0) {
         <div class="text-xs font-medium text-gray-500 px-2 pt-1">Suggestions</div>
-        @for (suggestion of suggestions; track suggestion.listing.immowebId) {
+        @for (suggestion of suggestions; track suggestion.listing.id) {
           <div class="rounded border border-blue-200 bg-blue-50">
             <ng-container *ngTemplateOutlet="mergeRow; context: { $implicit: suggestion.listing }" />
             <div class="flex flex-wrap gap-1 px-2 pb-2">
@@ -23,7 +23,7 @@
         }
         <div class="text-xs font-medium text-gray-500 px-2 pt-2">Autres annonces possibles</div>
       }
-      @for (candidate of candidates; track candidate.immowebId) {
+      @for (candidate of candidates; track candidate.id) {
         <ng-container *ngTemplateOutlet="mergeRow; context: { $implicit: candidate }" />
       } @empty {
         <p class="empty p-2">Aucune autre annonce possible.</p>
