@@ -2,7 +2,7 @@
   @if (highestPrice; as highest) {
     <span class="text-base text-gray-400 line-through">{{ highest | price }}</span>
   }
-  <div class="text-xl font-semibold text-gray-900">{{ price | price }}</div>
+  <div class="text-xl font-semibold text-gray-900">{{ price | price }}@if (perMonth && price !== null) {<span class="text-sm font-normal text-gray-500">/mois</span>}</div>
   @if (entries.length > 1) {
     <div class="group relative z-3 self-center" (click)="$event.stopPropagation()">
       <i class="far fa-circle-info text-gray-400 hover:text-gray-600 cursor-help"></i>

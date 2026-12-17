@@ -11,6 +11,7 @@ import { distinctPriceHistory } from '../utils/price-history';
 })
 export class Price {
   @Input({ required: true }) price: number | null = null;
+  @Input() perMonth = false;
   @Input() set history(value: PriceHistoryEntry[]) {
     this.entries = distinctPriceHistory(value ?? []);
   }
