@@ -1,24 +1,29 @@
+import { MergesPage } from './merges-page/merges-page';
+import { SwipeDecision, SwipeDeck } from './swipe-deck/swipe-deck';
 import { Location } from '@angular/common';
 import { AfterViewInit, Component, DestroyRef, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AgencyStatsView } from '../agency-stats/agency-stats';
 import { computeAgencyStats } from '../agency-stats/agency-stats.util';
-import { ImmowebSearchModal } from '../immoweb-searches/search-modal/search-modal';
+import { SearchModal } from '../immoweb-searches/search-modal/search-modal';
+import { CostsModal } from '../costs-modal/costs-modal';
+import { DestinationsModal } from '../destinations-modal/destinations-modal';
+import { VISIT_STAGES, visitStageIndex } from '../shared/constants/visit-stages';
+import { HEATING_LABELS } from '../shared/constants/listing-details';
 import { LISTING_CATEGORIES, LISTING_STATUSES, ListingCategory, isListingCategory } from '../shared/constants/listing-statuses';
 import { municipalityLabel } from '../shared/constants/municipalities';
 import { SaveState } from '../shared/enums/save-state.enum';
 import { Filters } from '../shared/filters/filters';
-import { AgencyStats, Listing, ListingStatus } from '../shared/models/listing.model';
+import { AgencyStats, Listing, ListingStatus, MergePair, MergesOverview, SOURCE_LABELS, VisitStage } from '../shared/models/listing.model';
 import { Paginator } from '../shared/paginator/paginator';
 import { Search } from '../shared/search/search';
 import { SearchService } from '../shared/search/search.service';
-import { ImmowebSearchesService } from '../shared/services/immoweb-searches.service';
+import { SearchesService } from '../shared/services/searches.service';
 import { ListingsService } from '../shared/services/listings.service';
 import { TableCellType } from '../shared/table/table.enum';
 import { TableAttribute, TableSort } from '../shared/table/table.type';
 import { filtersToParams, paramsToFilters } from '../shared/utils/filter-params';
 import { LISTING_SORT_FIELDS, ListingSortField, SortDirection, sortListings } from '../shared/utils/listing-sort';
-import { isOtherProperty, suggestMatches } from '../shared/utils/merge-match';
 import { readStorage, writeStorage } from '../shared/utils/storage';
 import { isInZone } from '../shared/utils/zone';
 import { Card, CardMode, ListingPatch } from './card/card';
@@ -35,6 +40,9 @@ const DEFAULT_SORT: { field: ListingSortField; direction: SortDirection } = { fi
 
 const VIEW_SLUGS = {
   ...Object.fromEntries(LISTING_CATEGORIES.map((category) => [category, LISTING_STATUSES[category].slug])),
+  swipe: 'discover',
+  visits: 'visits',
+  merges: 'duplicates',
   agencies: 'agencies',
   map: 'map',
 } as Record<Tab, string>;
@@ -44,14 +52,14 @@ export type AgencyStatsRow = AgencyStats & { municipalityLabels: string[] };
 @Component({
   selector: 'app-listings',
   standalone: true,
-  imports: [Card, AgencyStatsView, ImmowebSearchModal, Header, FilterBar, MapView, DetailModal, MergeModal, Paginator],
+  imports: [Card, AgencyStatsView, SearchModal, Header, FilterBar, MapView, DetailModal, MergeModal, Paginator, DestinationsModal, CostsModal, SwipeDeck, MergesPage],
   templateUrl: './listings.html',
 })
 export class Listings implements OnInit, AfterViewInit {
   @ViewChild(FilterBar) filterBar?: FilterBar;
 
   readonly pageSizeOptions = [48, 102, 150];
-  readonly tabCounts: Record<Tab, number> = { pending: 0, oui: 0, peutetre: 0, non: 0, removed: 0, agencies: 0, map: 0 };
+  readonly tabCounts: Record<Tab, number> = { pending: 0, oui: 0, peutetre: 0, non: 0, removed: 0, swipe: 0, visits: 0, merges: 0, agencies: 0, map: 0 };
 
   readonly listingAttributes: TableAttribute[] = [
     { name: 'title', label: 'Titre', type: TableCellType.Text, param: 'title' },
@@ -70,7 +78,37 @@ export class Listings implements OnInit, AfterViewInit {
     { name: 'bedroomCount', label: 'Chambres', type: TableCellType.Number, param: 'bedrooms' },
     { name: 'netHabitableSurface', label: 'Surface habitable', type: TableCellType.Number, param: 'surface' },
     { name: 'landSurface', label: 'Terrain', type: TableCellType.Number, param: 'land' },
-    { name: 'toVisit', label: 'À visiter', type: TableCellType.Boolean, param: 'to-visit' },
+    { name: 'totalMonthlyCost', label: 'Total / mois (charges comprises)', type: TableCellType.Currency, param: 'total' },
+    { name: 'trueCost.total', label: 'Coût réel estimé / mois', type: TableCellType.Currency, param: 'true-cost' },
+    { name: 'monthlyCharges', label: 'Charges', type: TableCellType.Currency, param: 'charges' },
+    { name: 'floor', label: 'Étage', type: TableCellType.Number, param: 'floor' },
+    // Walking minutes to the nearest STIB stop: listings without coordinates never match.
+    { name: 'transit.nearestWalkMinutes', label: 'Arrêt le plus proche (min à pied)', type: TableCellType.Number, param: 'stop-min' },
+    { name: 'transit.metro.walkMinutes', label: 'Métro (min à pied)', type: TableCellType.Number, param: 'metro-min' },
+    { name: 'transit.tram.walkMinutes', label: 'Tram (min à pied)', type: TableCellType.Number, param: 'tram-min' },
+    // Longest commute over all destinations ("Trajets"): unknown or no destination never matches.
+    { name: 'commuteTransitMinutes', label: 'Trajet en transports (min)', type: TableCellType.Number, param: 'commute-transit' },
+    { name: 'commuteBikeMinutes', label: 'Trajet à vélo (min)', type: TableCellType.Number, param: 'commute-bike' },
+    { name: 'energyConsumption', label: 'Énergie (kWh/m²/an)', type: TableCellType.Number, param: 'energy' },
+    {
+      name: 'heatingType', label: 'Chauffage', type: TableCellType.Text, multi: true, param: 'heating',
+      values: Object.entries(HEATING_LABELS).map(([id, value]) => ({ id, value })),
+      filterComparison: (heating: string | null, wanted: string) => heating === wanted,
+    },
+    // The ad says yes or no for these; unknown listings never match either answer.
+    { name: 'waterIncluded', label: 'Eau comprise', type: TableCellType.Boolean, param: 'water-included', filterComparison: (v: boolean | null, wanted: boolean) => v === wanted },
+    { name: 'heatingIncluded', label: 'Chauffage compris', type: TableCellType.Boolean, param: 'heating-included', filterComparison: (v: boolean | null, wanted: boolean) => v === wanted },
+    { name: 'electricityIncluded', label: 'Électricité comprise', type: TableCellType.Boolean, param: 'electricity-included', filterComparison: (v: boolean | null, wanted: boolean) => v === wanted },
+    { name: 'internetIncluded', label: 'Internet compris', type: TableCellType.Boolean, param: 'internet-included', filterComparison: (v: boolean | null, wanted: boolean) => v === wanted },
+    { name: 'isFurnished', label: 'Meublé', type: TableCellType.Boolean, param: 'furnished', filterComparison: (v: boolean | null, wanted: boolean) => v === wanted },
+    { name: 'petsAllowed', label: 'Animaux acceptés', type: TableCellType.Boolean, param: 'pets', filterComparison: (v: boolean | null, wanted: boolean) => v === wanted },
+    // Sites mostly only say "yes" for these: no answer means no.
+    { name: 'hasLift', label: 'Ascenseur', type: TableCellType.Boolean, param: 'lift', filterComparison: (v: boolean | null, wanted: boolean) => !!v === wanted },
+    { name: 'hasTerrace', label: 'Terrasse', type: TableCellType.Boolean, param: 'terrace', filterComparison: (v: boolean | null, wanted: boolean) => !!v === wanted },
+    { name: 'hasGarden', label: 'Jardin', type: TableCellType.Boolean, param: 'garden', filterComparison: (v: boolean | null, wanted: boolean) => !!v === wanted },
+    { name: 'hasCellar', label: 'Cave', type: TableCellType.Boolean, param: 'cellar', filterComparison: (v: boolean | null, wanted: boolean) => !!v === wanted },
+    { name: 'availableImmediately', label: 'Libre de suite', type: TableCellType.Boolean, param: 'available-now', filterComparison: (v: boolean | null, wanted: boolean) => !!v === wanted },
+    { name: 'toVisit', label: 'Visite en cours', type: TableCellType.Boolean, param: 'to-visit' },
     { name: 'latitude', filterKey: 'zone', label: 'Zone', type: TableCellType.Zone, param: 'zone', filterComparison: (_: unknown, zone: string, listing: Listing) => isInZone(listing.latitude, listing.longitude, zone) },
     {
       name: 'status', label: 'Réponse', type: TableCellType.Text, multi: true, isFilter: false, param: 'status', paramValues: VIEW_SLUGS,
@@ -107,6 +145,7 @@ export class Listings implements OnInit, AfterViewInit {
   };
 
   activeTab: Tab = 'pending';
+  readonly SaveState = SaveState;
   syncState = SaveState.Neutral;
   loading = false;
   syncMessage: string | null = null;
@@ -117,6 +156,11 @@ export class Listings implements OnInit, AfterViewInit {
   sourceItems: any[] = [];
   filteredItems: any[] = [];
   pagedItems: Listing[] = [];
+  /** Découvrir: every listing left to judge, in the chosen order. */
+  deckItems: Listing[] = [];
+  readonly swipeHistory: Listing[] = [];
+  /** The Visites tab's cards, one section per stage. */
+  visitSections: { label: string; items: Listing[] }[] = [];
   mapItems: Listing[] = [];
 
   page = 0;
@@ -124,12 +168,14 @@ export class Listings implements OnInit, AfterViewInit {
   filtersExpanded = this.loadFiltersExpanded();
   sortField: ListingSortField;
   sortDirection: SortDirection;
-  agencySort: TableSort | null = null;
 
   mergeSource: Listing | null = null;
   mergeCandidates: Listing[] = [];
+  /** The listing the map opens on, from a card's "Voir sur la carte" (`focus` in the URL). */
+  focusId: string | null = null;
+  agencySort: TableSort | null = null;
+  merges: MergesOverview | null = null;
   drawingZone = false;
-  focusId: number | null = null;
 
   historyDetail: Listing | null = null;
   historyDetailCanUnlink = true;
@@ -143,7 +189,7 @@ export class Listings implements OnInit, AfterViewInit {
   constructor(
     private readonly listingsService: ListingsService,
     private readonly searchService: SearchService,
-    readonly immowebSearchesService: ImmowebSearchesService,
+    readonly searchesService: SearchesService,
     private readonly destroyRef: DestroyRef,
     private readonly location: Location,
   ) {
@@ -153,7 +199,7 @@ export class Listings implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.immowebSearchesService.changes.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    this.searchesService.changes.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.pendingPageReset = true;
       this.refreshSource();
     });
@@ -178,21 +224,45 @@ export class Listings implements OnInit, AfterViewInit {
       this.loading = false;
       this.refreshSource();
     }
+    void this.loadMerges();
+  }
+
+  /** The Doublons page and the suggestion counts on cards; slower than the lists, so after them. */
+  private async loadMerges(): Promise<void> {
+    try {
+      this.merges = await this.listingsService.merges();
+    } catch {
+      this.merges = { sure: [], likely: [], suspicious: [] };
+    }
+    this.countSuggestions();
+    this.refreshTabCounts();
+  }
+
+  /** The pairs (sure or likely) that involve this listing's group, best first. */
+  pairsFor(listing: Listing): MergePair[] {
+    const pairs = this.merges ? [...this.merges.sure, ...this.merges.likely] : [];
+    return pairs.filter((p) => p.a.groupId === listing.groupId || p.b.groupId === listing.groupId).sort((x, y) => y.score - x.score);
   }
 
   async sync(): Promise<void> {
-    const searches = this.immowebSearchesService.active;
+    const searches = this.searchesService.active;
     if (searches.length === 0) {
-      this.setSyncMessage('Active au moins une recherche Immoweb (bouton Recherches) avant de synchroniser.');
+      this.setSyncMessage('Active au moins une recherche (bouton Recherches) avant de synchroniser.');
       return;
     }
 
     this.syncState = SaveState.Loading;
-    this.setSyncMessage(null);
+    this.setSyncMessage('Synchronisation en cours, souvent 1 à 2 minutes. Tu peux continuer à trier pendant ce temps.', null);
     try {
       const summary = await this.listingsService.sync(searches);
       this.setSyncMessage(
-        `${summary.nouvelles} nouvelle(s), ${summary.misesAJour} mise(s) à jour, ${summary.disparues} disparue(s) - ${summary.total} annonces suivies au total.`,
+        `${summary.nouvelles} nouvelle(s), ${summary.misesAJour} mise(s) à jour, ${summary.disparues} disparue(s)` +
+          (summary.fusionnees ? `, ${summary.fusionnees} déjà suivie(s) sur un autre site` : '') +
+          ` - ${summary.total} annonces suivies au total.` +
+          (summary.failedSources?.length ? ` Échec sur : ${summary.failedSources.map((s) => SOURCE_LABELS[s]).join(', ')}.` : '') +
+          (summary.shortSources?.length
+            ? ` Beaucoup moins de résultats que d’habitude sur ${summary.shortSources.map((s) => SOURCE_LABELS[s]).join(', ')} : aucune annonce marquée disparue, vérifie ta recherche.`
+            : ''),
       );
       await this.loadAll();
       this.syncState = SaveState.Ok;
@@ -212,7 +282,7 @@ export class Listings implements OnInit, AfterViewInit {
   showOnMap(listing: Listing): void {
     const [path, query = ''] = this.tabUrl('map').split('?');
     const params = new URLSearchParams(query);
-    params.set('focus', String(listing.immowebId));
+    params.set('focus', listing.id);
     this.location.go(this.joinUrl(path, params));
     this.applyUrl();
   }
@@ -226,6 +296,7 @@ export class Listings implements OnInit, AfterViewInit {
     this.applyUrl();
   }
 
+  /** Opens the first tab that has a listing from this agency, filtered on it. */
   openAgency(agencyName: string): void {
     const tab = LISTING_CATEGORIES.find((category) => this.visibleListFor(category).some((l) => l.agencyNames?.includes(agencyName))) ?? 'oui';
     const [path, query = ''] = this.tabUrl(tab).split('?');
@@ -236,12 +307,30 @@ export class Listings implements OnInit, AfterViewInit {
   }
 
   async onStatusChange({ listing, status }: { listing: Listing; status: ListingStatus }): Promise<void> {
-    this.lists[listing.status] = this.lists[listing.status].filter((l) => l.immowebId !== listing.immowebId);
-    this.lists[status] = [{ ...listing, status }, ...this.lists[status]];
+    await this.judge(listing, status, true);
+  }
+
+  /** A swipe: remembered so Retour arrière can put the card back exactly as it was. */
+  async onSwipe({ listing, status }: { listing: Listing; status: SwipeDecision }): Promise<void> {
+    this.swipeHistory.push(listing);
+    await this.judge(listing, status, true);
+  }
+
+  async undoSwipe(): Promise<void> {
+    const previous = this.swipeHistory.pop();
+    if (previous) await this.judge(previous, previous.status, !!previous.reviewedAt);
+  }
+
+  /** Moves the listing to `status`; `reviewed` says whether it counts as judged by you (out of Découvrir). */
+  private async judge(listing: Listing, status: ListingStatus, reviewed: boolean): Promise<void> {
+    const current = Object.values(this.lists).flat().find((l) => l.id === listing.id) ?? listing;
+    const reviewedAt = reviewed ? (current.reviewedAt && !listing.reviewedAt ? current.reviewedAt : new Date().toISOString()) : null;
+    this.lists[current.status] = this.lists[current.status].filter((l) => l.id !== listing.id);
+    this.lists[status] = [{ ...current, status, reviewedAt }, ...this.lists[status]];
     this.refreshSource();
 
     try {
-      await this.listingsService.update(listing.immowebId, { status });
+      await this.listingsService.update(listing.id, { status, reviewed });
     } catch (error) {
       await this.loadAll();
     }
@@ -249,9 +338,9 @@ export class Listings implements OnInit, AfterViewInit {
 
   async onListingChange({ listing, patch }: { listing: Listing; patch: ListingPatch }): Promise<void> {
     try {
-      const updated = await this.listingsService.update(listing.immowebId, patch);
+      const updated = await this.listingsService.update(listing.id, patch);
       for (const list of Object.values(this.lists)) {
-        const idx = list.findIndex((l) => l.immowebId === listing.immowebId);
+        const idx = list.findIndex((l) => l.id === listing.id);
         if (idx !== -1) list[idx] = { ...list[idx], ...updated };
       }
       this.refreshSource();
@@ -351,7 +440,7 @@ export class Listings implements OnInit, AfterViewInit {
     const params = new URLSearchParams(query);
     this.activeTab = tab;
     this.drawingZone = false;
-    this.focusId = Number(params.get('focus')) || null;
+    this.focusId = params.get('focus');
     this.listingAttributes.find((a) => a.name === 'status')!.isFilter = tab === 'map';
     if (this.searchComponent) this.searchComponent.searchBy = params.get('q') ?? '';
     if (this.filtersComponent) this.filtersComponent.filters = paramsToFilters(params, this.currentAttributes);
@@ -440,7 +529,7 @@ export class Listings implements OnInit, AfterViewInit {
   private refreshTabCounts(): void {
     const search = this.searchComponent;
     const filters = this.filtersComponent;
-    for (const tab of LISTING_CATEGORIES) {
+    for (const tab of [...LISTING_CATEGORIES, 'swipe', 'visits'] as const) {
       const list = this.visibleListFor(tab);
       if (!search || !filters || this.activeTab === 'agencies') {
         this.tabCounts[tab] = list.length;
@@ -449,7 +538,8 @@ export class Listings implements OnInit, AfterViewInit {
       const searched = this.searchService.search(list, search.searchBy, this.listingAttributes);
       this.tabCounts[tab] = filters.applyFiltersTo(searched, filters.filters, this.listingAttributes).length;
     }
-    if (isListingCategory(this.activeTab)) {
+    this.tabCounts.merges = this.merges ? this.merges.likely.length + this.merges.suspicious.length + (this.merges.sure.length ? 1 : 0) : 0;
+    if (isListingCategory(this.activeTab) || this.activeTab === 'visits' || this.activeTab === 'swipe') {
       this.tabCounts[this.activeTab] = this.filteredItems.length;
     }
   }
@@ -466,11 +556,15 @@ export class Listings implements OnInit, AfterViewInit {
       const lastPage = Math.max(0, Math.ceil(this.filteredItems.length / this.pageSize) - 1);
       this.page = Math.min(this.page, lastPage);
     }
-    const sorted = this.activeTab === 'agencies' ? this.filteredItems : sortListings(this.filteredItems, this.sortField, this.sortDirection);
+    const sorted =
+      this.activeTab === 'agencies' ? this.filteredItems : this.activeTab === 'visits' ? sortVisits(this.filteredItems) : sortListings(this.filteredItems, this.sortField, this.sortDirection);
+    this.deckItems = this.activeTab === 'swipe' ? sorted : [];
     this.pagedItems = sorted.slice(this.page * this.pageSize, (this.page + 1) * this.pageSize);
+    this.visitSections = VISIT_STAGES.map((s) => ({ label: s.label, items: this.pagedItems.filter((l) => l.visit?.stage === s.id) })).filter((s) => s.items.length);
+    // Gone and Non listings stay off the map unless the status filter asks for them, or a card sent you to one.
     const wantedStatuses = [this.filtersComponent?.filters['status']?.value ?? []].flat();
     this.mapItems = this.filteredItems.filter(
-      (l) => l.immowebId === this.focusId || (l.removedAt ? wantedStatuses.includes('removed') : l.status !== 'non' || wantedStatuses.includes('non')),
+      (l) => l.id === this.focusId || (l.removedAt ? wantedStatuses.includes('removed') : l.status !== 'non' || wantedStatuses.includes('non')),
     );
   }
 
@@ -478,17 +572,18 @@ export class Listings implements OnInit, AfterViewInit {
     const all = Object.values(this.lists).flat();
     for (const listing of all) {
       listing.agencyNames = [...new Set([listing, ...(listing.groupHistory ?? [])].map((l) => l.agencyName).filter((name): name is string => !!name))];
-      const suggestions = suggestMatches(listing, all.filter((l) => isOtherProperty(listing, l)));
-      listing.suggestionCount = suggestions.length;
-      listing.bestSuggestionScore = suggestions[0]?.score;
+      const pairs = this.pairsFor(listing);
+      listing.suggestionCount = pairs.length;
+      listing.bestSuggestionScore = pairs[0]?.score;
     }
   }
 
-  private setSyncMessage(message: string | null): void {
+  /** Shows a message under the filters for `duration` ms, or until the next one when null. */
+  private setSyncMessage(message: string | null, duration: number | null = 30_000): void {
     clearTimeout(this.syncMessageTimeout);
     this.syncMessage = message;
-    if (message) {
-      this.syncMessageTimeout = setTimeout(() => (this.syncMessage = null), 5000);
+    if (message && duration !== null) {
+      this.syncMessageTimeout = setTimeout(() => (this.syncMessage = null), duration);
     }
   }
 
@@ -504,8 +599,9 @@ export class Listings implements OnInit, AfterViewInit {
   }
 
   private visibleListFor(tab: Tab): Listing[] {
-    const activeSearchIds = new Set(this.immowebSearchesService.active.map((s) => s.id));
-    const list = isListingCategory(tab) ? this.lists[tab] : tab === 'map' ? Object.values(this.lists).flat() : [];
+    const activeSearchIds = new Set(this.searchesService.active.map((s) => s.id));
+    const all = () => Object.values(this.lists).flat();
+    const list = isListingCategory(tab) ? this.lists[tab] : tab === 'map' ? all() : tab === 'visits' ? all().filter((l) => l.visit) : tab === 'swipe' ? [...this.lists.pending, ...this.lists.peutetre].filter((l) => !l.reviewedAt && !l.removedAt) : [];
     return list.filter((l) => !l.searchIds?.length || l.searchIds.some((id) => activeSearchIds.has(id)));
   }
 
@@ -552,6 +648,8 @@ export class Listings implements OnInit, AfterViewInit {
     if (this.loading) return 'Chargement…';
     if (this.filteredItems.length > 0) return null;
     if (this.sourceItems.length > 0) return this.activeTab === 'agencies' ? 'Aucune agence ne correspond à cette recherche.' : 'Aucune annonce ne correspond à cette recherche.';
+    if (this.activeTab === 'swipe' || this.activeTab === 'merges') return null;
+    if (this.activeTab === 'visits') return 'Aucune visite suivie. Clique sur ☆ sur une annonce Oui ou Peut-être pour la suivre ici.';
     return this.activeTab === 'pending' ? 'Tout est trié.' : "Rien ici pour l'instant.";
   }
 
@@ -564,11 +662,16 @@ export class Listings implements OnInit, AfterViewInit {
   }
 
   get isListView(): boolean {
-    return isListingCategory(this.activeTab);
+    return isListingCategory(this.activeTab) || this.activeTab === 'visits';
+  }
+
+  /** The Visites tab has its own order (stage, then date): no sort menu there. */
+  get showSort(): boolean {
+    return isListingCategory(this.activeTab) || this.activeTab === 'swipe';
   }
 
   get currentMode(): CardMode {
-    return isListingCategory(this.activeTab) ? this.activeTab : 'pending';
+    return isListingCategory(this.activeTab) ? this.activeTab : this.activeTab === 'visits' ? 'visits' : 'pending';
   }
 
   get currentAttributes(): TableAttribute[] {
@@ -586,4 +689,10 @@ export class Listings implements OnInit, AfterViewInit {
   private get filtersComponent(): Filters | undefined {
     return this.filterBar?.filtersComponent;
   }
+}
+
+/** Visits by stage, then the soonest visit first; undated ones last in their stage. */
+function sortVisits(listings: Listing[]): Listing[] {
+  const stage = (l: Listing) => visitStageIndex(l.visit?.stage as VisitStage | undefined);
+  return [...listings].sort((a, b) => stage(a) - stage(b) || (a.visit?.at ?? '\uffff').localeCompare(b.visit?.at ?? '\uffff'));
 }

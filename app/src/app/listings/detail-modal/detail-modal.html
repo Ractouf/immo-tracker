@@ -2,7 +2,13 @@
   <div class="relative flex flex-col gap-2 w-full max-w-sm">
     <app-card [listing]="listing" mode="detail">
       @if (canUnlink) {
-        <button type="button" class="danger small ml-auto" [class]="unlinkState" [disabled]="unlinkState === SaveState.Loading" (click)="unlink()">Dissocier</button>
+        @if (confirmingUnlink) {
+          <span class="text-xs text-gray-600">Elle redeviendra une annonce indépendante.</span>
+          <button type="button" class="secondary small ml-auto" (click)="confirmingUnlink = false">Annuler</button>
+          <button type="button" class="danger small" [class]="unlinkState" [disabled]="unlinkState === SaveState.Loading" (click)="unlink()">Dissocier</button>
+        } @else {
+          <button type="button" class="danger small ml-auto" [class]="unlinkState" [disabled]="unlinkState === SaveState.Loading" (click)="confirmingUnlink = true">Dissocier</button>
+        }
       }
     </app-card>
     <button type="button" class="round absolute top-2 right-2 z-3" title="Fermer" (click)="close.emit()">

@@ -21,12 +21,14 @@ export class DetailModal {
 
   constructor(private readonly listingsService: ListingsService) {}
 
+  confirmingUnlink = false;
+
   async unlink(): Promise<void> {
-    if (!confirm('Dissocier cette annonce du bien ? Elle redeviendra une annonce indépendante.')) return;
+    this.confirmingUnlink = false;
     this.unlinkState = SaveState.Loading;
     this.error = null;
     try {
-      await this.listingsService.unmerge(this.listing.immowebId);
+      await this.listingsService.unmerge(this.listing.id);
       this.unlinked.emit();
     } catch (error) {
       this.error = 'Impossible de dissocier cette annonce.';

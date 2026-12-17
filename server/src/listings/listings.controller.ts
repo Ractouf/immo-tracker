@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
-import { parseImmowebSearches } from './immoweb-search.model';
-import type { ListingStatus } from './listing.model';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { parseSearches } from './search.model';
+import type { ListingPatch, ListingStatus } from './listing.model';
 import { ListingsService } from './listings.service';
 
 @Controller('listings')
@@ -9,7 +9,7 @@ export class ListingsController {
 
   @Post('sync')
   sync(@Body() body: unknown) {
-    return this.listingsService.sync(parseImmowebSearches(body));
+    return this.listingsService.sync(parseSearches(body));
   }
 
   @Get()
@@ -20,26 +20,54 @@ export class ListingsController {
     return this.listingsService.findByStatus(status);
   }
 
-  @Patch(':immowebId')
-  update(
-    @Param('immowebId', ParseIntPipe) immowebId: number,
-    @Body()
-    body: {
-      status?: ListingStatus;
-      toVisit?: boolean;
-      ownerNote?: string | null;
-    },
-  ) {
-    return this.listingsService.update(immowebId, body);
+  /** The Doublons page: sure and likely duplicates, and merge groups that hold several flats. */
+  @Get('merges')
+  merges() {
+    return this.listingsService.merges();
+  }
+
+  @Post('merges/not-same')
+  notSame(@Body() body: { a: string; b: string }) {
+    return this.listingsService.notSame(body.a, body.b);
+  }
+
+  @Post('merges/sure')
+  async mergeSure() {
+    return { merged: await this.listingsService.mergeSure() };
+  }
+
+  @Post('enrich')
+  enrichAll() {
+    return this.listingsService.enrichAll();
+  }
+
+  @Get(':id/page')
+  page(@Param('id') id: string) {
+    return this.listingsService.page(id);
+  }
+
+  @Get(':id/details')
+  details(@Param('id') id: string) {
+    return this.listingsService.details(id);
+  }
+
+  @Patch()
+  updateMany(@Body() body: { updates: (ListingPatch & { id: string })[] }) {
+    return this.listingsService.updateMany(body.updates ?? []);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() body: ListingPatch) {
+    return this.listingsService.update(id, body);
   }
 
   @Post('merge')
-  merge(@Body() body: { keepImmowebId: number; mergeImmowebId: number }) {
-    return this.listingsService.merge(body.keepImmowebId, body.mergeImmowebId);
+  merge(@Body() body: { keepId: string; mergeId: string }) {
+    return this.listingsService.merge(body.keepId, body.mergeId);
   }
 
   @Post('unmerge')
-  unmerge(@Body() body: { immowebId: number }) {
-    return this.listingsService.unmerge(body.immowebId);
+  unmerge(@Body() body: { id: string }) {
+    return this.listingsService.unmerge(body.id);
   }
 }

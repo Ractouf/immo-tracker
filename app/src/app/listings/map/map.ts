@@ -36,9 +36,9 @@ export class MapView implements AfterViewInit, OnDestroy {
     if (this.group.length) {
       const index = this.group.indexOf(this.selected!);
       this.group = this.unlocated.filter((l) => l.postalCode === this.selected!.postalCode);
-      this.selected = this.group.find((l) => l.immowebId === this.selected!.immowebId) ?? this.group[Math.min(index, this.group.length - 1)] ?? null;
+      this.selected = this.group.find((l) => l.id === this.selected!.id) ?? this.group[Math.min(index, this.group.length - 1)] ?? null;
     } else if (this.selected) {
-      this.selected = this._listings.find((l) => l.immowebId === this.selected!.immowebId) ?? null;
+      this.selected = this._listings.find((l) => l.id === this.selected!.id) ?? null;
     }
     this.render();
   }
@@ -52,7 +52,7 @@ export class MapView implements AfterViewInit, OnDestroy {
     return this._zone;
   }
 
-  @Input() focusId: number | null = null;
+  @Input() focusId: string | null = null;
 
   @Input()
   set drawing(value: boolean) {
@@ -143,7 +143,7 @@ export class MapView implements AfterViewInit, OnDestroy {
     if (!this.map) return;
     this.markers.clearLayers();
     for (const listing of this._listings) {
-      const isSelected = listing.immowebId === this.selected?.immowebId;
+      const isSelected = listing.id === this.selected?.id;
       const icon = L.divIcon({
         className: '',
         iconSize: [0, 0],
@@ -170,7 +170,7 @@ export class MapView implements AfterViewInit, OnDestroy {
         .on('click', () => this.select(listings[0], listings))
         .addTo(this.markers);
     }
-    const focused = this.focusId !== null && this._listings.find((l) => l.immowebId === this.focusId);
+    const focused = this.focusId !== null && this._listings.find((l) => l.id === this.focusId);
     if (!this.fitted && focused) {
       this.fitted = true;
       this.map.setView([focused.latitude!, focused.longitude!], 18);
