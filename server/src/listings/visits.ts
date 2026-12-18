@@ -1,11 +1,8 @@
 import type { ChecklistItem, Listing, Visit, VisitPatch, VisitStage } from './listing.model';
 
-/** In order: the stages a flat goes through, then the two ways it ends badly. */
 export const VISIT_STAGES: VisitStage[] = ['a_contacter', 'contacte', 'visite_prevue', 'visite', 'dossier', 'accepte', 'refuse', 'abandon'];
-/** Still in play: "to visit" for filters and the old star. */
 export const OPEN_STAGES = new Set<VisitStage>(['a_contacter', 'contacte', 'visite_prevue', 'visite', 'dossier']);
 
-/** What to check at every visit, keyed so a point Claude raised in the note doesn't appear twice. */
 const STANDARD: { key: string; label: string; match: RegExp }[] = [
   { key: 'entry', label: 'Date d’entrée et durée du bail', match: /\bdate\b|disponib|libre|\bbail\b/ },
   { key: 'deposit', label: 'Garantie locative : montant et forme (compte bloqué, banque)', match: /garantie/ },
@@ -21,12 +18,10 @@ const STANDARD: { key: string; label: string; match: RegExp }[] = [
   { key: 'surface', label: 'Surface réelle et plan', match: /surface|m²|chambre|mezzanine|studio/ },
 ];
 
-/** The checklist a new visit starts with: the standard points, then the open questions from the listing's note. */
 export function startChecklist(listing: Pick<Listing, 'ownerNote'>): ChecklistItem[] {
   const items = STANDARD.map(({ label }) => ({ label, done: false }));
   for (const point of notePoints(listing.ownerNote)) {
     const standard = STANDARD.find((s) => s.match.test(point.toLowerCase()));
-    // A point that only names a standard topic adds nothing; one with details is kept next to it.
     if (standard && point.split(/\s+/).length <= 3) continue;
     const label = `À vérifier : ${point}`;
     if (!items.some((i) => i.label === label)) items.push({ label, done: false });
@@ -34,7 +29,6 @@ export function startChecklist(listing: Pick<Listing, 'ownerNote'>): ChecklistIt
   return items;
 }
 
-/** The items after "À vérifier :" and "Flou :" in a note, split on commas and "et" outside parentheses. */
 export function notePoints(note: string | null | undefined): string[] {
   const points: string[] = [];
   for (const [, list] of (note ?? '').matchAll(/(?:À vérifier|Flou)\s*:\s*([^.]*(?:\.\d[^.]*)*)/g)) {
@@ -56,10 +50,6 @@ export function notePoints(note: string | null | undefined): string[] {
   return [...new Set(points.map((p) => p.trim().replace(/\s+/g, ' ')).filter(Boolean))];
 }
 
-/**
- * The visit after a change: null clears it; a first change starts it ("à contacter" unless a stage is given) with
- * its checklist. Every stage change is dated in its history.
- */
 export function applyVisitPatch(current: Visit | null | undefined, patch: VisitPatch | null, listing: Pick<Listing, 'ownerNote'>, now: string): Visit | null {
   if (patch === null) return null;
   const base: Visit = current ?? { stage: 'a_contacter', at: null, checklist: startChecklist(listing), notes: null, history: [{ stage: 'a_contacter', date: now }] };
@@ -73,7 +63,6 @@ export function applyVisitPatch(current: Visit | null | undefined, patch: VisitP
   };
 }
 
-/** "2026-12-21T18:30" (local time, as a date-time input gives it), or null. */
 function validDate(value: string | null): string | null {
   return value && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(value) ? value : null;
 }
