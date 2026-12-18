@@ -170,16 +170,9 @@
 </div>
 
 @if (!items || items.length === 0) {
-  <div class="empty">
-    <div class="content">
-      <img src="./assets/img/empty.png" alt="empty">
-      @if (filtered) {
-        <h2>No result found for this search</h2>
-        <div class="description">Sorry we couldn't find any results matching your search.</div>
-      } @else {
-        <h2>No items found</h2>
-        <div class="description">Looks like this table is empty.</div>
-      }
-    </div>
-  </div>
+  @if (filtered) {
+    <app-empty-state icon="filter-circle-xmark" text="Aucun résultat ne correspond à cette recherche." />
+  } @else {
+    <app-empty-state icon="inbox" text="Rien ici pour l'instant." />
+  }
 }

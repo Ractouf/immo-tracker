@@ -83,7 +83,7 @@
           <app-search-row class="block pb-3 border-b border-gray-100 last:border-b-0 last:pb-0" [search]="search" [toggleId]="'search-' + search.id" [removable]="true"
             (edit)="edit(search)" (remove)="remove(search)" />
         } @empty {
-          <p class="empty">Aucune recherche enregistrée.</p>
+          <app-empty-state icon="magnifying-glass" text="Aucune recherche enregistrée." [compact]="true" />
         }
       </div>
 

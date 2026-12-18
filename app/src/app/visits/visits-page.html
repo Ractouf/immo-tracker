@@ -2,9 +2,9 @@
   <app-filter-bar class="min-w-0 flex-1" [inline]="true" [items]="listings" [filteredItems]="filtered" [attributes]="attributes" [showSort]="false" (filtered)="onFiltered($event)" />
 </app-page-header>
 
-<main class="mx-auto w-full max-w-6xl py-6">
+<main class="mx-auto w-full max-w-6xl px-6 py-6">
   @if (emptyMessage; as message) {
-    <p class="empty">{{ message }}</p>
+    <app-empty-state [icon]="message.icon" [text]="message.text" />
   } @else {
     @for (section of sections; track section.label) {
       <h2 class="mb-2 mt-4 text-sm font-semibold text-gray-700 first:mt-0">{{ section.label }} ({{ section.items.length }})</h2>

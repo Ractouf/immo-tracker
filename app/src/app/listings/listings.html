@@ -1,11 +1,9 @@
 <div class="min-h-screen bg-gray-50">
   @if (searchesService.searches.length === 0) {
-    <main class="max-w-md mx-auto py-24 px-4 flex flex-col items-center gap-4 text-center">
-      <i class="fas fa-magnifying-glass-location text-4xl text-gray-300"></i>
-      <h1 class="text-lg font-semibold text-gray-900">Aucune recherche</h1>
-      <button type="button" class="primary" (click)="searchModal.newSearch()">
-        <i class="fas fa-plus"></i> Ajouter une recherche
-      </button>
+    <main class="max-w-md mx-auto px-4 py-8">
+      <app-empty-state icon="magnifying-glass-location" text="Aucune recherche.">
+        <button type="button" class="primary mt-2" (click)="searchModal.newSearch()"><i class="fas fa-plus"></i> Ajouter une recherche</button>
+      </app-empty-state>
     </main>
   } @else {
     <app-header [activeTab]="activeTab" [counts]="tabCounts" [tabUrl]="tabUrl" [filtersExpanded]="filtersExpanded" [activeFilterCount]="activeFilterCount" [syncState]="syncState" (tabChange)="setTab($event)"
@@ -34,11 +32,11 @@
       </div>
     }
 
-    <main class="w-full max-w-6xl mx-auto py-6">
+    <main class="w-full max-w-6xl mx-auto px-6 py-6">
       @if (swiping && !store.loading) {
         <app-swipe-deck [listings]="deckItems" [canUndo]="swipeHistory.length > 0" (decide)="onSwipe($event)" (undo)="undoSwipe()" />
       } @else if (emptyMessage; as message) {
-        <p class="empty">{{ message }}</p>
+        <app-empty-state [icon]="message.icon" [text]="message.text" />
       } @else {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           @for (listing of pagedItems; track listing.id) {

@@ -17,6 +17,7 @@ import { SourcesService } from '../shared/services/sources.service';
 import { LISTING_SORT_FIELDS, ListingSortField, SortDirection, sortListings } from '../shared/utils/listing-sort';
 import { readStorage, writeStorage } from '../shared/utils/storage';
 import { Card, CardMode } from '../shared/card/card';
+import { EmptyMessage, EmptyState } from '../shared/empty-state/empty-state';
 import { Header, Tab } from './header/header';
 import { SwipeDecision, SwipeDeck } from './swipe-deck/swipe-deck';
 
@@ -34,7 +35,7 @@ const DISPLAYS: PendingDisplay[] = ['grid', 'swipe'];
 @Component({
   selector: 'app-listings',
   standalone: true,
-  imports: [Card, SearchModal, Header, FilterBar, Paginator, SwipeDeck],
+  imports: [Card, EmptyState, SearchModal, Header, FilterBar, Paginator, SwipeDeck],
   templateUrl: './listings.html',
 })
 export class Listings implements OnInit, AfterViewInit {
@@ -346,10 +347,10 @@ export class Listings implements OnInit, AfterViewInit {
     return (this.filterBar?.filtersComponent?.filtersArray.length ?? 0) + (this.filterBar?.searchComponent?.searchBy.trim() ? 1 : 0);
   }
 
-  get emptyMessage(): string | null {
+  get emptyMessage(): EmptyMessage | null {
     if (this.filteredItems.length > 0) return null;
-    if (this.sourceItems.length > 0) return 'Aucune annonce ne correspond à cette recherche.';
-    return this.activeTab === 'pending' ? 'Tout est trié.' : "Rien ici pour l'instant.";
+    if (this.sourceItems.length > 0) return { icon: 'filter-circle-xmark', text: 'Aucune annonce ne correspond à cette recherche.' };
+    return this.activeTab === 'pending' ? { icon: 'circle-check', text: 'Tout est trié.' } : { icon: 'inbox', text: "Rien ici pour l'instant." };
   }
 
   get currentMode(): CardMode {

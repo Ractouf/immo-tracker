@@ -4,6 +4,7 @@ import { ConfirmService } from '../../../../shared/confirm/confirm.service';
 import { BRUSSELS_MUNICIPALITIES } from '../../../../shared/constants/municipalities';
 import { ThousandSeparatorDirective } from '../../../../shared/directives/thousand-separator.directive';
 import { Dropdown } from '../../../../shared/dropdown/dropdown';
+import { EmptyState } from '../../../../shared/empty-state/empty-state';
 import { Modal } from '../../../../shared/modal/modal';
 import { ListingSearch, PROPERTY_TYPE_OPTIONS, TRANSACTION_OPTIONS } from '../../../../shared/models/search.model';
 import { SearchesService } from '../../../../shared/services/searches.service';
@@ -15,7 +16,7 @@ type SearchDraft = Omit<ListingSearch, 'postalCodes' | 'sources'> & { postalCode
 
 @Component({
   selector: 'app-search-modal',
-  imports: [FormsModule, Dropdown, Modal, SearchRow, Toggle, ThousandSeparatorDirective],
+  imports: [FormsModule, Dropdown, EmptyState, Modal, SearchRow, Toggle, ThousandSeparatorDirective],
   templateUrl: './search-modal.html',
 })
 export class SearchModal {

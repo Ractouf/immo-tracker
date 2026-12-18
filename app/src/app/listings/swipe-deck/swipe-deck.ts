@@ -2,6 +2,7 @@ import { Component, EventEmitter, HostListener, Input, Output } from '@angular/c
 import { Listing, ListingStatus } from '../../shared/models/listing.model';
 import { ListingsStore } from '../../shared/services/listings-store.service';
 import { Card } from '../../shared/card/card';
+import { EmptyState } from '../../shared/empty-state/empty-state';
 
 export type SwipeDecision = Extract<ListingStatus, 'oui' | 'non' | 'peutetre'>;
 
@@ -10,7 +11,7 @@ const FLY_MS = 250;
 
 @Component({
   selector: 'app-swipe-deck',
-  imports: [Card],
+  imports: [Card, EmptyState],
   templateUrl: './swipe-deck.html',
 })
 export class SwipeDeck {

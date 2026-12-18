@@ -31,7 +31,7 @@
             <ng-container *ngTemplateOutlet="mergeRow; context: { $implicit: candidate }" />
           </div>
         } @empty {
-          <p class="empty p-2">Aucune autre annonce possible.</p>
+          <app-empty-state icon="clone" text="Aucune autre annonce possible." [compact]="true" />
         }
       </div>
     </div>

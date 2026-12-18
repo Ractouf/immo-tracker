@@ -5,6 +5,7 @@ import { isBefore, isEqual } from 'date-fns';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Badge } from "../badge/badge";
 import { Paginator } from "../paginator/paginator";
+import { EmptyState } from "../empty-state/empty-state";
 import { EmptyPipe } from "../pipes/empty.pipe";
 import { ProfilePicture } from "../profile-picture/profile-picture";
 import { TableCellType } from './table.enum';
@@ -13,7 +14,7 @@ import { PageChanged, SELECTION, SortStrategyMap, TableAction, TableActionEvent,
 
 @Component({
   selector: 'app-table',
-  imports: [CommonModule, FormsModule, EmptyPipe, Badge, Paginator, ProfilePicture],
+  imports: [CommonModule, FormsModule, EmptyState, EmptyPipe, Badge, Paginator, ProfilePicture],
   templateUrl: './table.html',
   styleUrls: ['./table.scss']
 })

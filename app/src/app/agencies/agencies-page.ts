@@ -3,6 +3,7 @@ import { AfterViewInit, Component, DestroyRef, OnInit, ViewChild } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { LISTING_CATEGORIES, LISTING_STATUSES } from '../shared/constants/listing-statuses';
 import { PATHS } from '../shared/constants/paths';
+import { EmptyMessage, EmptyState } from '../shared/empty-state/empty-state';
 import { FilterBar } from '../shared/filter-bar/filter-bar';
 import { AgencyStats } from '../shared/models/listing.model';
 import { PageHeader } from '../shared/page-header/page-header';
@@ -16,7 +17,7 @@ type AgencyStatsRow = AgencyStats & { municipalityLabels: string[] };
 
 @Component({
   selector: 'app-agencies-page',
-  imports: [AgencyStatsView, FilterBar, PageHeader],
+  imports: [AgencyStatsView, EmptyState, FilterBar, PageHeader],
   templateUrl: './agencies-page.html',
   host: { class: 'flex h-full flex-col' },
 })
@@ -69,9 +70,9 @@ export class AgenciesPage implements OnInit, AfterViewInit {
     window.location.assign(`${PATHS.listings}/${LISTING_STATUSES[category].slug}?${new URLSearchParams({ agency: agencyName })}`);
   }
 
-  get emptyMessage(): string | null {
+  get emptyMessage(): EmptyMessage | null {
     if (this.filteredRows.length) return null;
-    return this.rows.length ? 'Aucune agence ne correspond à cette recherche.' : "Rien ici pour l'instant.";
+    return this.rows.length ? { icon: 'filter-circle-xmark', text: 'Aucune agence ne correspond à cette recherche.' } : { icon: 'building', text: "Rien ici pour l'instant." };
   }
 
   private applyUrl(): void {

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Badge } from '../../badge/badge';
 import { ListingSpecs } from '../../listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../../constants/agencies';
+import { EmptyState } from '../../empty-state/empty-state';
 import { Modal } from '../../modal/modal';
 import { Listing } from '../../models/listing.model';
 import { PricePipe } from '../../pipes/price.pipe';
@@ -13,7 +14,7 @@ import { MergeSuggestion, isOtherProperty, isPossibleMatch, suggestMatches } fro
 
 @Component({
   selector: 'app-merge-modal',
-  imports: [FormsModule, DatePipe, NgTemplateOutlet, PricePipe, Badge, Modal, ListingSpecs],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, PricePipe, Badge, EmptyState, Modal, ListingSpecs],
   templateUrl: './merge-modal.html',
 })
 export class MergeModal {
