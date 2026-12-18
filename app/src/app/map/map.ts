@@ -16,11 +16,13 @@ import { decodeZone, encodeZone, LatLng } from '../shared/utils/zone';
 
 const BRUSSELS: L.LatLngTuple = [50.8466, 4.3528];
 const ROUTE_URL = 'https://routing.openstreetmap.de';
-const ROUTE_COLOR = '#2563eb';
-const WALK_COLOR = '#6b7280';
+const ROUTE_CLASS = 'stroke-blue-600';
+const WALK_CLASS = 'stroke-gray-500';
+const ZONE_CLASS = 'stroke-blue-600 fill-blue-600';
+const MEASURE_CLASS = 'stroke-red-600 fill-red-600';
 const MODE_ICONS = { transit: 'train-subway', bike: 'bicycle', car: 'car' } as const;
 
-type RouteLine = { points: L.LatLngTuple[]; color: string; dashed?: boolean };
+type RouteLine = { points: L.LatLngTuple[]; className?: string; color?: string; dashed?: boolean };
 
 type MeasureMode = 'distance' | 'area';
 
@@ -225,7 +227,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       if (stop.lat == null || stop.lon == null) continue;
       const from: L.LatLngTuple = [listing.latitude, listing.longitude];
       const to: L.LatLngTuple = [stop.lat, stop.lon];
-      const route = this.activeRoutes.has(stopRoute(label)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, color: ROUTE_COLOR }]), [{ points: [from, to], color: ROUTE_COLOR }]);
+      const route = this.activeRoutes.has(stopRoute(label)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, className: ROUTE_CLASS }]), [{ points: [from, to], className: ROUTE_CLASS }]);
       if (route) this.drawRoute(route, `<i class="fas fa-person-walking"></i> ${formatMinutes(stop.walkMinutes)}`);
       const lines = stop.lines
         .slice(0, 3)
@@ -260,7 +262,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       const commute = listing.commute?.find((c) => c.destinationId === d.id);
       for (const mode of modes) {
         const minutes = mode === 'transit' ? commute?.transitMinutes : mode === 'bike' ? commute?.bikeMinutes : commute?.carMinutes;
-        const straight: RouteLine[] = [{ points: [from, to], color: ROUTE_COLOR, dashed: true }];
+        const straight: RouteLine[] = [{ points: [from, to], className: ROUTE_CLASS, dashed: true }];
         const route = this.route(`${mode}:${from};${to}`, () => this.tripRoute(mode, d, from, to), straight);
         if (route) this.drawRoute(route, `<i class="fas fa-${MODE_ICONS[mode]}"></i> ${formatMinutes(minutes, mode === 'transit' && commute ? NO_TRANSIT_ROUTE : '–')}`);
       }
@@ -268,15 +270,15 @@ export class MapView implements AfterViewInit, OnDestroy {
   }
 
   private async tripRoute(mode: CommuteMode, d: Destination, from: L.LatLngTuple, to: L.LatLngTuple): Promise<RouteLine[]> {
-    if (mode !== 'transit') return [{ points: await this.street(mode, from, to), color: ROUTE_COLOR }];
+    if (mode !== 'transit') return [{ points: await this.street(mode, from, to), className: ROUTE_CLASS }];
     const journey = await this.destinationsService.journey(d.id, from[0], from[1]);
     if (!journey) throw new Error('no journey');
-    return journey.legs.map((leg) => (leg.ref === null ? { points: leg.points, color: WALK_COLOR, dashed: true } : { points: leg.points, color: `#${leg.color ?? '2563eb'}` }));
+    return journey.legs.map((leg) => (leg.ref === null ? { points: leg.points, className: WALK_CLASS, dashed: true } : leg.color ? { points: leg.points, color: `#${leg.color}` } : { points: leg.points, className: ROUTE_CLASS }));
   }
 
   private drawRoute(lines: RouteLine[], label: string): void {
     for (const line of lines) {
-      L.polyline(line.points, { color: line.color, weight: 4, opacity: 0.8, dashArray: line.dashed ? '4 8' : undefined, interactive: false }).addTo(this.markers);
+      L.polyline(line.points, { color: line.color, className: line.className, weight: 4, opacity: 0.8, dashArray: line.dashed ? '4 8' : undefined, interactive: false }).addTo(this.markers);
     }
     const points = lines.flatMap((line) => line.points);
     L.tooltip({ permanent: true, direction: 'right', offset: [6, 0], className: 'font-semibold' })
@@ -354,7 +356,7 @@ export class MapView implements AfterViewInit, OnDestroy {
     this.measureLayer.clearLayers();
     const points = this.measurePoints;
     if (!points.length) return;
-    const style = { color: '#dc2626', weight: 2, interactive: false };
+    const style = { className: MEASURE_CLASS, weight: 2, interactive: false };
     const isArea = this.measureMode === 'area';
     const shape = (isArea ? L.polygon(points, { ...style, fillOpacity: 0.15 }) : L.polyline(points, style)).addTo(this.measureLayer);
     const label = points.length >= (isArea ? 3 : 2)
@@ -378,7 +380,7 @@ export class MapView implements AfterViewInit, OnDestroy {
   private startTrace(e: PointerEvent): void {
     if (!this._drawing || !this.map) return;
     this.mapElement.nativeElement.setPointerCapture(e.pointerId);
-    this.trace = L.polyline([this.map.mouseEventToLatLng(e)], { color: '#2563eb', weight: 3 }).addTo(this.map);
+    this.trace = L.polyline([this.map.mouseEventToLatLng(e)], { className: ROUTE_CLASS, weight: 3 }).addTo(this.map);
   }
 
   private endTrace(): void {
@@ -406,7 +408,7 @@ export class MapView implements AfterViewInit, OnDestroy {
 
   private renderZone(): void {
     this.zoneLayer.clearLayers();
-    if (this._zone) L.polygon(decodeZone(this._zone), { color: '#2563eb', weight: 2, fillOpacity: 0.08, interactive: false }).addTo(this.zoneLayer);
+    if (this._zone) L.polygon(decodeZone(this._zone), { className: ZONE_CLASS, weight: 2, fillOpacity: 0.08, interactive: false }).addTo(this.zoneLayer);
   }
 
   private isStreetViewClick(e: L.LeafletMouseEvent): boolean {
