@@ -1,15 +1,17 @@
 import { Component } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { BRUSSELS_MUNICIPALITIES } from '../../shared/constants/municipalities';
-import { ThousandSeparatorDirective } from '../../shared/directives/thousand-separator.directive';
-import { Dropdown } from '../../shared/dropdown/dropdown';
-import { Modal } from '../../shared/modal/modal';
-import { ListingSearch, PROPERTY_TYPE_OPTIONS, TRANSACTION_OPTIONS } from '../../shared/models/search.model';
-import { SearchesService } from '../../shared/services/searches.service';
-import { Toggle } from '../../shared/toggle/toggle';
+import { ConfirmService } from '../../../../shared/confirm/confirm.service';
+import { BRUSSELS_MUNICIPALITIES } from '../../../../shared/constants/municipalities';
+import { ThousandSeparatorDirective } from '../../../../shared/directives/thousand-separator.directive';
+import { Dropdown } from '../../../../shared/dropdown/dropdown';
+import { Modal } from '../../../../shared/modal/modal';
+import { ListingSearch, PROPERTY_TYPE_OPTIONS, TRANSACTION_OPTIONS } from '../../../../shared/models/search.model';
+import { SearchesService } from '../../../../shared/services/searches.service';
+import { SourcesService } from '../../../../shared/services/sources.service';
+import { Toggle } from '../../../../shared/toggle/toggle';
 import { SearchRow } from '../search-row/search-row';
 
-type SearchDraft = Omit<ListingSearch, 'postalCodes'> & { postalCodes: string };
+type SearchDraft = Omit<ListingSearch, 'postalCodes' | 'sources'> & { postalCodes: string; sources: string[] };
 
 @Component({
   selector: 'app-search-modal',
@@ -25,7 +27,11 @@ export class SearchModal {
   draft: SearchDraft | null = null;
   private draftFromList = false;
 
-  constructor(readonly searchesService: SearchesService) { }
+  constructor(
+    readonly searchesService: SearchesService,
+    readonly sourcesService: SourcesService,
+    private readonly confirm: ConfirmService,
+  ) { }
 
   openModal(): void {
     this.modalOpen = true;
@@ -44,6 +50,7 @@ export class SearchModal {
       id: crypto.randomUUID(),
       name: '',
       active: true,
+      sources: this.sourcesService.ids,
       transaction: 'for-rent',
       propertyType: 'apartment',
       postalCodes: '',
@@ -56,7 +63,7 @@ export class SearchModal {
   edit(search: ListingSearch): void {
     this.draftFromList = this.modalOpen;
     this.modalOpen = true;
-    this.draft = { ...search, postalCodes: search.postalCodes.join(', ') };
+    this.draft = { ...search, postalCodes: search.postalCodes.join(', '), sources: search.sources ?? this.sourcesService.ids };
   }
 
   get priceRangeInvalid(): boolean {
@@ -65,7 +72,7 @@ export class SearchModal {
   }
 
   saveDraft(form: NgForm): void {
-    if (!this.draft || form.invalid || this.priceRangeInvalid) return;
+    if (!this.draft || form.invalid || this.priceRangeInvalid || this.draft.sources.length === 0) return;
     const postalCodes = this.parsePostalCodes(this.draft.postalCodes);
     this.searchesService.save({ ...this.draft, name: this.draft.name.trim(), postalCodes });
     this.cancelEdit();
@@ -76,12 +83,9 @@ export class SearchModal {
     else this.closeModal();
   }
 
-  /** The search waiting for a second click before it is deleted. */
-  removing: ListingSearch | null = null;
-
-  remove(search: ListingSearch): void {
-    this.removing = null;
-    this.searchesService.remove(search.id);
+  async remove(search: ListingSearch): Promise<void> {
+    const confirmed = await this.confirm.confirm(`Supprimer la recherche « ${search.name} » ?`, 'Les annonces trouvées uniquement par cette recherche ne seront plus affichées. Cette action est irréversible.', 'danger', 'Supprimer');
+    if (confirmed) this.searchesService.remove(search.id);
   }
 
   togglePostalCode(code: string): void {

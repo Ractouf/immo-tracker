@@ -1,18 +1,19 @@
 import { NgClass } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { Searches } from '../../immoweb-searches/immoweb-searches';
+import { Searches } from './searches/searches';
 import { Badge } from '../../shared/badge/badge';
+import { PageHeader } from '../../shared/page-header/page-header';
 import { LISTING_CATEGORIES, LISTING_STATUSES, ListingCategory } from '../../shared/constants/listing-statuses';
 import { SaveState } from '../../shared/enums/save-state.enum';
 import { ListingSearch } from '../../shared/models/search.model';
 import { SearchesService } from '../../shared/services/searches.service';
 import { isPlainLeftClick } from '../../shared/utils/plain-click';
 
-export type Tab = ListingCategory | 'swipe' | 'visits' | 'merges' | 'agencies' | 'map';
+export type Tab = ListingCategory;
 
 @Component({
   selector: 'app-header',
-  imports: [Badge, NgClass, Searches],
+  imports: [Badge, NgClass, PageHeader, Searches],
   templateUrl: './header.html',
 })
 export class Header {
@@ -27,19 +28,10 @@ export class Header {
   @Output() sync = new EventEmitter<void>();
   @Output() newSearch = new EventEmitter<void>();
   @Output() manageSearches = new EventEmitter<void>();
-  @Output() manageDestinations = new EventEmitter<void>();
-  @Output() manageCosts = new EventEmitter<void>();
   @Output() editSearch = new EventEmitter<ListingSearch>();
 
   readonly SaveState = SaveState;
-  readonly tabs: { id: Tab; label: string; counted: boolean }[] = [
-    { id: 'swipe', label: 'Découvrir', counted: true },
-    ...LISTING_CATEGORIES.map((id) => ({ id, label: LISTING_STATUSES[id].label, counted: true })),
-    { id: 'visits', label: 'Visites', counted: true },
-    { id: 'merges', label: 'Doublons', counted: true },
-    { id: 'agencies', label: 'Agences', counted: false },
-    { id: 'map', label: 'Carte', counted: false },
-  ];
+  readonly tabs: { id: Tab; label: string }[] = LISTING_CATEGORIES.map((id) => ({ id, label: LISTING_STATUSES[id].label }));
 
   constructor(readonly searchesService: SearchesService) {}
 

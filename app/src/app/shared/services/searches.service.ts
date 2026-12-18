@@ -3,7 +3,6 @@ import { Subject } from 'rxjs';
 import { ListingSearch } from '../models/search.model';
 import { readStorage, writeStorage } from '../utils/storage';
 
-// Kept from when searches ran on Immoweb only, so saved searches still load.
 const STORAGE_KEY = 'immo-tracker.immoweb-searches';
 
 @Injectable({ providedIn: 'root' })
@@ -33,7 +32,6 @@ export class SearchesService {
   }
 
   private load(): ListingSearch[] {
-    // Searches saved before rentals existed have no transaction: they were sales. The server requires one.
     return (readStorage<ListingSearch[]>(STORAGE_KEY) ?? []).map((s) => ({ ...s, transaction: s.transaction ?? 'for-sale' }));
   }
 

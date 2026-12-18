@@ -7,6 +7,7 @@ export interface ListingSearch {
   id: string;
   name: string;
   active: boolean;
+  sources?: string[];
   transaction: ListingTransaction;
   propertyType: SearchPropertyType;
   postalCodes: string[];

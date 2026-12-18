@@ -1,14 +1,14 @@
 import { Component, ElementRef, EventEmitter, HostListener, Output } from '@angular/core';
-import { Badge } from '../shared/badge/badge';
-import { ListingSearch } from '../shared/models/search.model';
-import { SearchesService } from '../shared/services/searches.service';
+import { Badge } from '../../../shared/badge/badge';
+import { ListingSearch } from '../../../shared/models/search.model';
+import { SearchesService } from '../../../shared/services/searches.service';
 import { SearchRow } from './search-row/search-row';
 
 @Component({
   selector: 'app-searches',
   imports: [Badge, SearchRow],
-  templateUrl: './immoweb-searches.html',
-  styleUrl: './immoweb-searches.scss',
+  templateUrl: './searches.html',
+  styleUrl: './searches.scss',
 })
 export class Searches {
   @Output() create = new EventEmitter<void>();
