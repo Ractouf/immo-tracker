@@ -115,7 +115,7 @@ export class Card {
       outFields: 'CaPaKey',
       returnGeometry: 'false',
     });
-    const capakey = await fetch(`${CADASTRAL_PARCELS_URL}?${params}`)
+    const capakey = await fetch(`${CADASTRAL_PARCELS_URL}?${params}`, { signal: AbortSignal.timeout(5000) })
       .then((response) => response.json())
       .then((body) => body.features?.[0]?.attributes?.CaPaKey as string | undefined)
       .catch(() => undefined);
