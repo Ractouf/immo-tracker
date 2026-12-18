@@ -8,12 +8,13 @@ import { formatVisitDate, lastAppointment, nextAppointment, visitLabel, visitPro
 import { ListingSpecs } from '../listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
-import { Listing, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
+import { CommuteMode, Listing, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
 import { PebBadge } from '../peb-badge/peb-badge';
 import { PricePipe } from '../pipes/price.pipe';
 import { Price } from './price/price';
 import { SearchesService } from '../services/searches.service';
 import { SourcesService } from '../services/sources.service';
+import { DestinationsService } from '../../options/destinations/destinations.service';
 import { PriceSpread, chargesCover, costTooltip, listingTags, priceSpread, transitStops } from './listing-details';
 import { propertyPriceHistory } from '../utils/price-history';
 
@@ -74,8 +75,10 @@ export class Card {
 
   @Output() statusChange = new EventEmitter<{ listing: Listing; status: ListingStatus }>();
   @Output() mergeRequest = new EventEmitter<Listing>();
+  @Output() routeToggle = new EventEmitter<string>();
+  @Input() activeRoutes: ReadonlySet<string> = new Set();
   @Output() historyOpen = new EventEmitter<Listing>();
-  @Output() showOnMap = new EventEmitter<Listing>();
+  @Output() showOnMap = new EventEmitter<{ listing: Listing; route?: string }>();
   @Output() listingChange = new EventEmitter<{ listing: Listing; patch: ListingPatch }>();
 
   readonly unknownAgency = UNKNOWN_AGENCY;
@@ -94,6 +97,7 @@ export class Card {
   editingNote = false;
 
   private _listing!: Listing;
+  private preferred = new Map<string, CommuteMode[]>();
 
   constructor(
     private readonly searchesService: SearchesService,
@@ -101,7 +105,9 @@ export class Card {
     private readonly confirm: ConfirmService,
     @Inject(LOCALE_ID) private readonly locale: string,
     destroyRef: DestroyRef,
+    destinationsService: DestinationsService,
   ) {
+    void destinationsService.all().then((all) => (this.preferred = new Map(all.map((d) => [d.id, d.preferred ?? []]))));
     searchesService.changes.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshSearches());
   }
 
@@ -209,6 +215,28 @@ export class Card {
     return this.mode === 'oui' || this.mode === 'peutetre' || this.mode === 'visits';
   }
 
+  timeClass(commute: ListingCommute, mode: CommuteMode): string {
+    const preferred = this.preferred.get(commute.destinationId)?.includes(mode) ? 'font-semibold text-blue-600 hover:text-blue-800' : 'hover:text-gray-900';
+    return this.activeRoutes.has(tripRoute(commute.destinationId, mode)) ? `${preferred} rounded bg-blue-100 px-1` : preferred;
+  }
+
+  get routesClickable(): boolean {
+    return this.routeToggle.observed || (this.showOnMap.observed && this.listing.latitude !== null);
+  }
+
+  openTrip(event: Event, commute: ListingCommute, mode: CommuteMode): void {
+    if (!this.routesClickable) return;
+    event.preventDefault();
+    this.openRoute(tripRoute(commute.destinationId, mode));
+  }
+
+  openRoute(route: string): void {
+    if (this.routeToggle.observed) this.routeToggle.emit(route);
+    else if (this.routesClickable) this.showOnMap.emit({ listing: this.listing, route });
+  }
+
+  readonly stopRoute = stopRoute;
+
   directionsUrl(commute: ListingCommute, travelmode: 'transit' | 'bicycling' | 'driving'): string {
     const [, to] = (commute.route ?? '').split(';');
     const [lon, lat] = (to ?? '').split(',');
@@ -226,3 +254,7 @@ export class Card {
     return STATUS_ACTIONS[from].map((status) => ({ status, label: LISTING_STATUSES[status].label, button: LISTING_STATUSES[status].classes.button }));
   }
 }
+
+export const stopRoute = (label: string) => `stop:${label}`;
+
+export const tripRoute = (destinationId: string, mode: CommuteMode) => `trip:${destinationId}:${mode}`;
