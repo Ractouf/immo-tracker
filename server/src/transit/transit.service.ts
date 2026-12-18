@@ -34,11 +34,11 @@ export class TransitService {
   }
 
   private nearest(network: TransitNetwork, lat: number, lon: number, mode: TransitMode): NearbyStop | null {
-    let best: { name: string; meters: number } | null = null;
+    let best: { name: string; meters: number; lat: number; lon: number } | null = null;
     for (const p of network.platforms) {
       if (!p.lines.some((l) => network.lines[l].mode === mode)) continue;
       const meters = distance(lat, lon, p.lat, p.lon);
-      if (meters <= SEARCH_RADIUS[mode] && (!best || meters < best.meters)) best = { name: p.name, meters };
+      if (meters <= SEARCH_RADIUS[mode] && (!best || meters < best.meters)) best = { name: p.name, meters, lat: p.lat, lon: p.lon };
     }
     if (!best) return null;
 
@@ -56,6 +56,8 @@ export class TransitService {
       meters: Math.round(best.meters),
       walkMinutes: Math.max(1, Math.round(walkSeconds(best.meters) / 60)),
       lines,
+      lat: best.lat,
+      lon: best.lon,
     };
   }
 

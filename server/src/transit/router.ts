@@ -1,4 +1,4 @@
-import { TransitJourney, TransitNetwork } from './transit.model';
+import { JourneyLeg, TransitJourney, TransitNetwork } from './transit.model';
 
 export const STREET_DETOUR = 1.3;
 export const WALK_METERS_PER_MINUTE = 80;
@@ -24,6 +24,17 @@ export class Router {
         this.footpaths[b].push({ to: a, seconds });
       }
     }
+  }
+
+  private track(trip: number, stops: [number, number][]): [number, number][] {
+    const shape = this.network.shapes?.[this.network.tripShapes?.[trip] ?? -1];
+    if (!shape || stops.length < 2) return stops;
+    const start = nearestIndex(shape, stops[0], 0);
+    const end = nearestIndex(shape, stops[stops.length - 1], start);
+    const points: [number, number][] = [stops[0]];
+    for (let i = start; i <= end; i++) points.push([shape[2 * i], shape[2 * i + 1]]);
+    points.push(stops[stops.length - 1]);
+    return points;
   }
 
   route(fromLat: number, fromLon: number, toLat: number, toLon: number, departure: number): TransitJourney | null {
@@ -66,21 +77,46 @@ export class Router {
       for (const f of this.footpaths[to]) if (arr + f.seconds < arrival[f.to]) reach(f.to, arr + f.seconds, -(to + 2));
     }
 
-    if (bestStop === -1) return best - departure < 2 * 3600 ? { minutes: Math.round((best - departure) / 60), lines: [] } : null;
+    const minutes = Math.round((best - departure) / 60);
+    const origin: [number, number] = [fromLat, fromLon];
+    const target: [number, number] = [toLat, toLon];
+    if (bestStop === -1) return best - departure < 2 * 3600 ? { minutes, lines: [], legs: [walk(origin, target)] } : null;
 
+    const at = (stop: number): [number, number] => [platforms[stop].lat, platforms[stop].lon];
     const ridden: string[] = [];
+    const legs: JourneyLeg[] = [walk(at(bestStop), target)];
     let p = bestStop;
-    for (let legs = 0; legs < MAX_LEGS && via[p] !== -1; legs++) {
+    for (let step = 0; step < MAX_LEGS && via[p] !== -1; step++) {
       if (via[p] <= -2) {
-        p = -via[p] - 2;
+        const from = -via[p] - 2;
+        legs.unshift(walk(at(from), at(p)));
+        p = from;
         continue;
       }
       const trip = c[via[p] + 4];
-      ridden.unshift(lines[tripLines[trip]].ref);
+      const line = lines[tripLines[trip]];
+      const stopsRidden: number[] = [];
+      for (let k = boarded[trip]; k <= via[p]; k += 5) if (c[k + 4] === trip) stopsRidden.push(c[k]);
+      stopsRidden.push(p);
+      legs.unshift({ ref: line.ref, color: line.color ?? null, points: this.track(trip, stopsRidden.map(at)) });
+      ridden.unshift(line.ref);
       p = c[boarded[trip]];
     }
-    return { minutes: Math.round((best - departure) / 60), lines: ridden.filter((ref, i) => ref !== ridden[i - 1]) };
+    legs.unshift(walk(origin, at(p)));
+    return { minutes, lines: ridden.filter((ref, i) => ref !== ridden[i - 1]), legs };
   }
+}
+
+const walk = (from: [number, number], to: [number, number]): JourneyLeg => ({ ref: null, color: null, points: [from, to] });
+
+export function nearestIndex(shape: number[], [lat, lon]: [number, number], from: number): number {
+  let best = from;
+  let bestMeters = Infinity;
+  for (let i = from; i < shape.length / 2; i++) {
+    const meters = distance(lat, lon, shape[2 * i], shape[2 * i + 1]);
+    if (meters < bestMeters) [best, bestMeters] = [i, meters];
+  }
+  return best;
 }
 
 export function distance(lat1: number, lon1: number, lat2: number, lon2: number): number {

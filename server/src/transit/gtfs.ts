@@ -1,10 +1,11 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { TransitLine, TransitMode, TransitNetwork, TransitPlatform } from './transit.model';
 
-export const NETWORK_VERSION = 2;
+export const NETWORK_VERSION = 3;
 
 const MODES: Record<string, TransitMode> = { '0': 'tram', '1': 'metro', '3': 'bus' };
-const NEEDED = new Set(['stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt', 'calendar.txt', 'calendar_dates.txt']);
+const NEEDED = new Set(['stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt', 'calendar.txt', 'calendar_dates.txt', 'shapes.txt']);
+const SHAPE_STEP_METERS = 15;
 const WINDOW_START = 6.5 * 3600;
 const WINDOW_END = 10.5 * 3600;
 
@@ -32,12 +33,17 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   const lineByTrip = new Map<string, number>();
   const timetableTrip = new Map<string, number>();
   const tripLines: number[] = [];
+  const tripShapeIds: string[] = [];
   for (const t of table('trips.txt')) {
     const line = lineIndexByRoute.get(t.route_id);
     if (line === undefined) continue;
     lineByTrip.set(t.trip_id, line);
-    if (running.has(t.service_id)) timetableTrip.set(t.trip_id, tripLines.push(line) - 1);
+    if (!running.has(t.service_id)) continue;
+    timetableTrip.set(t.trip_id, tripLines.push(line) - 1);
+    tripShapeIds.push(t.shape_id ?? '');
   }
+  const { shapes, shapeIndex } = readShapes(files['shapes.txt'] ? text('shapes.txt') : '', new Set(tripShapeIds));
+  const tripShapes = tripShapeIds.map((id) => shapeIndex.get(id) ?? -1);
 
   const platforms: TransitPlatform[] = [];
   const platformByStop = new Map<string, number>();
@@ -88,8 +94,38 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
     lines,
     platforms,
     tripLines,
+    tripShapes,
+    shapes,
     connections: hops.flat(),
   };
+}
+
+function readShapes(csv: string, wanted: Set<string>): { shapes: number[][]; shapeIndex: Map<string, number> } {
+  const points = new Map<string, [seq: number, lat: number, lon: number][]>();
+  const rows = csv.split('\n');
+  const header = rows[0]?.trim().split(',') ?? [];
+  const [idCol, latCol, lonCol, seqCol] = ['shape_id', 'shape_pt_lat', 'shape_pt_lon', 'shape_pt_sequence'].map((name) => header.indexOf(name));
+  for (let i = 1; i < rows.length; i++) {
+    const cols = rows[i].split(',');
+    const id = cols[idCol];
+    if (!wanted.has(id)) continue;
+    let shape = points.get(id);
+    if (!shape) points.set(id, (shape = []));
+    shape.push([Number(cols[seqCol]), Number(cols[latCol]), Number(cols[lonCol])]);
+  }
+  const shapes: number[][] = [];
+  const shapeIndex = new Map<string, number>();
+  for (const [id, shape] of points) {
+    shape.sort((a, b) => a[0] - b[0]);
+    const flat: number[] = [];
+    for (const [, lat, lon] of shape) {
+      const n = flat.length;
+      if (n && Math.abs(lat - flat[n - 2]) * 111_000 + Math.abs(lon - flat[n - 1]) * 70_000 < SHAPE_STEP_METERS) continue;
+      flat.push(Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5);
+    }
+    shapeIndex.set(id, shapes.push(flat) - 1);
+  }
+  return { shapes, shapeIndex };
 }
 
 function pickWeekday(feedStart: string): string {

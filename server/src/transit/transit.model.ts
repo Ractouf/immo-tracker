@@ -23,6 +23,8 @@ export interface TransitNetwork {
   lines: TransitLine[];
   platforms: TransitPlatform[];
   tripLines: number[];
+  tripShapes: number[];
+  shapes: number[][];
   connections: number[];
 }
 
@@ -31,6 +33,8 @@ export interface NearbyStop {
   meters: number;
   walkMinutes: number;
   lines: Omit<TransitLine, 'mode'>[];
+  lat: number;
+  lon: number;
 }
 
 export interface ListingTransit {
@@ -41,7 +45,14 @@ export interface ListingTransit {
   source: string;
 }
 
+export interface JourneyLeg {
+  ref: string | null;
+  color: string | null;
+  points: [number, number][];
+}
+
 export interface TransitJourney {
   minutes: number;
   lines: string[];
+  legs: JourneyLeg[];
 }
