@@ -4,7 +4,7 @@
       <div class="content">
         @for (attribute of filterAttributes; track attribute) {
           <div class="field !grid grid-cols-[.5fr_1fr] items-center gap-2">
-            <label class="whitespace-nowrap" [for]="getFilterKey(attribute)">{{ attribute.label || getFilterKey(attribute) }}</label>
+            <label class="whitespace-nowrap" [for]="getFilterKey(attribute)">{{ attribute.label || getFilterKey(attribute) }}@if (attribute.unit) { <span class="ml-1 text-xs font-normal text-gray-400">{{ attribute.unit }}</span>}</label>
 
             @if ((attribute.type === TableCellType.Text || attribute.type === TableCellType.TitleSubtitle) && !attribute.values) {
               <input class="form-control" type="text" [placeholder]="attribute.label + '…'" [(ngModel)]="filters[getFilterKey(attribute)].value"

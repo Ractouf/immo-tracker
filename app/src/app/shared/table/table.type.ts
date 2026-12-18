@@ -36,6 +36,7 @@ export type TableAttribute = {
 
   label?: string;
   rawLabel?: string;
+  unit?: string;
 
   type: TableCellType;
 
