@@ -1,9 +1,8 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { VISIT_STAGES } from '../../shared/constants/visit-stages';
-import { ChecklistItem, Visit, VisitPatch, VisitStage } from '../../shared/models/listing.model';
+import { VISIT_STAGES } from '../../constants/visit-stages';
+import { ChecklistItem, Visit, VisitPatch, VisitStage } from '../../models/listing.model';
 
-/** Stage, visit date, checklist and notes of one flat. Every change is saved at once. */
 @Component({
   selector: 'app-visit-panel',
   imports: [FormsModule],
@@ -15,7 +14,7 @@ export class VisitPanel {
     this._visit = value;
     this.notesDraft = value.notes ?? '';
   }
-  @Output() visitChange = new EventEmitter<VisitPatch | null>();
+  @Output() visitChange = new EventEmitter<VisitPatch>();
 
   readonly stages = VISIT_STAGES;
   notesDraft = '';
@@ -62,14 +61,6 @@ export class VisitPanel {
   saveNotes(): void {
     const notes = this.notesDraft.trim() || null;
     if (notes !== this.visit.notes) this.visitChange.emit({ notes });
-  }
-
-  /** Asked inside the panel: browser confirm() boxes don't show in every browser (the Claude app's one cancels them). */
-  confirmingStop = false;
-
-  stop(): void {
-    this.confirmingStop = false;
-    this.visitChange.emit(null);
   }
 
   private saveChecklist(checklist: ChecklistItem[]): void {

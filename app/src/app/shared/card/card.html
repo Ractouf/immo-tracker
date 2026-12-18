@@ -1,0 +1,225 @@
+<div class="relative z-1 hover:z-2 flex h-full flex-col rounded-xl border-2 bg-white shadow-sm cursor-pointer hover:shadow-md transition-shadow" [ngClass]="statusBorderClass">
+  <div class="relative h-44 bg-gray-100 rounded-t-[10px] overflow-hidden">
+    @if (listing.pictureUrl) {
+      <img [src]="listing.pictureUrl" [alt]="listing.title" loading="lazy" class="h-full w-full object-cover" />
+    } @else {
+      <div class="flex h-full items-center justify-center text-gray-400 text-sm">Pas de photo</div>
+    }
+    @if (listing.peb) {
+      <app-peb-badge class="absolute bottom-2 left-2" [peb]="listing.peb" />
+    }
+    @if (flagLabel || listing.isAuction) {
+      <div class="absolute top-2 left-2 flex flex-col items-start gap-1">
+        @if (flagLabel) {
+          <app-badge class="text-xs" color="amber" [text]="flagLabel" />
+        }
+        @if (listing.isAuction) {
+          <app-badge class="text-xs" color="primary" text="Vente publique" />
+        }
+      </div>
+    }
+    @if (mode === 'oui' || mode === 'peutetre' || mode === 'visits') {
+      <button type="button" class="round absolute top-2 right-2 z-2 text-lg leading-none" [class.text-amber-500]="listing.visit" [class.text-gray-300]="!listing.visit"
+        [title]="listing.visit ? 'Ne plus marquer à visiter' : 'Je veux visiter'" (click)="toggleToVisit()">
+        {{ listing.visit ? '★' : '☆' }}
+      </button>
+    }
+  </div>
+
+  <div class="flex flex-col gap-2 p-4 grow">
+    <div class="flex items-baseline justify-between gap-2">
+      <app-price [price]="listing.price" [history]="priceHistory" [perMonth]="listing.transaction === 'for-rent'" />
+      <span class="flex shrink-0 gap-2 text-xs text-gray-400">
+        @if (mode !== 'removed') {
+          <span class="relative z-2" [title]="'En ligne depuis le ' + (onlineSince | date: 'dd/MM/yyyy')">{{ onlineSince | date: 'dd/MM/yy' }}</span>
+        }
+        @if (listing.updatedAt) {
+          <span class="relative z-2" [title]="'Mis à jour le ' + (listing.updatedAt | date: 'dd/MM/yyyy à HH:mm')"><i class="fas fa-clock-rotate-left"></i>
+            {{ listing.updatedAt | date: 'dd/MM' }}</span>
+        }
+      </span>
+    </div>
+    @if (listing.transaction === 'for-rent' && (listing.detailsFetchedAt || listing.trueCost)) {
+      <div class="-mt-2 flex flex-wrap items-baseline gap-x-1.5 text-xs text-gray-500">
+        @if (listing.detailsFetchedAt) {
+          <span class="relative z-2"
+            [title]="(listing.chargesText ?? 'L’annonce ne dit pas ce que couvrent les charges') + (charges.unknown.length ? '\nNon précisé : ' + charges.unknown.join(', ') : '')">
+            @if (listing.monthlyCharges !== null && listing.totalMonthlyCost !== null) {
+              + {{ listing.monthlyCharges | price }} charges
+            } @else {
+              Charges non indiquées
+            }
+          </span>
+        }
+        @if (listing.trueCost; as cost) {
+          <span class="relative z-2" [title]="costTooltip">≈ <span class="font-semibold text-gray-700">{{ cost.total | price }}</span></span>
+        }
+      </div>
+      @if (charges.included.length || charges.onTop.length) {
+        <div class="-mt-2 flex flex-wrap gap-x-1.5 text-xs">
+          @if (charges.included.length) {
+            <span class="text-green-700"><i class="fas fa-check text-[10px]"></i> {{ charges.included.join(', ') }}</span>
+          }
+          @if (charges.onTop.length) {
+            <span class="text-red-700"><i class="fas fa-plus text-[10px]"></i> {{ charges.onTop.join(', ') }}</span>
+          }
+        </div>
+      }
+    }
+    @if (priceSpread; as spread) {
+      <div class="-mt-1 text-xs font-medium text-amber-700" [title]="spread.detail"><i class="fas fa-code-compare text-[10px]"></i> {{ spread.text }}</div>
+    }
+    @if (visitStageLabel; as stage) {
+      <div class="text-sm font-medium text-purple-700"><i class="fas fa-calendar-day"></i> {{ stage }}@if (visitWhen) { · {{ visitWhen }}}</div>
+    }
+    <a class="relative z-2 self-start text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing.locality }} ({{ listing.postalCode }})</a>
+    @if (listing.agencyName || searchesTitle || sourceLinks.length) {
+      <div class="relative z-2 flex flex-wrap items-center justify-between gap-1">
+        @if (listing.agencyName) {
+          <span class="text-xs text-gray-400 mr-1">{{ listing.agencyName }}</span>
+        }
+        @for (link of sourceLinks; track link.url) {
+          <a class="text-xs text-blue-600 hover:underline" [href]="link.url" target="_blank" rel="noopener" title="Voir l’annonce sur ce site">{{ link.label }} <i
+              class="fas fa-arrow-up-right-from-square text-[10px]"></i></a>
+        }
+        @if (searchesTitle) {
+          <i class="fas fa-magnifying-glass ml-auto text-xs text-gray-400" [title]="searchesTitle"></i>
+        }
+      </div>
+    }
+    <app-listing-specs [listing]="listing" />
+
+    @if (publicSale; as sale) {
+      <div class="flex items-center gap-1.5 text-xs text-gray-600">
+        <i class="fas fa-gavel text-gray-400"></i>
+        <span>{{ publicSaleLabel }}</span>
+        @if (sale.startAt && sale.endAt) {
+          <span class="relative z-2 text-gray-400" [title]="'Du ' + (sale.startAt | date: 'dd/MM/yyyy à HH:mm') + ' au ' + (sale.endAt | date: 'dd/MM/yyyy à HH:mm')">
+            {{ sale.startAt | date: 'dd/MM' }} → {{ sale.endAt | date: 'dd/MM' }}
+          </span>
+        }
+        @if (publicSalePrice; as salePrice) {
+          <span class="relative z-2 font-semibold text-gray-900" [title]="salePrice.label">{{ salePrice.value | price }}</span>
+        }
+        @if (sale.url) {
+          <a class="relative z-2 ml-auto text-blue-600 hover:underline" [href]="sale.url" target="_blank" rel="noopener" title="Voir la vente">
+            <i class="fas fa-arrow-up-right-from-square"></i>
+          </a>
+        }
+      </div>
+    }
+
+    @if (transit.length) {
+      <div class="relative z-2 flex flex-wrap gap-1.5 text-xs">
+        @for (t of transit; track t.label) {
+          <span class="inline-flex items-center gap-1 rounded-md border border-gray-200 py-0.5 pr-1.5 pl-1" [title]="t.stop.name">
+            <i class="fas fa-fw" [ngClass]="'fa-' + t.icon"></i>
+            @for (line of t.stop.lines.slice(0, 3); track line.ref) {
+              <span class="rounded px-1 font-semibold" [style.background]="'#' + (line.color ?? 'e5e7eb')" [style.color]="'#' + (line.textColor ?? '374151')">{{ line.ref }}</span>
+            }
+            @if (t.stop.lines.length > 3) {
+              <span class="text-gray-400">+{{ t.stop.lines.length - 3 }}</span>
+            }
+            <span class="text-gray-500">{{ t.stop.walkMinutes }} min</span>
+          </span>
+        }
+      </div>
+    }
+
+    @if (listing.commute?.length) {
+      <div class="relative z-2 flex flex-col gap-1 text-xs text-gray-600">
+        @for (c of listing.commute; track c.destinationId) {
+          <div class="flex items-center gap-3">
+            <span class="flex min-w-0 flex-1 items-center gap-1 font-medium text-gray-700"><i class="fas fa-fw fa-location-dot"></i><span class="truncate">{{ c.label }}</span></span>
+            <a class="shrink-0 hover:text-gray-900" [href]="directionsUrl(c, 'transit')" target="_blank" rel="noopener" [title]="c.transitLines.length ? c.transitLines.join(' → ') : 'À pied'">
+              <i class="fas fa-fw" [ngClass]="c.transitMinutes !== null && !c.transitLines.length ? 'fa-person-walking' : 'fa-train-subway'"></i>
+              {{ c.transitMinutes === null ? '> 2 h' : c.transitMinutes + ' min' }}
+            </a>
+            @if (c.bikeMinutes !== null) {
+              <a class="shrink-0 hover:text-gray-900" [href]="directionsUrl(c, 'bicycling')" target="_blank" rel="noopener" title="Vélo"><i class="fas fa-fw fa-bicycle"></i> {{ c.bikeMinutes }} min</a>
+            }
+            @if (c.carMinutes != null) {
+              <a class="shrink-0 hover:text-gray-900" [href]="directionsUrl(c, 'driving')" target="_blank" rel="noopener" title="Voiture"><i class="fas fa-fw fa-car"></i> {{ c.carMinutes }} min</a>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (tags.length) {
+      <div class="flex flex-wrap gap-1">
+        @for (tag of tags; track tag) {
+          <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{{ tag }}</span>
+        }
+      </div>
+    }
+
+    @if (mode === 'removed') {
+      <div class="mt-1 text-sm text-gray-500">
+        <span>En ligne du {{ onlineSince | date }} au {{ listing.removedAt | date }}</span>
+      </div>
+    }
+
+    @if (listing.groupHistory?.length) {
+      <div class="relative z-2 flex flex-col text-xs text-gray-600">
+        <button type="button" class="self-start flex items-center gap-1 text-gray-500 hover:text-gray-700 cursor-pointer" (click)="showHistory = !showHistory">
+          <i class="fas w-3" [class]="showHistory ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+          {{ listing.groupHistory!.length }} {{ listing.groupHistory!.length > 1 ? 'annonces liées' : 'annonce liée' }}
+        </button>
+        @if (showHistory) {
+          <div class="mt-1 -mx-1.5 flex flex-col">
+            @for (past of listing.groupHistory; track past.id) {
+              <div class="flex items-center gap-2 rounded px-1.5 py-1 cursor-pointer hover:bg-gray-100" [title]="historyStatusLabel(past.status) + ' · voir le détail'"
+                (click)="historyOpen.emit(past)">
+                <span class="h-2 w-2 shrink-0 rounded-full" [ngClass]="historyDotClass(past.status)"></span>
+                <span class="shrink-0 font-medium text-gray-700">{{ past.price | price }}</span>
+                <span class="truncate">{{ past.agencyName ?? unknownAgency }}</span>
+                <span class="ml-auto shrink-0 text-gray-400">{{ past.firstSeenAt | date: 'dd/MM/yy' }} → {{ (past.removedAt ?? past.lastSeenAt) | date: 'dd/MM/yy' }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (mode === 'visits' && listing.visit) {
+      <app-visit-panel class="relative z-2" [visit]="listing.visit" (visitChange)="changeVisit($event)" />
+    }
+
+    @if (canEditNote && (listing.ownerNote || editingNote)) {
+      <div class="field relative z-2">
+        <textarea rows="2" class="max-h-36 [field-sizing:content]" placeholder="Mes notes..." [(ngModel)]="ownerNoteDraft" (blur)="saveOwnerNote()"></textarea>
+      </div>
+    }
+
+  </div>
+
+  <div class="relative z-2 flex items-center gap-0.5 border-t border-gray-100 px-2 py-2 empty:hidden">
+    @if (mode !== 'visits') {
+      <button type="button" class="icon relative" title="Fusionner" (click)="mergeRequest.emit(listing)">
+        <i class="fas fa-code-merge"></i>
+        @if (listing.suggestionCount) {
+          <span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold text-white" title="Correspondances suggérées">
+            {{ listing.suggestionCount }}
+          </span>
+        }
+      </button>
+    }
+    @if (showOnMap.observed && listing.latitude !== null) {
+      <button type="button" class="icon" title="Voir sur la carte" (click)="showOnMap.emit(listing)"><i class="fas fa-map-location-dot"></i></button>
+    }
+    @if (listing.latitude !== null) {
+      <button type="button" class="icon" title="Voir sur le cadastre" (click)="openCadastre()"><i class="fas fa-draw-polygon"></i></button>
+    }
+    @if (canEditNote && !listing.ownerNote && !editingNote) {
+      <button type="button" class="icon" title="Ajouter une note" (click)="editingNote = true"><i class="fas fa-note-sticky"></i></button>
+    }
+    <div class="ml-auto flex gap-1.5 empty:hidden">
+      @for (action of statusActions; track action.status) {
+        <button type="button" class="small" [ngClass]="action.button" (click)="setStatus(action.status)">{{ action.label }}</button>
+      }
+      <ng-content />
+    </div>
+  </div>
+  <a class="absolute inset-0 z-1 rounded-xl" [href]="listing.url" target="_blank" rel="noopener" [attr.aria-label]="listing.title"></a>
+</div>

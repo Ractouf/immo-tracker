@@ -17,27 +17,18 @@
           <div class="flex items-start gap-2">
             <input type="checkbox" class="mt-1" [checked]="item.done" (change)="toggle(i)">
             <span class="flex-1" [class.line-through]="item.done" [class.text-gray-400]="item.done">{{ item.label }}</span>
-            <button type="button" class="link text-xs" title="Retirer" (click)="remove(i)"><i class="far fa-times"></i></button>
+            <button type="button" class="link text-xs" title="Retirer" (click)="remove(i)"><i class="fas fa-times"></i></button>
           </div>
-          <input type="text" class="ml-6 rounded border border-transparent bg-transparent px-1 text-xs text-gray-600 placeholder:text-gray-300 focus:border-gray-200 focus:bg-white"
+          <input type="text" class="ml-6 rounded border border-gray-200 bg-white px-2 py-1 text-xs text-gray-600 outline-none focus:border-gray-300"
             placeholder="Ce que j’ai vu…" [value]="item.note ?? ''" (blur)="setItemNote(i, $any($event.target).value)">
         </li>
       }
     </ul>
     <form class="mt-1 flex gap-1" (ngSubmit)="add()">
-      <input type="text" name="newItem" class="flex-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs" placeholder="Ajouter un point" [(ngModel)]="newItem">
+      <input type="text" name="newItem" class="flex-1 rounded border border-gray-200 bg-white px-2 py-1 text-xs outline-none focus:border-gray-300" placeholder="Ajouter un point" [(ngModel)]="newItem">
       <button type="submit" class="secondary text-xs" [disabled]="!newItem.trim()">Ajouter</button>
     </form>
   </details>
 
   <textarea rows="2" class="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm resize-none" placeholder="Notes de visite..." [(ngModel)]="notesDraft" (blur)="saveNotes()"></textarea>
-  @if (confirmingStop) {
-    <div class="flex flex-wrap items-center gap-2 rounded-lg bg-red-50 p-2 text-xs text-gray-700">
-      <span class="flex-1">Arrêter le suivi ? La checklist et les notes de visite seront effacées.</span>
-      <button type="button" class="danger text-xs" (click)="stop()">Arrêter</button>
-      <button type="button" class="secondary text-xs" (click)="confirmingStop = false">Annuler</button>
-    </div>
-  } @else {
-    <button type="button" class="link self-start text-xs" (click)="confirmingStop = true">Arrêter le suivi</button>
-  }
 </div>

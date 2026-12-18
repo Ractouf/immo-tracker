@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, Input } from '@angular/core';
-import { PriceHistoryEntry } from '../models/listing.model';
-import { PricePipe } from '../pipes/price.pipe';
-import { distinctPriceHistory } from '../utils/price-history';
+import { PriceHistoryEntry } from '../../models/listing.model';
+import { PricePipe } from '../../pipes/price.pipe';
+import { distinctPriceHistory } from '../../utils/price-history';
 
 @Component({
   selector: 'app-price',

@@ -2,27 +2,29 @@ import { DatePipe, NgClass } from '@angular/common';
 import { Component, DestroyRef, EventEmitter, Inject, Input, LOCALE_ID, Output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Badge } from '../../shared/badge/badge';
-import { ListingSpecs } from '../../shared/listing-specs/listing-specs';
-import { UNKNOWN_AGENCY } from '../../shared/constants/agencies';
-import { LISTING_STATUSES, ListingCategory } from '../../shared/constants/listing-statuses';
-import { Listing, ListingStatus, PriceHistoryEntry, PublicSale, SOURCE_LABELS, VisitPatch } from '../../shared/models/listing.model';
-import { PebBadge } from '../../shared/peb-badge/peb-badge';
-import { PricePipe } from '../../shared/pipes/price.pipe';
-import { Price } from '../../shared/price/price';
-import { SearchesService } from '../../shared/services/searches.service';
-import { visitStage } from '../../shared/constants/visit-stages';
-import { PriceSpread, chargesCover, costTooltip, listingDetailRows, listingTags, priceSpread, transitStops } from '../../shared/utils/listing-details';
-import { propertyPriceHistory } from '../../shared/utils/price-history';
-import { VisitPanel } from '../visit-panel/visit-panel';
+import { Badge } from '../badge/badge';
+import { ConfirmService } from '../confirm/confirm.service';
+import { VISIT_STAGES, visitStageIndex } from '../constants/visit-stages';
+import { ListingSpecs } from '../listing-specs/listing-specs';
+import { UNKNOWN_AGENCY } from '../constants/agencies';
+import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
+import { Listing, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
+import { PebBadge } from '../peb-badge/peb-badge';
+import { PricePipe } from '../pipes/price.pipe';
+import { Price } from './price/price';
+import { SearchesService } from '../services/searches.service';
+import { SourcesService } from '../services/sources.service';
+import { PriceSpread, chargesCover, costTooltip, listingTags, priceSpread, transitStops } from './listing-details';
+import { propertyPriceHistory } from '../utils/price-history';
+import { VisitPanel } from './visit-panel/visit-panel';
 
 export interface ListingPatch {
   toVisit?: boolean;
   ownerNote?: string | null;
-  visit?: VisitPatch | null;
+  visit?: VisitPatch;
 }
 
-export type CardMode = ListingCategory | 'detail' | 'visits';
+export type CardMode = ListingCategory | 'visits';
 
 const FLAG_LABELS: Record<string, string> = {
   under_option: 'Sous option',
@@ -62,13 +64,11 @@ export class Card {
     this.onlineSince = [value, ...(value.groupHistory ?? [])].map((l) => l.firstSeenAt).reduce((a, b) => (new Date(b) < new Date(a) ? b : a));
     this.charges = chargesCover(value);
     this.costTooltip = costTooltip(value, this.locale);
-    this.priceSpread = priceSpread(value, this.locale);
+    this.priceSpread = priceSpread(value, this.locale, this.sourcesService.labelOf);
     this.tags = listingTags(value, this.locale);
-    this.detailRows = listingDetailRows(value, this.locale);
     this.transit = transitStops(value);
-    // One link per site the property is live on (merged listings from other sites included).
     const live = [value, ...(value.groupHistory ?? [])].filter((l) => !l.removedAt);
-    this.sourceLinks = [...new Map(live.map((l) => [l.source, { label: SOURCE_LABELS[l.source], url: l.url }])).values()];
+    this.sourceLinks = [...new Map(live.map((l) => [l.source, { label: this.sourcesService.label(l.source), url: l.url }])).values()];
     this.refreshSearches();
   }
   @Input({ required: true }) mode!: CardMode;
@@ -86,10 +86,8 @@ export class Card {
   priceHistory: PriceHistoryEntry[] = [];
   charges: ReturnType<typeof chargesCover> = { included: [], onTop: [], unknown: [] };
   costTooltip = '';
-  /** The flat's ads online ask different rents. */
   priceSpread: PriceSpread | null = null;
   tags: string[] = [];
-  detailRows: { label: string; value: string }[] = [];
   transit: ReturnType<typeof transitStops> = [];
   sourceLinks: { label: string; url: string }[] = [];
   onlineSince = '';
@@ -100,13 +98,14 @@ export class Card {
 
   constructor(
     private readonly searchesService: SearchesService,
+    private readonly sourcesService: SourcesService,
+    private readonly confirm: ConfirmService,
     @Inject(LOCALE_ID) private readonly locale: string,
     destroyRef: DestroyRef,
   ) {
     searchesService.changes.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshSearches());
   }
 
-  /** Opens the parcel on the federal cadastre (CadGIS), found from the listing's coordinates. */
   async openCadastre(): Promise<void> {
     const tab = window.open('', '_blank');
     const params = new URLSearchParams({
@@ -128,22 +127,25 @@ export class Card {
     this.statusChange.emit({ listing: this.listing, status });
   }
 
-  startVisit(): void {
-    this.listingChange.emit({ listing: this.listing, patch: { visit: {} } });
+  async toggleToVisit(): Promise<void> {
+    const visiting = !!this.listing.visit;
+    if (visiting && !(await this.confirm.confirm('Ne plus suivre cette visite ?', 'L’étape, la date et les notes de visite seront supprimées. Cette action est irréversible.', 'danger', 'Retirer'))) return;
+    this.listingChange.emit({ listing: this.listing, patch: { toVisit: !visiting } });
   }
 
-  changeVisit(visit: VisitPatch | null): void {
+  changeVisit(visit: VisitPatch): void {
     this.listingChange.emit({ listing: this.listing, patch: { visit } });
   }
 
-  get visitStage() {
-    return visitStage(this.listing.visit?.stage);
+  get visitStageLabel(): string | null {
+    const stage = this.listing.visit?.stage;
+    return stage ? (VISIT_STAGES.find((s) => s.id === stage)?.label ?? null) : null;
   }
 
-  /** The visit date as "lun. 21/12 à 18:30", for the card's top line. */
   get visitWhen(): string | null {
-    const at = this.listing.visit?.at;
-    if (!at) return null;
+    const visit = this.listing.visit;
+    const at = visit?.at;
+    if (!at || visitStageIndex(visit.stage) > visitStageIndex('visite_prevue')) return null;
     const date = new Date(at);
     const day = date.toLocaleDateString(this.locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
     return at.includes('T') ? `${day} à ${date.toLocaleTimeString(this.locale, { hour: '2-digit', minute: '2-digit' })}` : day;
@@ -172,11 +174,6 @@ export class Card {
 
   get listing(): Listing {
     return this._listing;
-  }
-
-  /** The listing's own page in this app; the sites are linked from there and from the card. */
-  get pageUrl(): string {
-    return `/annonce/${encodeURIComponent(this.listing.id)}`;
   }
 
   get flagLabel(): string | null {
@@ -216,18 +213,19 @@ export class Card {
     return this.mode === 'oui' || this.mode === 'peutetre' || this.mode === 'visits';
   }
 
-  get statusLabel(): string {
-    return LISTING_STATUSES[this.listing.status].label;
+  directionsUrl(commute: ListingCommute, travelmode: 'transit' | 'bicycling' | 'driving'): string {
+    const [, to] = (commute.route ?? '').split(';');
+    const [lon, lat] = (to ?? '').split(',');
+    const params = new URLSearchParams({ api: '1', origin: `${this.listing.latitude},${this.listing.longitude}`, destination: lat ? `${lat},${lon}` : commute.label, travelmode });
+    return `https://www.google.com/maps/dir/?${params}`;
   }
 
-  /** The status colour only where cards of several statuses mix: in a status's own tab it says nothing. */
   get statusBorderClass(): string {
-    if (this.mode === this.listing.status) return 'border-gray-200';
     return LISTING_STATUSES[this.listing.status].classes.border;
   }
 
   get statusActions(): { status: ListingStatus; label: string; button: string }[] {
-    if (this.mode === 'removed' || this.mode === 'detail' || this.listing.removedAt) return [];
+    if (this.mode === 'removed' || this.listing.removedAt) return [];
     const from = this.mode === 'visits' ? this.listing.status : this.mode;
     return STATUS_ACTIONS[from].map((status) => ({ status, label: LISTING_STATUSES[status].label, button: LISTING_STATUSES[status].classes.button }));
   }

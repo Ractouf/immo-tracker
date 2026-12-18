@@ -12,7 +12,7 @@ interface Spec {
   selector: 'app-listing-specs',
   template: `
     @for (spec of specs; track spec.icon) {
-      <span class="relative z-2 inline-flex items-center gap-1" [title]="spec.title"><i class="far text-gray-400" [class]="'fa-' + spec.icon"></i>{{ spec.value }}</span>
+      <span class="relative z-2 inline-flex items-center gap-1" [title]="spec.title"><i class="fas text-gray-400" [class]="'fa-' + spec.icon"></i>{{ spec.value }}</span>
     }
   `,
   host: { class: 'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600' },
