@@ -76,7 +76,6 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent) {
-    // Check if the click was outside the dropdown component
     if (!this.elementRef.nativeElement.contains(event.target as Node)) {
       this.isExpanded = false;
     }
@@ -231,11 +230,9 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
 
     if (filter !== '') {
       this.filteredItems = this.unselectedItems.filter(item => {
-        // If dealing with strings directly
         if (!this.attributes || this.attributes.length === 0) {
           return this.formatItem(String(item)).includes(filter);
         } else {
-          // If dealing with objects and filtering based on attributes
           return this.attributes.some(attribute => {
             const value = this.getNestedProperty(item, attribute);
             return value !== undefined && this.formatItem(String(value)).includes(filter);
@@ -297,12 +294,6 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
     return this.returnObjects ? item : (item && this.attributes && this.attributes.length > 0 ? item.id : item);
   }
 
-  /**
-   * Gets a nested property value from an object using dot notation
-   * @param obj The object to get the property from
-   * @param path The dot-separated path to the property (e.g., 'address.addressLine1')
-   * @returns The value of the nested property or undefined if not found
-   */
   getNestedProperty(obj: any, path: string): any {
     if (!obj || !path) return undefined;
 

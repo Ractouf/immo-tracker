@@ -25,10 +25,6 @@ export class Table implements OnInit, OnChanges {
   @Input() useServerSidePagination = false;
   @Input() sortState: TableSort | null = null;
 
-  /** Will emit an event when the user click on an action provided via the options.
-   *
-   * It will emit the action `selection` when a user clicks on the row.
-   */
   @Output() action = new EventEmitter<TableActionEvent<any>>();
   @Output() pageChanged = new EventEmitter<PageChanged>();
   @Output() sorted = new EventEmitter<TableAttribute>();
@@ -165,7 +161,6 @@ export class Table implements OnInit, OnChanges {
     this.selectItem(item);
   }
 
-  /** Emit an action when the user clicks on a line. */
   selectItem(item: any) {
     this.actionClicked({ label: SELECTION }, item);
   }

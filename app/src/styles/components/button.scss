@@ -63,9 +63,14 @@
     &.error {
       @apply relative text-transparent;
 
+      > * {
+        @apply invisible;
+      }
+
       &:before {
         @apply absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 font-normal text-lg text-white;
-        font-family: 'Font Awesome 7 Pro';
+        font-family: 'Font Awesome 7 Free';
+        font-weight: 900;
       }
     }
 

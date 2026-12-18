@@ -7,11 +7,11 @@
   }
   <div class="flex gap-2">
     <a class="page-button" title="Page précédente" [class.disabled]="page === 0" [attr.href]="page > 0 && pageUrl ? pageUrl(page - 1) : null" (click)="onPageClick($event, page - 1)">
-      <i class="far fa-angle-left fa-fw"></i>
+      <i class="fas fa-angle-left fa-fw"></i>
     </a>
     <a class="page-button" title="Page suivante" [class.disabled]="page >= lastPage" [attr.href]="page < lastPage && pageUrl ? pageUrl(page + 1) : null"
       (click)="onPageClick($event, page + 1)">
-      <i class="far fa-angle-right fa-fw"></i>
+      <i class="fas fa-angle-right fa-fw"></i>
     </a>
   </div>
 </div>

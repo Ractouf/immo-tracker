@@ -41,8 +41,6 @@ export class Filter {
           filtersCopy[filterKey].value = { min: null, max: null };
         }
 
-        // Badge and Badges
-
         if ((attrCopy.type === TableCellType.Badge || attrCopy.type === TableCellType.Badges) && attrCopy.values) {
           attrCopy.values = attrCopy.values.map((value, index) => {
             if (typeof value === 'string') {

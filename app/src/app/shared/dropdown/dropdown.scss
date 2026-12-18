@@ -6,7 +6,8 @@
   &:after {
     @apply absolute right-3 top-1/2 -translate-y-1/2 font-normal text-gray-400 pointer-events-none;
     content: '\f107';
-    font-family: 'Font Awesome 7 Pro';
+    font-family: 'Font Awesome 7 Free';
+    font-weight: 900;
   }
 
   &.disabled {
@@ -79,7 +80,8 @@
       &:after {
         @apply ml-2 font-normal text-gray-300;
         content: '\f00d';
-        font-family: 'Font Awesome 7 Pro';
+        font-family: 'Font Awesome 7 Free';
+        font-weight: 900;
       }
 
       &.badge {
@@ -93,7 +95,8 @@
             &:after {
               @apply ml-2 font-normal text-gray-300;
               content: '\f00d';
-              font-family: 'Font Awesome 7 Pro';
+              font-family: 'Font Awesome 7 Free';
+              font-weight: 900;
             }
           }
         }

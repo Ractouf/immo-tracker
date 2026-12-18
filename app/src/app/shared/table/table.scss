@@ -30,13 +30,15 @@
 
         &:after {
           @apply ml-2 text-gray-50;
-          font-family: 'Font Awesome 7 Pro';
+          font-family: 'Font Awesome 7 Free';
+          font-weight: 900;
           content: '\f078';
         }
 
         &.s1 {
           &:after {
-            font-family: 'Font Awesome 7 Pro';
+            font-family: 'Font Awesome 7 Free';
+            font-weight: 900;
             content: '\f077';
             color: inherit;
           }
@@ -44,7 +46,8 @@
 
         &.s2 {
           &:after {
-            font-family: 'Font Awesome 7 Pro';
+            font-family: 'Font Awesome 7 Free';
+            font-weight: 900;
             content: '\f078';
             color: inherit;
           }

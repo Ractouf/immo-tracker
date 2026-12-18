@@ -1,6 +1,5 @@
 <div class="dropdown" #dpd [class.empty]="pagedItems.length == 0" [class.disabled]="disabled" [class.expanded]="isExpanded" [class.upwards]="shouldDisplayUpwards" (click)="toggleList()">
 
-  <!-- Selected Items -->
   <div class="selection" [class.multi]="multi" [class.clearable]="showClear">
     @if (selectedItems.length == 0 && searchBy.length == 0) {
       <span class="placeholder">{{placeholder}}</span>
@@ -37,10 +36,9 @@
   </div>
 
   @if (showClear) {
-    <button type="button" class="clear" title="Effacer" aria-label="Effacer" (click)="clear($event)"><i class="far fa-xmark"></i></button>
+    <button type="button" class="clear" title="Effacer" aria-label="Effacer" (click)="clear($event)"><i class="fas fa-xmark"></i></button>
   }
 
-  <!-- Available Items -->
   <div class="list" #list [class.hidden]="!isExpanded" [style.width]="dpd.offsetWidth + 'px'" [style.top]="offsetTop + 'px'">
     @for (item of pagedItems; track item) {
       <div class="item" [class.disabled]="isItemDisabled(item)" [title]="getItemDisabledReason(item)" (click)="onItemClick(item, $event)">
