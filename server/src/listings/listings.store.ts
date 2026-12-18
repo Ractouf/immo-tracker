@@ -14,7 +14,6 @@ export class ListingsStore {
     return this.enqueue(() => this.read());
   }
 
-  /** Reads, lets `change` edit the array in place, and saves: one at a time, so no change is lost to another. */
   update<T>(change: (all: Listing[]) => T): Promise<T> {
     return this.enqueue(async () => {
       const all = await this.read();
@@ -36,8 +35,7 @@ export class ListingsStore {
       const raw = await fs.readFile(DATA_FILE, 'utf-8');
       const listings = JSON.parse(raw) as (Listing | LegacyListing)[];
       if (!listings.some(isLegacy)) return listings as Listing[];
-      // Files from before multi-site support key listings by Immoweb's numeric id: upgrade them once.
-      const upgraded = listings.map((l) => (isLegacy(l) ? upgrade(l) : l));
+      const upgraded = listings.map(upgrade);
       await this.write(upgraded);
       return upgraded;
     } catch (error: any) {
@@ -53,11 +51,15 @@ export class ListingsStore {
   }
 }
 
-/** A listing as stored before multi-site support. */
 type LegacyListing = Omit<Listing, 'id' | 'source' | 'sourceId' | 'groupId'> & { immowebId: number; groupId?: number };
 
-const isLegacy = (l: Listing | LegacyListing): l is LegacyListing => 'immowebId' in l && !('id' in l);
+const isLegacy = (l: Listing | LegacyListing): boolean => !('id' in l) || !l.transaction;
 
-function upgrade({ immowebId, groupId, ...rest }: LegacyListing): Listing {
+function upgrade(l: Listing | LegacyListing): Listing {
+  const listing = 'id' in l ? l : fromImmowebId(l);
+  return { ...listing, transaction: listing.transaction ?? 'for-sale' };
+}
+
+function fromImmowebId({ immowebId, groupId, ...rest }: LegacyListing): Listing {
   return { ...rest, id: `immoweb-${immowebId}`, source: 'immoweb', sourceId: String(immowebId), groupId: `immoweb-${groupId ?? immowebId}` };
 }

@@ -3,9 +3,9 @@ import type { ListingTransaction } from './listing.model';
 
 export type SearchPropertyType = 'house' | 'apartment' | 'house-and-apartment' | 'apartment-block';
 
-/** What to look for; every site runs the same criteria. */
 export interface ListingSearch {
   id: string;
+  sources?: string[];
   transaction: ListingTransaction;
   propertyType: SearchPropertyType;
   postalCodes: string[];
@@ -35,6 +35,7 @@ export function parseSearches(body: unknown): ListingSearch[] {
 
     return {
       id: raw.id,
+      sources: Array.isArray(raw.sources) ? raw.sources.map(String) : undefined,
       transaction: raw.transaction,
       propertyType: raw.propertyType,
       postalCodes,

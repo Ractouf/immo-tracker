@@ -11,7 +11,6 @@ export class CostsController {
     return { settings: await this.store.get(), defaults: DEFAULT_COST_SETTINGS };
   }
 
-  /** Listings are costed when read, so the next load shows the new totals. */
   @Put()
   save(@Body() body: unknown) {
     return this.store.save(body);

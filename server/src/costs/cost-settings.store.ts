@@ -6,7 +6,6 @@ import { parseCostSettings } from '../listings/true-cost';
 
 const FILE = join(__dirname, '..', '..', 'data', 'cost-settings.json');
 
-/** The prices the true monthly cost uses; defaults until you change them in the app. */
 @Injectable()
 export class CostSettingsStore {
   async get(): Promise<CostSettings> {

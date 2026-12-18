@@ -4,32 +4,28 @@ import { CostSettingsStore } from '../costs/cost-settings.store';
 import { CostsController } from '../costs/costs.controller';
 import { CommuteService } from '../commute/commute.service';
 import { DestinationsController } from '../commute/destinations.controller';
-import { ImmovlanSource } from '../sources/immovlan.source';
-import { ImmowebSource } from '../sources/immoweb.source';
-import { SOURCE_ADAPTERS, SourceAdapter } from '../sources/source';
+import type { SourceAdapter } from '../sources/source';
+import { SOURCES, Sources } from '../sources/sources';
+import { BidditService } from '../sync/biddit.service';
+import { SyncController } from '../sync/sync.controller';
+import { SyncService } from '../sync/sync.service';
 import { TransitService } from '../transit/transit.service';
-import { BidditService } from './biddit.service';
 import { ListingsController } from './listings.controller';
 import { ListingsService } from './listings.service';
-import { AdsStore } from './ads.store';
 import { ListingsStore } from './listings.store';
-import { MergeDecisionsStore } from './merge-decisions.store';
 
 @Module({
-  controllers: [ListingsController, DestinationsController, CostsController, ConfigController],
+  controllers: [ListingsController, SyncController, DestinationsController, CostsController, ConfigController],
   providers: [
     ListingsService,
     ListingsStore,
-    AdsStore,
-    MergeDecisionsStore,
+    SyncService,
     BidditService,
     CostSettingsStore,
     TransitService,
     CommuteService,
-    ImmowebSource,
-    ImmovlanSource,
-    // Every site searched at sync: add a SourceAdapter here to support another one.
-    { provide: SOURCE_ADAPTERS, useFactory: (...adapters: SourceAdapter[]) => adapters, inject: [ImmowebSource, ImmovlanSource] },
+    ...SOURCES,
+    { provide: Sources, useFactory: (...adapters: SourceAdapter[]) => new Sources(adapters), inject: [...SOURCES] },
   ],
 })
 export class ListingsModule { }
