@@ -4,22 +4,20 @@ import { Agent } from 'https';
 import { readChargesCover } from '../listings/charges';
 import type { FetchedDetails, FetchedListing, ListingTransaction } from '../listings/listing.model';
 import type { ListingSearch, SearchPropertyType } from '../listings/search.model';
-import { BROWSER_USER_AGENT, SearchResult, SourceAdapter, listingId } from './source';
+import { mapWithConcurrency } from '../utils/concurrency';
+import { BROWSER_USER_AGENT, SearchResult, SourceAdapter, listingId, shortDescription } from './source';
 
 const BASE_URL = 'https://immovlan.be/fr';
 const PAGE_SIZE = 20;
-const MAX_PAGES = 20;
-// Immovlan (behind Akamai) sometimes leaves a new connection hanging, while an open one answers in under a second:
-// one kept-alive IPv4 connection, one request at a time with a pause, a short timeout and a few attempts.
-const PAUSE_MS = 1500;
+const MAX_PAGES = 50;
+const CONCURRENCY = 3;
 const ATTEMPTS = 5;
-const agent = new Agent({ keepAlive: true, family: 4 });
+const agent = new Agent({ keepAlive: true, family: 4, maxSockets: CONCURRENCY });
 const HEADERS = {
   'User-Agent': BROWSER_USER_AGENT,
   Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
   'Accept-Language': 'fr-BE,fr;q=0.9',
 };
-const MAX_DESCRIPTION = 4000;
 
 const TRANSACTIONS: Record<ListingTransaction, string> = { 'for-rent': 'a-louer', 'for-sale': 'a-vendre' };
 const PROPERTY_TYPES: Partial<Record<SearchPropertyType, string>> = {
@@ -27,7 +25,6 @@ const PROPERTY_TYPES: Partial<Record<SearchPropertyType, string>> = {
   house: 'maison',
   'house-and-apartment': 'maison,appartement',
 };
-/** Immovlan filters towns by "<postal code>-<name>". */
 const TOWNS: Record<string, string> = {
   '1000': 'bruxelles', '1020': 'laeken', '1030': 'schaerbeek', '1040': 'etterbeek', '1050': 'ixelles', '1060': 'saint-gilles',
   '1070': 'anderlecht', '1080': 'molenbeek-saint-jean', '1081': 'koekelberg', '1082': 'berchem-sainte-agathe', '1083': 'ganshoren',
@@ -35,17 +32,17 @@ const TOWNS: Record<string, string> = {
   '1170': 'watermael-boitsfort', '1180': 'uccle', '1190': 'forest', '1200': 'woluwe-saint-lambert', '1210': 'saint-josse-ten-noode',
 };
 
-// Immovlan's French labels mapped onto the shared vocabulary (Immoweb's codes).
 const HEATING: Record<string, string> = { gaz: 'GAS', mazout: 'FUELOIL', électrique: 'ELECTRIC', electrique: 'ELECTRIC', pellets: 'PELLET', bois: 'WOOD', solaire: 'SOLAR', charbon: 'CARBON' };
 const KITCHEN: Record<string, string> = { 'non équipée': 'NOT_INSTALLED', 'semi équipée': 'SEMI_EQUIPPED', 'semi-équipée': 'SEMI_EQUIPPED', équipée: 'INSTALLED', equipée: 'INSTALLED', 'hyper équipée': 'HYPER_EQUIPPED', 'hyper-équipée': 'HYPER_EQUIPPED' };
 const CONDITION: Record<string, string> = { neuf: 'AS_NEW', excellent: 'AS_NEW', 'comme neuf': 'AS_NEW', rénové: 'JUST_RENOVATED', 'remis à neuf': 'JUST_RENOVATED', normal: 'GOOD', bon: 'GOOD', 'à rafraîchir': 'TO_BE_DONE_UP', 'à rénover': 'TO_RENOVATE', 'à restaurer': 'TO_RESTORE' };
+const APARTMENT_KINDS = new Set(['appartement', 'studio', 'penthouse', 'duplex', 'triplex', 'loft', 'rez-de-chaussee', 'flat', 'kot']);
 const SUBTYPES: Record<string, string> = { flat: 'APARTMENT', studio: 'FLAT_STUDIO', duplex: 'DUPLEX', triplex: 'TRIPLEX', penthouse: 'PENTHOUSE', loft: 'LOFT', 'ground floor': 'GROUND_FLOOR', groundfloor: 'GROUND_FLOOR' };
 
 @Injectable()
 export class ImmovlanSource implements SourceAdapter {
   readonly source = 'immovlan' as const;
+  readonly label = 'Immovlan';
   private readonly logger = new Logger(ImmovlanSource.name);
-  private queue: Promise<unknown> = Promise.resolve();
 
   async search(search: ListingSearch): Promise<SearchResult> {
     const propertyTypes = PROPERTY_TYPES[search.propertyType];
@@ -62,23 +59,26 @@ export class ImmovlanSource implements SourceAdapter {
     if (search.maxPrice !== null) params.maxprice = String(search.maxPrice);
     if (search.minBedroomCount !== null) params.minbedrooms = String(search.minBedroomCount);
 
+    const pageUrl = (page: number) => `${BASE_URL}/immobilier?${new URLSearchParams({ ...params, page: String(page) })}`;
     const listings = new Map<string, FetchedListing>();
-    let total = 0;
     let complete = skipped.length === 0;
     let failed = false;
-    for (let page = 1; page <= MAX_PAGES; page++) {
-      let html: string;
+    const readPage = async (page: number): Promise<string | null> => {
       try {
-        html = (await this.get(`${BASE_URL}/immobilier?${new URLSearchParams({ ...params, page: String(page) })}`)) ?? '';
+        return (await this.get(pageUrl(page))) ?? '';
       } catch (error) {
         this.logger.warn(`[${search.id}] page ${page} failed: ${(error as Error).message}`);
         failed = true;
-        break;
+        return null;
       }
-      if (page === 1) total = Number(text(html.match(/v3-search-result-count">\s*([\d\s .]+)/)?.[1]).replace(/\D/g, '')) || 0;
-      const cards = parseCards(html, search.transaction);
-      for (const card of cards) listings.set(card.id, card);
-      if (cards.length < PAGE_SIZE || listings.size >= total) break;
+    };
+
+    const first = await readPage(1);
+    const total = Number(text(first?.match(/v3-search-result-count">\s*([\d\s .]+)/)?.[1]).replace(/\D/g, '')) || 0;
+    const pageCount = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE));
+    const rest = first === null ? [] : await mapWithConcurrency(Array.from({ length: Math.max(0, pageCount - 1) }, (_, i) => i + 2), CONCURRENCY, readPage);
+    for (const html of [first, ...rest]) {
+      for (const card of html ? parseCards(html, search.transaction) : []) listings.set(card.id, card);
     }
     if (failed || listings.size < total) complete = false;
     this.logger.log(`[${search.id}] Immovlan: ${listings.size}/${total}${complete ? '' : ' (incomplete, removals skipped)'}`);
@@ -86,34 +86,19 @@ export class ImmovlanSource implements SourceAdapter {
   }
 
   async fetchDetails(url: string, price: number | null): Promise<FetchedDetails | null> {
-    const page = await this.fetchAd(url);
+    const page = await this.fetchListingPage(url);
     return page && toDetails(page, price);
-  }
-
-  async fetchRaw(url: string): Promise<Record<string, unknown> | { gone: true }> {
-    const page = await this.fetchAd(url);
-    if (!page) return { gone: true };
-    const description = typeof page.listing.description === 'string' ? page.listing.description : '';
-    return {
-      title: page.listing.name,
-      description: description.length > MAX_DESCRIPTION ? `${description.slice(0, MAX_DESCRIPTION)}…` : description,
-      datePosted: page.listing.datePosted,
-      address: page.property.address,
-      agency: page.listing.offers?.offeredBy?.name,
-      facts: Object.fromEntries(page.facts),
-    };
   }
 
   async isGone(url: string): Promise<boolean> {
     try {
-      return (await this.fetchAd(url)) === null;
+      return (await this.fetchListingPage(url)) === null;
     } catch {
       return false;
     }
   }
 
-  /** The ad's structured data and facts table, or null when the ad is gone (404/410, or a redirect away from it). */
-  private async fetchAd(url: string): Promise<AdPage | null> {
+  private async fetchListingPage(url: string): Promise<ListingPage | null> {
     const html = await this.get(url, true);
     if (html === null) return null;
     const json = html.match(/<script type="application\/ld(?:\+|&#x2B;)json">(\{.*?\})<\/script>/gs) ?? [];
@@ -130,41 +115,33 @@ export class ImmovlanSource implements SourceAdapter {
     return { listing, property: listing.mainEntity ?? {}, facts };
   }
 
-  /** Serialized GET with a pause between requests and retries; `allowGone` turns 404/410 into null. */
-  private get(url: string, allowGone = false): Promise<string | null> {
-    const run = async (): Promise<string | null> => {
-      for (let attempt = 0; ; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-        try {
-          const response = await axios.get<string>(url, {
-            headers: HEADERS,
-            httpsAgent: agent,
-            timeout: 10_000,
-            responseType: 'text',
-            validateStatus: () => true,
-          });
-          const finalUrl: string = response.request?.res?.responseUrl ?? url;
-          if (allowGone && (response.status === 404 || response.status === 410 || (url.includes('/detail/') && !finalUrl.includes('/detail/')))) return null;
-          if (response.status >= 400) throw new Error(`Immovlan answered ${response.status}`);
-          return response.data;
-        } catch (error) {
-          if (attempt >= ATTEMPTS - 1) throw error;
-        }
+  private async get(url: string, allowGone = false): Promise<string | null> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await axios.get<string>(url, {
+          headers: HEADERS,
+          httpsAgent: agent,
+          timeout: 10_000,
+          responseType: 'text',
+          validateStatus: () => true,
+        });
+        const finalUrl: string = response.request?.res?.responseUrl ?? url;
+        if (allowGone && (response.status === 404 || response.status === 410 || (url.includes('/detail/') && !finalUrl.includes('/detail/')))) return null;
+        if (response.status >= 400) throw new Error(`Immovlan answered ${response.status}`);
+        return response.data;
+      } catch (error) {
+        if (attempt >= ATTEMPTS - 1) throw error;
       }
-    };
-    const result = this.queue.then(run, run);
-    this.queue = result.catch(() => undefined);
-    return result;
+    }
   }
 }
 
-interface AdPage {
+interface ListingPage {
   listing: any;
   property: any;
   facts: Map<string, string>;
 }
 
-/** One search-result card: id, price, place, picture, PEB, option ribbon; the ad page gives the rest. */
 function parseCards(html: string, transaction: ListingTransaction): FetchedListing[] {
   const cards: FetchedListing[] = [];
   for (const chunk of html.split('<article').slice(1)) {
@@ -181,8 +158,7 @@ function parseCards(html: string, transaction: ListingTransaction): FetchedListi
       price: euros(text(chunk.match(/v3-search-card-price">(.*?)<\/span>/s)?.[1])),
       transaction,
       url,
-      propertyType: kind === 'maison' || kind === 'villa' ? 'HOUSE' : 'APARTMENT',
-      // Left undefined when the card doesn't show them, so values read on the ad aren't wiped at the next sync.
+      propertyType: APARTMENT_KINDS.has(kind) ? 'APARTMENT' : 'HOUSE',
       postalCode: text(chunk.match(/itemprop="postalCode">(.*?)<\/span>/)?.[1]) || undefined,
       locality: text(chunk.match(/itemprop="addressLocality">(.*?)<\/span>/)?.[1]) || undefined,
       pictureUrl: chunk.match(/data-src="(https:\/\/api-image\.immovlan\.be[^"]+)"/)?.[1],
@@ -193,8 +169,7 @@ function parseCards(html: string, transaction: ListingTransaction): FetchedListi
   return cards;
 }
 
-function toDetails({ listing, property: p, facts }: AdPage, price: number | null): FetchedDetails {
-  // "Non spécifié" and empty values mean the ad doesn't say.
+function toDetails({ listing, property: p, facts }: ListingPage, price: number | null): FetchedDetails {
   const fact = (label: string) => {
     const value = facts.get(label);
     return value && !/^non sp[ée]cifi[ée]e?$/i.test(value) && value !== '-' ? value : null;
@@ -214,6 +189,7 @@ function toDetails({ listing, property: p, facts }: AdPage, price: number | null
 
   return {
     transaction,
+    description: shortDescription(listing.description),
     monthlyCharges: charges,
     totalMonthlyCost: transaction === 'for-rent' && price !== null && charges !== null ? price + charges : null,
     ...readChargesCover(listing.description),
@@ -235,13 +211,6 @@ function toDetails({ listing, property: p, facts }: AdPage, price: number | null
     constructionYear: numberIn(fact('Année de construction')),
     buildingCondition: CONDITION[(fact('Etat du bien') ?? '').toLowerCase()] ?? fact('Etat du bien'),
     detailsFetchedAt: new Date().toISOString(),
-    snapshot: {
-      title: typeof listing.name === 'string' ? listing.name : '',
-      description: typeof listing.description === 'string' ? listing.description : '',
-      pictures: [listing.image ?? []].flat().filter((url: unknown): url is string => typeof url === 'string'),
-      facts: [...facts].map(([label, value]) => ({ label, value })).filter(({ value }) => value && value !== '-' && !/^non sp[ée]cifi[ée]e?$/i.test(value)),
-    },
-    // Summary fields Immovlan only shows on the ad itself.
     street,
     houseNumber,
     postalCode: p.address?.postalCode ?? undefined,
@@ -256,18 +225,15 @@ function toDetails({ listing, property: p, facts }: AdPage, price: number | null
   };
 }
 
-/** "Rue de Tervaete 91" → ["Rue de Tervaete", "91"]; "Clos des Acacias 6 bte 19" → ["Clos des Acacias", "6 bte 19"]. */
 function splitStreet(address: unknown): [string | null, string | null] {
   const trimmed = typeof address === 'string' ? address.trim() : '';
   if (!trimmed || trimmed === '-') return [null, null];
-  // The number starts at the first token with a digit after which only digits and box words follow ("Rue du 11 Novembre 12").
   const tokens = trimmed.split(/\s+/);
   const boxWord = /^(bte|boite|boîte|bus|box|b)\.?$/i;
   const start = tokens.findIndex((token, i) => i > 0 && /^\d/.test(token) && tokens.slice(i + 1).every((t) => /\d/.test(t) || boxWord.test(t)));
   return start === -1 ? [trimmed, null] : [tokens.slice(0, start).join(' '), tokens.slice(start).join(' ')];
 }
 
-/** HTML fragment → plain text. */
 function text(fragment: string | undefined): string {
   return (fragment ?? '')
     .replace(/<[^>]+>/g, '')
@@ -278,13 +244,11 @@ function text(fragment: string | undefined): string {
     .trim();
 }
 
-/** "1 000 €" → 1000. */
 function euros(value: string | null | undefined): number | null {
   const digits = (value ?? '').replace(/[^\d]/g, '');
   return digits ? Number(digits) : null;
 }
 
-/** First number in "6 m²", "137 kWh/m²/an", "4". */
 function numberIn(value: string | null | undefined): number | null {
   const match = (value ?? '').replace(/[\s ]/g, '').match(/\d+(?:[.,]\d+)?/);
   return match ? Number(match[0].replace(',', '.')) : null;
