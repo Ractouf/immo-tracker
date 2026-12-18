@@ -1,0 +1,16 @@
+@if (confirm.display) {
+  <div class="fixed top-0 left-0 z-6 flex h-full w-full items-center justify-center bg-black/30">
+    <div class="flex h-full w-100 flex-1 flex-col gap-6 overflow-hidden rounded-lg bg-white p-6 shadow-sm md:h-auto md:max-h-[90vh] md:flex-initial" [class]="confirm.color">
+      <div class="flex flex-1 flex-col items-center gap-3 overflow-y-auto text-center">
+        <div class="icon mt-1 mb-5 flex h-10 w-10 items-center rounded-full text-2xl font-semibold"><span class="w-full">!</span></div>
+        <div class="text-lg font-semibold">{{ confirm.headline }}</div>
+        <div class="text-gray-400">{{ confirm.details }}</div>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="button" class="secondary flex-1" (click)="confirm.answer(false)">{{ confirm.cancel }}</button>
+        <button type="button" class="flex-1" [class.primary]="confirm.color === 'info'" [class.danger]="confirm.color === 'danger'" (click)="confirm.answer(true)">{{ confirm.action }}</button>
+      </div>
+    </div>
+  </div>
+}

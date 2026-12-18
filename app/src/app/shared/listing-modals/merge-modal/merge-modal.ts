@@ -1,21 +1,15 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Badge } from '../../shared/badge/badge';
-import { ListingSpecs } from '../../shared/listing-specs/listing-specs';
-import { UNKNOWN_AGENCY } from '../../shared/constants/agencies';
-import { Modal } from '../../shared/modal/modal';
-import { Listing, MergePair } from '../../shared/models/listing.model';
-import { PricePipe } from '../../shared/pipes/price.pipe';
-import { ListingsService } from '../../shared/services/listings.service';
-
-export interface MergeSuggestion {
-  listing: Listing;
-  score: number;
-  reasons: string[];
-}
-
-const isOtherProperty = (source: Listing, candidate: Listing) => candidate.groupId !== source.groupId;
+import { Badge } from '../../badge/badge';
+import { ListingSpecs } from '../../listing-specs/listing-specs';
+import { UNKNOWN_AGENCY } from '../../constants/agencies';
+import { Modal } from '../../modal/modal';
+import { Listing } from '../../models/listing.model';
+import { PricePipe } from '../../pipes/price.pipe';
+import { ListingsService } from '../../services/listings.service';
+import { SourcesService } from '../../services/sources.service';
+import { MergeSuggestion, isOtherProperty, isPossibleMatch, suggestMatches } from '@merge-match';
 
 @Component({
   selector: 'app-merge-modal',
@@ -25,8 +19,6 @@ const isOtherProperty = (source: Listing, candidate: Listing) => candidate.group
 export class MergeModal {
   @Input({ required: true }) source!: Listing;
   @Input({ required: true }) listings!: Listing[];
-  /** The Doublons page's pairs involving this listing. */
-  @Input() pairs: MergePair[] = [];
   @Output() close = new EventEmitter<void>();
   @Output() merged = new EventEmitter<void>();
   @Output() preview = new EventEmitter<Listing>();
@@ -38,10 +30,13 @@ export class MergeModal {
   merging = false;
   error: string | null = null;
 
-  constructor(private readonly listingsService: ListingsService) {}
+  constructor(
+    private readonly listingsService: ListingsService,
+    readonly sourcesService: SourcesService,
+  ) {}
 
   ngOnInit(): void {
-    this.suggestions = this.pairs.map((p) => ({ listing: p.a.groupId === this.source.groupId ? p.b : p.a, score: p.score, reasons: p.reasons }));
+    this.suggestions = suggestMatches(this.source, this.listings.filter((l) => isOtherProperty(this.source, l)));
   }
 
   async merge(candidate: Listing): Promise<void> {
@@ -63,6 +58,7 @@ export class MergeModal {
     const suggested = new Set(this.suggestions.map((s) => s.listing.id));
     return this.listings.filter((l) => {
       if (!isOtherProperty(this.source, l) || suggested.has(l.id)) return false;
+      if (!isPossibleMatch(this.source, l)) return false;
       if (seen.has(l.id)) return false;
       seen.add(l.id);
       if (!query) return true;

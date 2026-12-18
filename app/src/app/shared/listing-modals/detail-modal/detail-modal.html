@@ -1,0 +1,15 @@
+<div class="modal p-4" (appBackdropClose)="close.emit()">
+  <div class="relative flex flex-col gap-2 w-full max-w-sm">
+    <app-card [listing]="listing" [mode]="mode" (statusChange)="judge($event.status)" (listingChange)="update($event.patch)" (mergeRequest)="merge()" (showOnMap)="store.showOnMap($event)">
+      @if (canUnlink) {
+        <button type="button" class="danger small" [class]="unlinkState" [disabled]="unlinkState === SaveState.Loading" (click)="unlink()">Dissocier</button>
+      }
+    </app-card>
+    <button type="button" class="round absolute -top-3 -right-3 z-3 shadow" title="Fermer" (click)="close.emit()">
+      <i class="fas fa-times"></i>
+    </button>
+    @if (error) {
+      <p class="error rounded-lg bg-white px-3 py-2">{{ error }}</p>
+    }
+  </div>
+</div>
