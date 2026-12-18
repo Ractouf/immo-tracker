@@ -48,6 +48,17 @@
 
     &.link {
       @apply text-xs text-gray-400 underline cursor-pointer hover:text-gray-600;
+
+      &.blue {
+        @apply text-blue-600 no-underline hover:text-blue-700 hover:underline;
+      }
+
+      &.external::after {
+        @apply ml-1 text-[10px];
+        content: '\f35d';
+        font-family: 'Font Awesome 7 Free';
+        font-weight: 900;
+      }
     }
 
     &.round {

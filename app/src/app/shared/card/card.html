@@ -79,8 +79,7 @@
           <span class="text-xs text-gray-400 mr-1">{{ listing.agencyName }}</span>
         }
         @for (link of sourceLinks; track link.url) {
-          <a class="text-xs text-blue-600 hover:underline" [href]="link.url" target="_blank" rel="noopener" title="Voir l’annonce sur ce site">{{ link.label }} <i
-              class="fas fa-arrow-up-right-from-square text-[10px]"></i></a>
+          <a class="link blue external" [href]="link.url" target="_blank" rel="noopener" title="Voir l’annonce sur ce site">{{ link.label }}</a>
         }
         @if (searchesTitle) {
           <i class="fas fa-magnifying-glass ml-auto text-xs text-gray-400" [title]="searchesTitle"></i>
@@ -102,7 +101,7 @@
           <span class="relative z-2 font-semibold text-gray-900" [title]="salePrice.label">{{ salePrice.value | price }}</span>
         }
         @if (sale.url) {
-          <a class="relative z-2 ml-auto text-blue-600 hover:underline" [href]="sale.url" target="_blank" rel="noopener" title="Voir la vente">
+          <a class="link blue relative z-2 ml-auto text-sm" [href]="sale.url" target="_blank" rel="noopener" title="Voir la vente">
             <i class="fas fa-arrow-up-right-from-square"></i>
           </a>
         }

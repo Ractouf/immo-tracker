@@ -49,7 +49,7 @@
       <div class="min-w-0">
         <div class="flex items-baseline gap-2">
           <span class="text-sm font-medium text-gray-900">{{ candidate.price | price }}</span>
-          <a class="text-xs text-blue-600 hover:underline" [href]="candidate.url" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ sourcesService.label(candidate.source) }} <i class="fas fa-arrow-up-right-from-square text-[10px]"></i></a>
+          <a class="link blue external" [href]="candidate.url" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ sourcesService.label(candidate.source) }}</a>
         </div>
         <div class="text-xs text-gray-500">{{ candidate.locality }} ({{ candidate.postalCode }}) · {{ candidate.agencyName ?? unknownAgency }}</div>
         <app-listing-specs class="mt-0.5" [listing]="candidate" />
