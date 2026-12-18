@@ -73,22 +73,24 @@ export class SyncService {
   }
 
   private async runSync(plan: Omit<Run, 'result'>[]): Promise<SyncSummary> {
+    const started = performance.now();
     const now = new Date().toISOString();
-    const runs = await this.searchAll(plan);
+    const runs = await this.timed('Searches', () => this.searchAll(plan), (r) => `${r.length} run(s)`);
     const fetched = collect(runs);
     const existing = await this.store.readAll();
     const byId = new Map(existing.map((l) => [l.id, l]));
     const { nouvelles, misesAJour } = this.applyFetched(byId, fetched, now);
-    const { disparues, shortSources } = await this.markRemoved(byId, existing, fetched, runs, now);
+    const { disparues, shortSources } = await this.timed('Removal check', () => this.markRemoved(byId, existing, fetched, runs, now), (r) => `${r.disparues} gone`);
 
     const all = [...byId.values()];
+    await this.timed('Removal reasons', () => this.classifyRemovals(all), (n) => `${n} checked`);
     await this.enrich(all);
-    await this.refreshPublicSales(all, now);
-    const fusionnees = await this.save(all, autoMergeAll);
-    if (fusionnees) this.logger.log(`${fusionnees} listing(s) merged with the same property on another site`);
+    await this.timed('Public sales', () => this.refreshPublicSales(all, now), (n) => `${n} refreshed`);
+    const fusionnees = await this.timed('Save and auto-merge', () => this.save(all, autoMergeAll), (n) => `${n} merged`);
+    this.logger.log(`Sync done in ${seconds(started)}: ${fetched.size} fetched, ${nouvelles} new, ${misesAJour} updated, ${disparues} gone, ${all.length} total`);
 
     const failedSources = unique(runs.filter((run) => run.result.failed).map((run) => run.adapter.source));
-    return { nouvelles, misesAJour, disparues, fusionnees, total: all.length, ...(failedSources.length ? { failedSources } : {}), ...(shortSources.length ? { shortSources } : {}) };
+    return { nouvelles, misesAJour, disparues, fusionnees, ...(failedSources.length ? { failedSources } : {}), ...(shortSources.length ? { shortSources } : {}) };
   }
 
   private searchAll(plan: Omit<Run, 'result'>[]): Promise<Run[]> {
@@ -96,7 +98,7 @@ export class SyncService {
       plan.map(async ({ search, adapter }) => ({
         search,
         adapter,
-        result: await adapter.search(search).catch((error: Error): SearchResult => {
+        result: await this.timed(`[${search.id}] ${adapter.source} search`, () => adapter.search(search), (r) => `${r.listings.length} listing(s)`).catch((error: Error): SearchResult => {
           this.logger.warn(`[${search.id}] ${adapter.source} failed: ${error.message}`);
           return { listings: [], complete: false, failed: true };
         }),
@@ -171,6 +173,7 @@ export class SyncService {
         (l.searchIds?.length ? l.searchIds.some((id) => checked.has(`${l.source}|${id}`)) : checked.size > 0),
     );
 
+    if (missing.length) this.logger.log(`Checking ${missing.length} listing(s) missing from results`);
     const gone = await mapWithConcurrency(missing, 3, (l) => this.sources.of(l.source).isGone(l.url));
     let disparues = 0;
     for (const [index, listing] of missing.entries()) {
@@ -209,7 +212,6 @@ export class SyncService {
       Object.assign(listing, defined(found));
       filled += 1;
     }
-    if (todo.length) this.logger.log(`Details read for ${filled}/${todo.length} listing(s)`);
     return { filled, failed: todo.length - filled };
   }
 
@@ -224,9 +226,17 @@ export class SyncService {
     }
   }
 
-  private async refreshPublicSales(all: Listing[], now: string): Promise<void> {
+  private async refreshPublicSales(all: Listing[], now: string): Promise<number> {
     const due = all.filter((listing) => this.publicSaleDue(listing, now));
     await mapWithConcurrency(due, 3, (listing) => this.refreshPublicSale(listing));
+    return due.length;
+  }
+
+  private async timed<T>(step: string, work: () => Promise<T>, detail: (result: T) => string): Promise<T> {
+    const started = performance.now();
+    const result = await work();
+    this.logger.log(`${step}: ${detail(result)} in ${seconds(started)}`);
+    return result;
   }
 
   private publicSaleDue(listing: Listing, now: string): boolean {
@@ -272,6 +282,10 @@ function collect(runs: Run[]): Map<string, Fetched> {
     }
   }
   return fetched;
+}
+
+function seconds(started: number): string {
+  return `${((performance.now() - started) / 1000).toFixed(1)} s`;
 }
 
 function unique<T>(values: Iterable<T>): T[] {
