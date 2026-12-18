@@ -1,15 +1,16 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import axios from 'axios';
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
 import { Listing } from '../listings/listing.model';
 import { TransitService } from '../transit/transit.service';
-import { Destination, ListingCommute } from './commute.model';
+import { Destination, DestinationInput, ListingCommute } from './commute.model';
 
 const DESTINATIONS_FILE = join(__dirname, '..', '..', 'data', 'destinations.json');
 const USER_AGENT = 'immo-tracker/0.1 (personal listing tracker)';
-const GEOCODE_URL = 'https://nominatim.openstreetmap.org/search';
+const SEARCH_URL = 'https://photon.komoot.io/api/';
+const BELGIUM_BBOX = '2.5,49.5,6.4,51.5';
 const ROUTED_URLS = {
   bike: 'https://routing.openstreetmap.de/routed-bike/table/v1/driving',
   car: 'https://routing.openstreetmap.de/routed-car/table/v1/driving',
@@ -34,18 +35,31 @@ export class CommuteService {
     }
   }
 
-  async addDestination(label: string, address: string): Promise<Destination> {
-    if (!label?.trim() || !address?.trim()) throw new BadRequestException('label and address are required');
-    const response = await axios.get<{ lat: string; lon: string }[]>(GEOCODE_URL, {
-      params: { q: address, format: 'json', limit: 1, countrycodes: 'be' },
-      headers: { 'User-Agent': USER_AGENT },
-      timeout: 15_000,
-    });
-    const place = response.data[0];
-    if (!place) throw new BadRequestException(`Adresse introuvable : ${address}`);
-    const destination = { id: randomUUID(), label: label.trim(), address: address.trim(), lat: Number(place.lat), lon: Number(place.lon) };
+  async addDestination(input: DestinationInput): Promise<Destination> {
+    const destination = { id: randomUUID(), ...parseDestination(input) };
     await this.saveDestinations([...(await this.destinations()), destination]);
     return destination;
+  }
+
+  async updateDestination(id: string, input: DestinationInput): Promise<Destination> {
+    const all = await this.destinations();
+    if (!all.some((d) => d.id === id)) throw new NotFoundException(`Destination ${id} introuvable`);
+    const destination = { id, ...parseDestination(input) };
+    await this.saveDestinations(all.map((d) => (d.id === id ? destination : d)));
+    return destination;
+  }
+
+  async searchAddresses(query: string): Promise<Omit<DestinationInput, 'label'>[]> {
+    if (!query?.trim() || query.trim().length < 3) return [];
+    const response = await axios.get<{ features: PhotonFeature[] }>(SEARCH_URL, {
+      params: { q: query.trim(), lang: 'fr', limit: 8, bbox: BELGIUM_BBOX },
+      headers: { 'User-Agent': USER_AGENT },
+      timeout: 10_000,
+    });
+    const places = response.data.features
+      .filter((f) => f.properties.countrycode === 'BE')
+      .map((f) => ({ address: placeLabel(f.properties), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+    return [...new Map(places.map((p) => [p.address, p])).values()].slice(0, 5);
   }
 
   async removeDestination(id: string): Promise<void> {
@@ -132,4 +146,25 @@ export class CommuteService {
 
 const worst = (minutes: (number | null)[]) => (minutes.some((m) => m === null) ? null : Math.max(...(minutes as number[])));
 
-const route = (l: Listing, d: Destination) => `${l.longitude},${l.latitude};${d.lon},${d.lat}`;
+const point = (l: Listing) => `${l.longitude},${l.latitude}`;
+
+const route = (l: Listing, d: Destination) => `${point(l)};${d.lon},${d.lat}`;
+
+interface PhotonFeature {
+  geometry: { coordinates: [number, number] };
+  properties: { name?: string; street?: string; housenumber?: string; postcode?: string; city?: string; locality?: string; countrycode?: string };
+}
+
+function placeLabel(p: PhotonFeature['properties']): string {
+  const street = [p.street, p.housenumber].filter(Boolean).join(' ');
+  const town = [p.postcode, p.city ?? p.locality].filter(Boolean).join(' ');
+  const name = p.name && !p.housenumber && p.name !== p.street ? p.name : null;
+  return [name, street, town].filter(Boolean).join(', ');
+}
+
+function parseDestination(input: DestinationInput): DestinationInput {
+  const label = input?.label?.trim();
+  const address = input?.address?.trim();
+  if (!label || !address || !Number.isFinite(input.lat) || !Number.isFinite(input.lon)) throw new BadRequestException('label, address, lat and lon are required');
+  return { label, address, lat: input.lat, lon: input.lon };
+}

@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { SyncService } from '../sync/sync.service';
+import type { DestinationInput } from './commute.model';
 import { CommuteService } from './commute.service';
 
 @Controller('destinations')
@@ -14,11 +15,19 @@ export class DestinationsController {
     return this.commute.destinations();
   }
 
+  @Get('search')
+  search(@Query('q') query: string) {
+    return this.commute.searchAddresses(query);
+  }
+
   @Post()
-  async add(@Body() body: { label: string; address: string }) {
-    const destination = await this.commute.addDestination(body.label, body.address);
-    await this.sync.refreshCommutes();
-    return destination;
+  add(@Body() body: DestinationInput) {
+    return this.commute.addDestination(body);
+  }
+
+  @Put(':id')
+  update(@Param('id') id: string, @Body() body: DestinationInput) {
+    return this.commute.updateDestination(id, body);
   }
 
   @Delete(':id')

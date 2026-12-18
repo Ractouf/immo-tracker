@@ -6,6 +6,8 @@ export interface Destination {
   lon: number;
 }
 
+export type DestinationInput = Omit<Destination, 'id'>;
+
 export interface ListingCommute {
   destinationId: string;
   label: string;

@@ -30,6 +30,7 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
   @Input() returnObjects: boolean = false;
   @Input() badge: boolean = false;
   @Input() clearable: boolean = true;
+  @Input() remote: boolean = false;
   @Input() colorFn?: (item: any) => string;
   @Input() disabledFn?: (item: any) => string | null | undefined;
 
@@ -200,7 +201,7 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
       event.preventDefault();
 
       const filter = this.searchBy ? this.formatItem(this.searchBy).trim() : '';
-      const filteredItems = this.unselectedItems.filter(item => {
+      const filteredItems = this.remote ? this.unselectedItems : this.unselectedItems.filter(item => {
         if (!this.attributes || this.attributes.length === 0) {
           return this.formatItem(String(item)) === filter;
         } else {
@@ -228,7 +229,7 @@ export class Dropdown implements OnInit, OnDestroy, OnChanges, ControlValueAcces
   filterItems() {
     const filter = this.searchBy ? this.formatItem(this.searchBy).trim() : '';
 
-    if (filter !== '') {
+    if (filter !== '' && !this.remote) {
       this.filteredItems = this.unselectedItems.filter(item => {
         if (!this.attributes || this.attributes.length === 0) {
           return this.formatItem(String(item)).includes(filter);

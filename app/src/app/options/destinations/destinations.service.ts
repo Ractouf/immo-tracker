@@ -5,6 +5,8 @@ import { Destination } from '../../shared/models/listing.model';
 
 const BASE_URL = '/api/destinations';
 
+export type Place = Pick<Destination, 'address' | 'lat' | 'lon'>;
+
 @Injectable({ providedIn: 'root' })
 export class DestinationsService {
   constructor(private readonly http: HttpClient) { }
@@ -13,8 +15,16 @@ export class DestinationsService {
     return firstValueFrom(this.http.get<Destination[]>(BASE_URL));
   }
 
-  add(label: string, address: string): Promise<Destination> {
-    return firstValueFrom(this.http.post<Destination>(BASE_URL, { label, address }));
+  search(query: string): Promise<Place[]> {
+    return firstValueFrom(this.http.get<Place[]>(`${BASE_URL}/search`, { params: { q: query } }));
+  }
+
+  add(destination: Omit<Destination, 'id'>): Promise<Destination> {
+    return firstValueFrom(this.http.post<Destination>(BASE_URL, destination));
+  }
+
+  update({ id, ...destination }: Destination): Promise<Destination> {
+    return firstValueFrom(this.http.put<Destination>(`${BASE_URL}/${id}`, destination));
   }
 
   remove(id: string): Promise<void> {
