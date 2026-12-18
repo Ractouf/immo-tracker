@@ -40,7 +40,7 @@
 }
 
 .clear {
-  @apply absolute right-8 top-1/2 -translate-y-1/2 z-1 flex items-center justify-center size-5 p-0 border-0 bg-transparent text-gray-400 cursor-pointer hover:text-gray-600;
+  @apply absolute right-8 top-1/2 -translate-y-1/2 z-1;
 }
 
 .selection {

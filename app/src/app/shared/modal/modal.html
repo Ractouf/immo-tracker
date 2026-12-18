@@ -4,7 +4,7 @@
       <div class="title">
         <h2>{{ title }}</h2>
       </div>
-      <div class="close" (click)="close.emit()"><i class="fas fa-times fa-fw"></i></div>
+      <button type="button" class="icon ml-2" title="Fermer" (click)="close.emit()"><i class="fas fa-xmark"></i></button>
     </div>
     <ng-content />
   </div>

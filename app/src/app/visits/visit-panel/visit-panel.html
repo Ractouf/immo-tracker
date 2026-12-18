@@ -48,7 +48,7 @@
                 <span [class.line-through]="item.done" [class.text-gray-400]="item.done">{{ item.label }}</span>
               </label>
               @if (!item.templateId) {
-                <button type="button" class="icon" title="Retirer" (click)="remove(item)"><i class="fas fa-times fa-fw"></i></button>
+                <button type="button" class="icon small" title="Retirer" (click)="remove(item)"><i class="fas fa-xmark"></i></button>
               }
             </div>
           </li>

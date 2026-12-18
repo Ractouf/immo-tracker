@@ -1,7 +1,7 @@
 <app-page-header title="Carte">
   <app-filter-bar class="min-w-0 flex-1" [inline]="true" [items]="listings" [filteredItems]="filtered" [attributes]="attributes" [showSort]="false" (filtered)="onFiltered($event)">
     @if (drawingZone) {
-      <button type="button" class="secondary shrink-0" (click)="drawingZone = false"><i class="fas fa-times"></i> Annuler</button>
+      <button type="button" class="secondary shrink-0" (click)="drawingZone = false"><i class="fas fa-xmark"></i> Annuler</button>
     } @else {
       <button type="button" class="secondary shrink-0" (click)="drawingZone = true"><i class="fas fa-draw-polygon"></i> {{ zone ? 'Redessiner la zone' : 'Dessiner une zone' }}</button>
     }

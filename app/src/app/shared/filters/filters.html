@@ -4,7 +4,7 @@
       <div class="py-1 px-3 pr-2 flex gap-2 border border-gray-200 rounded-lg bg-white font-medium">
         <span class="text-gray-400">{{ filter.label | titlecase }}</span>
         <span class="text-blue-600">{{ getFilterDisplayLabel(filter) }}</span>
-        <div class="text-blue-600 cursor-pointer" (click)="removeFilter(filter)"><i class="fas fa-times fa-fw"></i></div>
+        <button type="button" class="icon small" title="Retirer ce filtre" (click)="removeFilter(filter)"><i class="fas fa-xmark"></i></button>
       </div>
     }
     @if (filtersArray.length >= 2) {

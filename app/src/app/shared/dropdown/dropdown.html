@@ -36,7 +36,7 @@
   </div>
 
   @if (showClear) {
-    <button type="button" class="clear" title="Effacer" aria-label="Effacer" (click)="clear($event)"><i class="fas fa-xmark"></i></button>
+    <button type="button" class="clear icon small" title="Effacer" aria-label="Effacer" (click)="clear($event)"><i class="fas fa-xmark"></i></button>
   }
 
   <div class="list" #list [class.hidden]="!isExpanded" [style.width]="dpd.offsetWidth + 'px'" [style.top]="offsetTop + 'px'">
