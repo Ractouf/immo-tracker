@@ -2,7 +2,7 @@
   <nav class="-mb-[9px] flex min-w-0 flex-1 self-stretch items-end overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
     @for (tab of tabs; track tab.id) {
       <a class="tab" [class.active]="activeTab === tab.id" [href]="tabUrl(tab.id)" (click)="onTabClick($event, tab.id)">
-        {{ tab.label }}<span class="ml-1 rounded-full px-1.5 text-xs" [ngClass]="activeTab === tab.id ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-500'">{{ counts[tab.id] }}</span>
+        {{ tab.label }}<app-badge class="ml-1" [color]="activeTab === tab.id ? 'blue' : 'gray'" [small]="true" [text]="counts[tab.id].toString()" />
       </a>
     }
   </nav>
@@ -12,7 +12,7 @@
       (click)="toggleFilters.emit()">
       <i class="fas fa-filter"></i>
       @if (!filtersExpanded && activeFilterCount) {
-        <app-badge class="text-xs" color="primary" [text]="activeFilterCount.toString()" title="Filtres appliqués" />
+        <app-badge color="primary" [text]="activeFilterCount.toString()" title="Filtres appliqués" />
       }
     </button>
     <app-searches (create)="newSearch.emit()" (manage)="manageSearches.emit()" (editSearch)="editSearch.emit($event)" />

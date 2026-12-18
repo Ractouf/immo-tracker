@@ -11,10 +11,10 @@
     @if (flagLabel || listing.isAuction) {
       <div class="absolute top-2 left-2 flex flex-col items-start gap-1">
         @if (flagLabel) {
-          <app-badge class="text-xs" color="amber" [text]="flagLabel" />
+          <app-badge color="amber" [text]="flagLabel" />
         }
         @if (listing.isAuction) {
-          <app-badge class="text-xs" color="primary" text="Vente publique" />
+          <app-badge color="primary" text="Vente publique" />
         }
       </div>
     }
@@ -112,7 +112,7 @@
     @if (tags.length) {
       <div class="flex flex-wrap gap-1">
         @for (tag of tags; track tag) {
-          <span class="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">{{ tag }}</span>
+          <app-badge color="gray" [small]="true" [text]="tag" />
         }
       </div>
     }
@@ -207,9 +207,7 @@
       <button type="button" class="icon relative" title="Fusionner" (click)="mergeRequest.emit(listing)">
         <i class="fas fa-code-merge"></i>
         @if (listing.suggestionCount) {
-          <span class="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-semibold text-white" title="Correspondances suggérées">
-            {{ listing.suggestionCount }}
-          </span>
+          <app-badge class="absolute -top-1.5 -right-1.5" color="primary" [small]="true" [text]="listing.suggestionCount.toString()" title="Correspondances suggérées" />
         }
       </button>
     }

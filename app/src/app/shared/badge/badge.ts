@@ -13,5 +13,6 @@ export class Badge {
   @Input() text!: string;
   @Input() showDot?: boolean = false;
   @Input() icon?: string;
+  @Input() small = false;
 
 }

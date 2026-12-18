@@ -14,7 +14,7 @@
       <button type="button" class="secondary shrink-0" [class.active]="filters.filtersArray.length > 0" (click)="filters.editFilters()">
         <i class="fas fa-sliders"></i>
         @if (filters.filtersArray.length > 0) {
-          <app-badge class="text-xs" color="primary" [text]="filters.filtersArray.length.toString()" />
+          <app-badge color="primary" [text]="filters.filtersArray.length.toString()" />
         }
       </button>
       @if (showPaginator) {

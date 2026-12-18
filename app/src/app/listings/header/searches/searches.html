@@ -1,7 +1,7 @@
 <div class="relative">
   <button type="button" class="secondary" [class.active]="menuOpen" (click)="toggleMenu()">
     Recherches
-    <app-badge class="text-xs" [color]="searchesService.active.length === 0 ? 'red' : 'gray'" [text]="searchesService.active.length + '/' + searchesService.searches.length" />
+    <app-badge [color]="searchesService.active.length === 0 ? 'red' : 'gray'" [text]="searchesService.active.length + '/' + searchesService.searches.length" />
     <i class="fas fa-angle-down text-gray-400"></i>
   </button>
 

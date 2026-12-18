@@ -1,4 +1,3 @@
-import { NgClass } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { Searches } from './searches/searches';
 import { Badge } from '../../shared/badge/badge';
@@ -13,7 +12,7 @@ export type Tab = ListingCategory;
 
 @Component({
   selector: 'app-header',
-  imports: [Badge, NgClass, PageHeader, Searches],
+  imports: [Badge, PageHeader, Searches],
   templateUrl: './header.html',
 })
 export class Header {

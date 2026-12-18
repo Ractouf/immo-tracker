@@ -6,7 +6,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <app-badge color="blue" [text]="'Score ' + pair.score" />
         @for (reason of pair.reasons; track reason) {
-          <app-badge class="text-xs" color="gray" [text]="reason" />
+          <app-badge color="gray" [text]="reason" />
         }
       </div>
       <div class="grid gap-4 md:grid-cols-2">

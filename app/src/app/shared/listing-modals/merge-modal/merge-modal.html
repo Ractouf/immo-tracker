@@ -17,7 +17,7 @@
               <ng-container *ngTemplateOutlet="mergeRow; context: { $implicit: suggestion.listing }" />
               <div class="flex flex-wrap gap-1 px-2 pb-2">
                 @for (reason of suggestion.reasons; track reason) {
-                  <app-badge class="text-xs" color="blue" [text]="reason" />
+                  <app-badge color="blue" [text]="reason" />
                 }
               </div>
             </div>
