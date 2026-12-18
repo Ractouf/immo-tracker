@@ -1,9 +1,9 @@
-<div class="flex h-full flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 text-sm">
+<div class="panel h-full text-sm">
   <app-dropdown class="w-48" [items]="stageItems" [attributes]="['value']" [clearable]="false" [ngModel]="visit.stage" (ngModelChange)="setStage($event)" title="Étape" />
 
   <div class="grid gap-6 xl:grid-cols-2">
     <section class="flex flex-col gap-2">
-      <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Visites</h3>
+      <h3 class="subtitle">Visites</h3>
       @for (appointment of visit.appointments; track appointment.id; let i = $index) {
         <div class="rounded-lg border border-gray-200">
           <div class="flex min-h-12 cursor-pointer items-center gap-2 py-1 pl-3 pr-1" (click)="toggleOpen(appointment.id)">
@@ -38,7 +38,7 @@
     </section>
 
     <section class="flex flex-col gap-2">
-      <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Checklist <span class="font-normal normal-case">{{ doneCount }}/{{ checklist.length }}</span></h3>
+      <h3 class="subtitle">Checklist <span class="font-normal normal-case">{{ doneCount }}/{{ checklist.length }}</span></h3>
       <ul class="flex flex-col">
         @for (item of checklist; track item.templateId ?? $index) {
           <li class="flex flex-col">

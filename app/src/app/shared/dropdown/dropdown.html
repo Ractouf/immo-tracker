@@ -28,7 +28,7 @@
     }
 
     @if (isAddingItem) {
-      <div class="item" [class.multi]="multi"><i class="fa-solid fa-circle-notch fa-spin"></i></div>
+      <div class="item" [class.multi]="multi"><span class="spinner"></span></div>
     }
 
     <input type="text" [class.hidden]="!isExpanded" [class.no-content]="selectedItems.length == 0" [(ngModel)]="searchBy" (keyup)="isExpanded = true; filterItems()" (keydown)="onInputKeydown($event)"

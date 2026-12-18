@@ -1,6 +1,6 @@
-<section class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-6">
-  <div class="flex items-center justify-between">
-    <h2 class="text-base font-semibold text-gray-900">Trajets</h2>
+<section class="panel">
+  <div class="header">
+    <h2>Trajets</h2>
     <button type="button" class="primary" title="Ajouter un trajet" (click)="edit()"><i class="fas fa-plus"></i></button>
   </div>
   <app-table [items]="destinations" [attributes]="attributes" [options]="options" (action)="onAction($event)" />
@@ -23,7 +23,7 @@
           <div class="labels">
             <label>Adresse*</label>
             @if (searching) {
-              <label><i class="fas fa-circle-notch fa-spin"></i></label>
+              <label><span class="spinner"></span></label>
             } @else if (form.submitted && address.invalid) {
               <label class="error">Requis</label>
             }

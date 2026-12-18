@@ -1,6 +1,6 @@
-<section class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-6">
-  <div class="flex items-center justify-between">
-    <h2 class="text-base font-semibold text-gray-900">Checklist</h2>
+<section class="panel">
+  <div class="header">
+    <h2>Checklist</h2>
     <button type="button" class="primary" title="Ajouter un point" (click)="edit()"><i class="fas fa-plus"></i></button>
   </div>
   <app-table [items]="rows" [attributes]="attributes" [options]="options" (action)="onAction($event)" />

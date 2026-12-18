@@ -25,14 +25,14 @@
       <div class="flex justify-center bg-gray-100 p-2 border-b border-gray-200">
         <p class="flex-1 max-w-6xl px-3 text-sm text-gray-500">
           @if (syncState === SaveState.Loading) {
-            <i class="fas fa-spinner fa-spin mr-1"></i>
+            <span class="spinner mr-1"></span>
           }
           {{ syncMessage }}
         </p>
       </div>
     }
 
-    <main class="w-full max-w-6xl mx-auto px-6 py-6">
+    <main class="page">
       @if (swiping && !store.loading) {
         <app-swipe-deck [listings]="deckItems" [canUndo]="swipeHistory.length > 0" (decide)="onSwipe($event)" (undo)="undoSwipe()" />
       } @else if (emptyMessage; as message) {

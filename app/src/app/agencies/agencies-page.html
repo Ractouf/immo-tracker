@@ -2,7 +2,7 @@
   <app-filter-bar class="min-w-0 flex-1" [inline]="true" [items]="rows" [filteredItems]="filteredRows" [attributes]="attributes" [showSort]="false" (filtered)="onFiltered($event)" />
 </app-page-header>
 
-<main class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-6 py-6">
+<main class="page flex min-h-0 flex-1 flex-col">
   @if (emptyMessage; as message) {
     <app-empty-state [icon]="message.icon" [text]="message.text" />
   } @else {
