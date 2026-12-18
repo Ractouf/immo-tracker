@@ -69,23 +69,35 @@ export interface ListingCommute {
   route?: string;
 }
 
-export type VisitStage = 'a_contacter' | 'contacte' | 'visite_prevue' | 'visite' | 'dossier' | 'accepte' | 'refuse' | 'abandon';
+export type VisitStage = 'a_contacter' | 'contacte' | 'dossier' | 'accepte' | 'refuse' | 'abandon';
 
 export interface ChecklistItem {
   label: string;
   done: boolean;
-  note?: string;
+  templateId?: string;
+}
+
+export interface ChecklistTemplateItem {
+  id: string;
+  label: string;
+  transaction: ListingDetails['transaction'] | 'all';
+  kind: 'house' | 'apartment' | 'all';
+}
+
+export interface Appointment {
+  id: string;
+  at: string | null;
+  notes: string | null;
 }
 
 export interface Visit {
   stage: VisitStage;
-  at: string | null;
   checklist: ChecklistItem[];
-  notes: string | null;
+  appointments: Appointment[];
   history: { stage: VisitStage; date: string }[];
 }
 
-export type VisitPatch = Partial<Pick<Visit, 'stage' | 'at' | 'checklist' | 'notes'>>;
+export type VisitPatch = Partial<Pick<Visit, 'stage' | 'checklist' | 'appointments'>>;
 
 export interface CostPart {
   label: string;

@@ -1,0 +1,63 @@
+<div class="flex h-full flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 text-sm">
+  <app-dropdown class="w-48" [items]="stageItems" [attributes]="['value']" [clearable]="false" [ngModel]="visit.stage" (ngModelChange)="setStage($event)" title="Étape" />
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <section class="flex flex-col gap-2">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Visites</h3>
+      @for (appointment of visit.appointments; track appointment.id; let i = $index) {
+        <div class="rounded-lg border border-gray-200">
+          <div class="flex min-h-12 cursor-pointer items-center gap-2 py-1 pl-3 pr-1" (click)="toggleOpen(appointment.id)">
+            <span class="w-14 shrink-0 whitespace-nowrap text-xs font-medium text-gray-500">Visite {{ i + 1 }}</span>
+            @if (isPast(appointment)) {
+              <span class="flex-1 text-gray-700">{{ when(appointment) }}</span>
+            } @else {
+              <div class="field flex-1" (click)="$event.stopPropagation()">
+                <input type="datetime-local" title="Date de la visite" [value]="appointment.at ?? ''" (change)="setAppointment(i, { at: $any($event.target).value || null })">
+              </div>
+            }
+            <button type="button" class="icon shrink-0" [title]="open.has(appointment.id) ? 'Replier' : 'Déplier'">
+              <i class="fas fa-fw" [class.fa-chevron-down]="!open.has(appointment.id)" [class.fa-chevron-up]="open.has(appointment.id)"></i>
+            </button>
+          </div>
+          @if (open.has(appointment.id)) {
+            @if (appointment.notes || noting.has(appointment.id)) {
+              <div class="field px-3 pb-2">
+                <textarea rows="2" class="max-h-36 [field-sizing:content]" placeholder="Notes de visite..." [value]="appointment.notes ?? ''" (blur)="saveNotes(i, $any($event.target).value)"></textarea>
+              </div>
+            }
+            <div class="flex items-center gap-0.5 border-t border-gray-100 px-2 py-1">
+              @if (!appointment.notes && !noting.has(appointment.id)) {
+                <button type="button" class="icon" title="Ajouter une note" (click)="noting.add(appointment.id)"><i class="fas fa-note-sticky"></i></button>
+              }
+              <button type="button" class="icon ml-auto" title="Supprimer la visite" (click)="removeAppointment(i)"><i class="fas fa-trash"></i></button>
+            </div>
+          }
+        </div>
+      }
+      <button type="button" class="secondary small self-start" (click)="addAppointment()"><i class="fas fa-plus"></i> Ajouter une visite</button>
+    </section>
+
+    <section class="flex flex-col gap-2">
+      <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">Checklist <span class="font-normal normal-case">{{ doneCount }}/{{ checklist.length }}</span></h3>
+      <ul class="flex flex-col">
+        @for (item of checklist; track item.templateId ?? $index) {
+          <li class="flex flex-col">
+            <div class="flex items-center gap-2">
+              <label class="flex flex-1 cursor-pointer items-start gap-2">
+                <input type="checkbox" class="mt-1" [checked]="item.done" (change)="toggle(item)">
+                <span [class.line-through]="item.done" [class.text-gray-400]="item.done">{{ item.label }}</span>
+              </label>
+              @if (!item.templateId) {
+                <button type="button" class="icon" title="Retirer" (click)="remove(item)"><i class="fas fa-times fa-fw"></i></button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+      <form class="field !flex-row" (ngSubmit)="add()">
+        <input type="text" name="newItem" placeholder="Ajouter un point" [(ngModel)]="newItem">
+        <button type="submit" class="secondary" [disabled]="!newItem.trim()">Ajouter</button>
+      </form>
+    </section>
+  </div>
+</div>

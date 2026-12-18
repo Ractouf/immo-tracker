@@ -4,15 +4,18 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Card } from '../shared/card/card';
 import { fillFilterValues, listingAttributes } from '../shared/constants/listing-attributes';
 import { PATHS } from '../shared/constants/paths';
-import { VISIT_STAGES, visitStageIndex } from '../shared/constants/visit-stages';
+import { nextAppointment, visitLabel, visitProgress, visitProgressIndex } from '../shared/constants/visit-stages';
+import { EmptyMessage, EmptyState } from '../shared/empty-state/empty-state';
 import { FilterBar } from '../shared/filter-bar/filter-bar';
-import { Listing, VisitStage } from '../shared/models/listing.model';
+import { ChecklistTemplateItem, Listing } from '../shared/models/listing.model';
 import { PageHeader } from '../shared/page-header/page-header';
+import { ChecklistService } from '../shared/services/checklist.service';
 import { ListingsStore } from '../shared/services/listings-store.service';
+import { VisitPanel } from './visit-panel/visit-panel';
 
 @Component({
   selector: 'app-visits-page',
-  imports: [Card, FilterBar, PageHeader],
+  imports: [Card, EmptyState, FilterBar, PageHeader, VisitPanel],
   templateUrl: './visits-page.html',
 })
 export class VisitsPage implements OnInit, AfterViewInit {
@@ -23,9 +26,11 @@ export class VisitsPage implements OnInit, AfterViewInit {
   listings: Listing[] = [];
   filtered: Listing[] = [];
   sections: { label: string; items: Listing[] }[] = [];
+  templates: ChecklistTemplateItem[] = [];
 
   constructor(
     readonly store: ListingsStore,
+    private readonly checklistService: ChecklistService,
     private readonly location: Location,
     private readonly destroyRef: DestroyRef,
   ) { }
@@ -33,6 +38,7 @@ export class VisitsPage implements OnInit, AfterViewInit {
   ngOnInit(): void {
     this.store.changes.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
     void this.store.loadAll();
+    void this.checklistService.list().then((templates) => (this.templates = templates));
   }
 
   ngAfterViewInit(): void {
@@ -43,15 +49,22 @@ export class VisitsPage implements OnInit, AfterViewInit {
 
   onFiltered(listings: Listing[]): void {
     this.filtered = listings;
-    const sorted = sortVisits(listings);
-    this.sections = VISIT_STAGES.map((s) => ({ label: s.label, items: sorted.filter((l) => l.visit?.stage === s.id) })).filter((s) => s.items.length);
+    this.sections = [];
+    for (const listing of sortVisits(listings)) {
+      const label = visitLabel(visitProgress(listing.visit!), listing.transaction);
+      const section = this.sections.find((s) => s.label === label);
+      if (section) section.items.push(listing);
+      else this.sections.push({ label, items: [listing] });
+    }
     const query = this.filterBar.toParams(this.attributes).toString();
     if (!this.location.isCurrentPathEqualTo(PATHS.visits, query)) this.location.replaceState(PATHS.visits, query);
   }
 
-  get emptyMessage(): string | null {
+  get emptyMessage(): EmptyMessage | null {
     if (this.filtered.length) return null;
-    return this.listings.length ? 'Aucune annonce ne correspond à cette recherche.' : 'Aucune visite suivie. Clique sur ☆ sur une annonce Oui ou Peut-être pour la suivre ici.';
+    return this.listings.length
+      ? { icon: 'filter-circle-xmark', text: 'Aucune annonce ne correspond à cette recherche.' }
+      : { icon: 'calendar-check', text: 'Aucune visite suivie. Clique sur ☆ sur une annonce pour la suivre ici.' };
   }
 
   private applyUrl(): void {
@@ -68,6 +81,7 @@ export class VisitsPage implements OnInit, AfterViewInit {
 }
 
 function sortVisits(listings: Listing[]): Listing[] {
-  const stage = (l: Listing) => visitStageIndex(l.visit?.stage as VisitStage | undefined);
-  return [...listings].sort((a, b) => stage(a) - stage(b) || (a.visit?.at ?? '￿').localeCompare(b.visit?.at ?? '￿'));
+  const progress = (l: Listing) => visitProgressIndex(visitProgress(l.visit!));
+  const next = (l: Listing) => nextAppointment(l.visit!)?.at ?? '￿';
+  return [...listings].sort((a, b) => progress(a) - progress(b) || next(a).localeCompare(next(b)));
 }

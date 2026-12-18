@@ -70,7 +70,7 @@
       <div class="-mt-1 text-xs font-medium text-amber-700" [title]="spread.detail"><i class="fas fa-code-compare text-[10px]"></i> {{ spread.text }}</div>
     }
     @if (visitStageLabel; as stage) {
-      <div class="text-sm font-medium text-purple-700"><i class="fas fa-calendar-day"></i> {{ stage }}@if (visitWhen) { · {{ visitWhen }}}</div>
+      <div class="text-sm font-medium text-purple-700">{{ stage }}@if (visitWhen) { · {{ visitWhen }}}</div>
     }
     <a class="relative z-2 self-start text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing.locality }} ({{ listing.postalCode }})</a>
     @if (listing.agencyName || searchesTitle || sourceLinks.length) {
@@ -180,10 +180,6 @@
           </div>
         }
       </div>
-    }
-
-    @if (mode === 'visits' && listing.visit) {
-      <app-visit-panel class="relative z-2" [visit]="listing.visit" (visitChange)="changeVisit($event)" />
     }
 
     @if (canEditNote && (listing.ownerNote || editingNote)) {

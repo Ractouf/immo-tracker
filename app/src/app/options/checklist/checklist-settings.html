@@ -1,0 +1,40 @@
+<section class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-6">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-gray-900">Checklist</h2>
+    <button type="button" class="primary" title="Ajouter un point" (click)="edit()"><i class="fas fa-plus"></i></button>
+  </div>
+  <app-table [items]="rows" [attributes]="attributes" [options]="options" (action)="onAction($event)" />
+</section>
+
+@if (draft) {
+  <app-modal [title]="draft.id ? 'Modifier le point' : 'Nouveau point'" (close)="draft = null">
+    <form #form="ngForm" autocomplete="off" (ngSubmit)="save(form)">
+      <div class="content">
+        <div class="field">
+          <div class="labels">
+            <label for="checklistLabel">Point*</label>
+            @if (form.submitted && label.invalid) {
+              <label class="error">Requis</label>
+            }
+          </div>
+          <input type="text" id="checklistLabel" name="checklistLabel" placeholder="Ex. Toiture : âge, état, isolation" [(ngModel)]="draft.label" #label="ngModel" required pattern=".*\S.*">
+        </div>
+        <div class="field">
+          <label for="checklistTransaction">Transaction</label>
+          <app-dropdown [items]="transactionItems" [attributes]="['value']" [clearable]="false" [(ngModel)]="draft.transaction" id="checklistTransaction" name="checklistTransaction" />
+        </div>
+        <div class="field">
+          <label for="checklistKind">Type de bien</label>
+          <app-dropdown [items]="kindItems" [attributes]="['value']" [clearable]="false" [(ngModel)]="draft.kind" id="checklistKind" name="checklistKind" />
+        </div>
+        @if (error) {
+          <p class="error">{{ error }}</p>
+        }
+      </div>
+      <div class="commands">
+        <button type="button" class="secondary" (click)="draft = null">Annuler</button>
+        <button type="submit" class="primary" [class.load]="busy" [disabled]="busy"><span>Enregistrer</span></button>
+      </div>
+    </form>
+  </app-modal>
+}

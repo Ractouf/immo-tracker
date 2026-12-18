@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { Listing } from './listing.model';
+import { hasLegacyChecklist, upgradeVisit } from './visits';
 
 const DATA_DIR = join(__dirname, '..', '..', 'data');
 const DATA_FILE = join(DATA_DIR, 'listings.json');
@@ -53,11 +54,11 @@ export class ListingsStore {
 
 type LegacyListing = Omit<Listing, 'id' | 'source' | 'sourceId' | 'groupId'> & { immowebId: number; groupId?: number };
 
-const isLegacy = (l: Listing | LegacyListing): boolean => !('id' in l) || !l.transaction;
+const isLegacy = (l: Listing | LegacyListing): boolean => !('id' in l) || !l.transaction || (!!l.visit && (!('appointments' in l.visit) || hasLegacyChecklist(l.visit)));
 
 function upgrade(l: Listing | LegacyListing): Listing {
   const listing = 'id' in l ? l : fromImmowebId(l);
-  return { ...listing, transaction: listing.transaction ?? 'for-sale' };
+  return { ...listing, transaction: listing.transaction ?? 'for-sale', visit: listing.visit && upgradeVisit(listing.visit) };
 }
 
 function fromImmowebId({ immowebId, groupId, ...rest }: LegacyListing): Listing {

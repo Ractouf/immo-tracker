@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Badge } from '../badge/badge';
 import { ConfirmService } from '../confirm/confirm.service';
-import { VISIT_STAGES, visitStageIndex } from '../constants/visit-stages';
+import { formatVisitDate, lastAppointment, nextAppointment, visitLabel, visitProgress } from '../constants/visit-stages';
 import { ListingSpecs } from '../listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
@@ -16,7 +16,6 @@ import { SearchesService } from '../services/searches.service';
 import { SourcesService } from '../services/sources.service';
 import { PriceSpread, chargesCover, costTooltip, listingTags, priceSpread, transitStops } from './listing-details';
 import { propertyPriceHistory } from '../utils/price-history';
-import { VisitPanel } from './visit-panel/visit-panel';
 
 export interface ListingPatch {
   toVisit?: boolean;
@@ -51,7 +50,7 @@ const STATUS_ACTIONS: Record<ListingStatus, ListingStatus[]> = {
 @Component({
   selector: 'app-card',
   standalone: true,
-  imports: [FormsModule, DatePipe, NgClass, PricePipe, Price, PebBadge, Badge, VisitPanel, ListingSpecs],
+  imports: [FormsModule, DatePipe, NgClass, PricePipe, Price, PebBadge, Badge, ListingSpecs],
   templateUrl: './card.html',
   styleUrl: './card.scss',
 })
@@ -129,26 +128,23 @@ export class Card {
 
   async toggleToVisit(): Promise<void> {
     const visiting = !!this.listing.visit;
-    if (visiting && !(await this.confirm.confirm('Ne plus suivre cette visite ?', 'L’étape, la date et les notes de visite seront supprimées. Cette action est irréversible.', 'danger', 'Retirer'))) return;
+    if (visiting && !(await this.confirm.confirm('Ne plus suivre ce bien ?', 'L’étape, les visites et la checklist seront supprimées. Cette action est irréversible.', 'danger', 'Retirer'))) return;
     this.listingChange.emit({ listing: this.listing, patch: { toVisit: !visiting } });
   }
 
-  changeVisit(visit: VisitPatch): void {
-    this.listingChange.emit({ listing: this.listing, patch: { visit } });
-  }
-
   get visitStageLabel(): string | null {
-    const stage = this.listing.visit?.stage;
-    return stage ? (VISIT_STAGES.find((s) => s.id === stage)?.label ?? null) : null;
+    const visit = this.listing.visit;
+    return visit ? visitLabel(visitProgress(visit), this.listing.transaction) : null;
   }
 
   get visitWhen(): string | null {
     const visit = this.listing.visit;
-    const at = visit?.at;
-    if (!at || visitStageIndex(visit.stage) > visitStageIndex('visite_prevue')) return null;
-    const date = new Date(at);
-    const day = date.toLocaleDateString(this.locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
-    return at.includes('T') ? `${day} à ${date.toLocaleTimeString(this.locale, { hour: '2-digit', minute: '2-digit' })}` : day;
+    if (!visit) return null;
+    const progress = visitProgress(visit);
+    const at = progress === 'visite_prevue' ? nextAppointment(visit)?.at : progress === 'visite' ? lastAppointment(visit)?.at : null;
+    if (!at) return null;
+    const count = progress === 'visite' ? visit.appointments.filter((a) => a.at && a.at <= at).length : 0;
+    return (count > 1 ? `${count}× · ` : '') + formatVisitDate(at, this.locale);
   }
 
   saveOwnerNote(): void {

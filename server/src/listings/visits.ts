@@ -1,28 +1,22 @@
-import type { ChecklistItem, Listing, Visit, VisitPatch, VisitStage } from './listing.model';
+import { randomUUID } from 'crypto';
+import { DEFAULT_CHECKLIST } from '../checklist/checklist.store';
+import type { Appointment, ChecklistItem, ChecklistTemplateItem, Listing, Visit, VisitPatch, VisitStage } from './listing.model';
 
-export const VISIT_STAGES: VisitStage[] = ['a_contacter', 'contacte', 'visite_prevue', 'visite', 'dossier', 'accepte', 'refuse', 'abandon'];
-export const OPEN_STAGES = new Set<VisitStage>(['a_contacter', 'contacte', 'visite_prevue', 'visite', 'dossier']);
+export const VISIT_STAGES: VisitStage[] = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'];
+export const OPEN_STAGES = new Set<VisitStage>(['a_contacter', 'contacte', 'dossier']);
 
-const STANDARD: { key: string; label: string; match: RegExp }[] = [
-  { key: 'entry', label: 'Date d’entrée et durée du bail', match: /\bdate\b|disponib|libre|\bbail\b/ },
-  { key: 'deposit', label: 'Garantie locative : montant et forme (compte bloqué, banque)', match: /garantie/ },
-  { key: 'domicile', label: 'Domiciliation possible', match: /domicili/ },
-  { key: 'laundry', label: 'Emplacement et raccordement machine à laver', match: /machine|lave-linge|buanderie/ },
-  { key: 'damp', label: 'Humidité, moisissures, odeurs (coins, salle de bain)', match: /humid|moisi/ },
-  { key: 'water', label: 'Pression et eau chaude (ouvrir un robinet)', match: /pression/ },
-  { key: 'noise', label: 'Bruit : rue, voisins, châssis', match: /bruit|rez|cote rue|côté rue/ },
-  { key: 'heating', label: 'Chauffage : type, âge de la chaudière, thermostat', match: /chauff|mazout|gaz/ },
-  { key: 'network', label: 'Réseau mobile et internet', match: /internet|reseau|réseau/ },
-  { key: 'charges', label: 'Charges : ce qu’elles couvrent, dernier décompte annuel', match: /charges?/ },
-  { key: 'peb', label: 'Certificat PEB : classe et consommation', match: /\bpeb\b/ },
-  { key: 'surface', label: 'Surface réelle et plan', match: /surface|m²|chambre|mezzanine|studio/ },
-];
+type ChecklistListing = Pick<Listing, 'ownerNote' | 'transaction' | 'propertyType'>;
 
-export function startChecklist(listing: Pick<Listing, 'ownerNote'>): ChecklistItem[] {
-  const items = STANDARD.map(({ label }) => ({ label, done: false }));
+export function appliesTo(item: ChecklistTemplateItem, listing: Pick<Listing, 'transaction' | 'propertyType'>): boolean {
+  const kind = listing.propertyType?.startsWith('APARTMENT') ? 'apartment' : 'house';
+  return (item.transaction === 'all' || item.transaction === listing.transaction) && (item.kind === 'all' || item.kind === kind);
+}
+
+export function startChecklist(listing: ChecklistListing, templates: ChecklistTemplateItem[]): ChecklistItem[] {
+  const covered = templates.filter((t) => appliesTo(t, listing)).map((t) => t.label.toLowerCase());
+  const items: ChecklistItem[] = [];
   for (const point of notePoints(listing.ownerNote)) {
-    const standard = STANDARD.find((s) => s.match.test(point.toLowerCase()));
-    if (standard && point.split(/\s+/).length <= 3) continue;
+    if (covered.some((label) => label.includes(point.toLowerCase()))) continue;
     const label = `À vérifier : ${point}`;
     if (!items.some((i) => i.label === label)) items.push({ label, done: false });
   }
@@ -50,26 +44,66 @@ export function notePoints(note: string | null | undefined): string[] {
   return [...new Set(points.map((p) => p.trim().replace(/\s+/g, ' ')).filter(Boolean))];
 }
 
-export function applyVisitPatch(current: Visit | null | undefined, patch: VisitPatch | null, listing: Pick<Listing, 'ownerNote'>, now: string): Visit | null {
+export function applyVisitPatch(current: Visit | null | undefined, patch: VisitPatch | null, listing: ChecklistListing, now: string, templates: ChecklistTemplateItem[]): Visit | null {
   if (patch === null) return null;
-  const base: Visit = current ?? { stage: 'a_contacter', at: null, checklist: startChecklist(listing), notes: null, history: [{ stage: 'a_contacter', date: now }] };
-  const stage = patch.stage && VISIT_STAGES.includes(patch.stage) ? patch.stage : base.stage;
+  const base: Visit = current ?? { stage: 'a_contacter', checklist: startChecklist(listing, templates), appointments: [], history: [{ stage: 'a_contacter', date: now }] };
+  const appointments = patch.appointments !== undefined ? cleanAppointments(patch.appointments) : base.appointments;
+  const requested = patch.stage && VISIT_STAGES.includes(patch.stage) ? patch.stage : base.stage;
+  const stage = requested === 'a_contacter' && appointments.length > base.appointments.length ? 'contacte' : requested;
   return {
     stage,
-    at: patch.at !== undefined ? validDate(patch.at) : base.at,
     checklist: patch.checklist !== undefined ? cleanChecklist(patch.checklist) : base.checklist,
-    notes: patch.notes !== undefined ? patch.notes?.trim() || null : base.notes,
+    appointments,
     history: stage !== base.stage ? [...base.history, { stage, date: now }] : base.history,
   };
 }
 
-function validDate(value: string | null): string | null {
-  return value && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(value) ? value : null;
+type LegacyVisit = { stage: string; at?: string | null; notes?: string | null; checklist: ChecklistItem[]; history: { stage: string; date: string }[] };
+
+const DEFAULT_IDS = new Map(DEFAULT_CHECKLIST.map((t) => [t.label, t.id]));
+
+export const hasLegacyChecklist = (visit: Visit): boolean => visit.checklist.some((i) => !i.templateId && DEFAULT_IDS.has(i.label));
+
+export function upgradeChecklist(checklist: ChecklistItem[]): ChecklistItem[] {
+  return checklist
+    .map((i) => (!i.templateId && DEFAULT_IDS.has(i.label) ? { ...i, templateId: DEFAULT_IDS.get(i.label) } : i))
+    .filter((i) => !i.templateId || i.done);
+}
+
+export function upgradeVisit(visit: Visit | LegacyVisit): Visit {
+  if ('appointments' in visit) return { ...visit, checklist: upgradeChecklist(visit.checklist) };
+  const stage = (s: string): VisitStage => (s === 'visite_prevue' || s === 'visite' ? 'contacte' : (s as VisitStage));
+  return {
+    stage: stage(visit.stage),
+    checklist: upgradeChecklist(visit.checklist),
+    appointments: visit.at || visit.notes ? [{ id: randomUUID(), at: visit.at ?? null, notes: visit.notes ?? null }] : [],
+    history: visit.history.map((h) => ({ ...h, stage: stage(h.stage) })),
+  };
+}
+
+function validDate(value: unknown): string | null {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(value) ? value : null;
+}
+
+function cleanAppointments(items: unknown): Appointment[] {
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((i) => ({
+      id: typeof i?.id === 'string' && i.id ? i.id : randomUUID(),
+      at: validDate(i?.at),
+      notes: typeof i?.notes === 'string' && i.notes.trim() ? i.notes.trim() : null,
+    }))
+    .sort((a, b) => (a.at ?? '￿').localeCompare(b.at ?? '￿'));
 }
 
 function cleanChecklist(items: unknown): ChecklistItem[] {
   if (!Array.isArray(items)) return [];
   return items
     .filter((i): i is ChecklistItem => typeof i?.label === 'string' && i.label.trim() !== '')
-    .map((i) => ({ label: i.label.trim(), done: i.done === true, ...(typeof i.note === 'string' && i.note.trim() ? { note: i.note.trim() } : {}) }));
+    .map((i) => ({
+      label: i.label.trim(),
+      done: i.done === true,
+      ...(typeof i.templateId === 'string' && i.templateId ? { templateId: i.templateId } : {}),
+    }))
+    .filter((i) => !i.templateId || i.done);
 }

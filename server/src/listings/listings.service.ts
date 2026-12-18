@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { ChecklistStore } from '../checklist/checklist.store';
 import { CostSettingsStore } from '../costs/cost-settings.store';
 import { Sources } from '../sources/sources';
-import { CostSettings, Listing, ListingPatch, ListingStatus } from './listing.model';
+import { ChecklistTemplateItem, CostSettings, Listing, ListingPatch, ListingStatus } from './listing.model';
 import { ListingsStore } from './listings.store';
 import { trueCost } from './true-cost';
-import { mergeGroups, splitFromGroup } from './groups';
+import { markDifferent, mergeGroups, splitFromGroup } from './groups';
 import { OPEN_STAGES, applyVisitPatch } from './visits';
 
 @Injectable()
@@ -13,6 +14,7 @@ export class ListingsService {
     private readonly store: ListingsStore,
     private readonly costs: CostSettingsStore,
     private readonly sources: Sources,
+    private readonly checklist: ChecklistStore,
   ) { }
 
   async findByStatus(status?: ListingStatus): Promise<Listing[]> {
@@ -31,9 +33,9 @@ export class ListingsService {
   }
 
   async update(id: string, patch: ListingPatch): Promise<Listing> {
-    const settings = await this.costs.get();
+    const [settings, templates] = await Promise.all([this.costs.get(), this.checklist.list()]);
     return this.store.update((all) => {
-      const groupId = applyPatch(all, id, patch);
+      const groupId = applyPatch(all, id, patch, templates);
       return groupAndRepresent(all, settings, this.sources).find((l) => l.groupId === groupId)!;
     });
   }
@@ -64,11 +66,11 @@ export class ListingsService {
   }
 }
 
-function applyPatch(all: Listing[], id: string, patch: ListingPatch): string {
+function applyPatch(all: Listing[], id: string, patch: ListingPatch, templates: ChecklistTemplateItem[]): string {
   const listing = all.find((l) => l.id === id);
   if (!listing) throw new Error(`Listing ${id} introuvable`);
   const visitPatch = patch.visit !== undefined ? patch.visit : patch.toVisit !== undefined ? (patch.toVisit ? {} : null) : undefined;
-  const visit = visitPatch === undefined ? undefined : applyVisitPatch(listing.visit, visitPatch, listing, new Date().toISOString());
+  const visit = visitPatch === undefined ? undefined : applyVisitPatch(listing.visit, visitPatch, listing, new Date().toISOString(), templates);
   const reviewedAt = new Date().toISOString();
   for (const member of all) {
     if (member.groupId !== listing.groupId || member.removedAt) continue;

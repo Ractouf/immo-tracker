@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ChecklistController } from '../checklist/checklist.controller';
+import { ChecklistStore } from '../checklist/checklist.store';
 import { ConfigController } from '../config.controller';
 import { CostSettingsStore } from '../costs/cost-settings.store';
 import { CostsController } from '../costs/costs.controller';
@@ -15,13 +17,14 @@ import { ListingsService } from './listings.service';
 import { ListingsStore } from './listings.store';
 
 @Module({
-  controllers: [ListingsController, SyncController, DestinationsController, CostsController, ConfigController],
+  controllers: [ListingsController, SyncController, DestinationsController, CostsController, ChecklistController, ConfigController],
   providers: [
     ListingsService,
     ListingsStore,
     SyncService,
     BidditService,
     CostSettingsStore,
+    ChecklistStore,
     TransitService,
     CommuteService,
     ...SOURCES,
