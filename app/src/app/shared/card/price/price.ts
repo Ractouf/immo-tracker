@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { PriceHistoryEntry } from '../../models/listing.model';
+import { DATE_FORMATS } from '../../constants/date-formats';
 import { PricePipe } from '../../pipes/price.pipe';
 import { distinctPriceHistory } from '../../utils/price-history';
 
@@ -10,6 +11,7 @@ import { distinctPriceHistory } from '../../utils/price-history';
   templateUrl: './price.html',
 })
 export class Price {
+  readonly dates = DATE_FORMATS;
   @Input({ required: true }) price: number | null = null;
   @Input() perMonth = false;
   @Input() set history(value: PriceHistoryEntry[]) {

@@ -31,11 +31,11 @@
       <app-price [price]="listing.price" [history]="priceHistory" [perMonth]="listing.transaction === 'for-rent'" />
       <span class="flex shrink-0 gap-2 text-xs text-gray-400">
         @if (mode !== 'removed') {
-          <span class="relative z-2" [title]="'En ligne depuis le ' + (onlineSince | date: 'dd/MM/yyyy')">{{ onlineSince | date: 'dd/MM/yy' }}</span>
+          <span class="relative z-2" [title]="'En ligne depuis le ' + (onlineSince | date: dates.full)">{{ onlineSince | date: dates.short }}</span>
         }
         @if (listing.updatedAt) {
-          <span class="relative z-2" [title]="'Mis à jour le ' + (listing.updatedAt | date: 'dd/MM/yyyy à HH:mm')"><i class="fas fa-clock-rotate-left"></i>
-            {{ listing.updatedAt | date: 'dd/MM' }}</span>
+          <span class="relative z-2" [title]="'Mis à jour le ' + (listing.updatedAt | date: dates.dateTime)"><i class="fas fa-clock-rotate-left"></i>
+            {{ listing.updatedAt | date: dates.day }}</span>
         }
       </span>
     </div>
@@ -72,7 +72,7 @@
     @if (visitStageLabel; as stage) {
       <div class="text-sm font-medium text-purple-700">{{ stage }}@if (visitWhen) { · {{ visitWhen }}}</div>
     }
-    <a class="relative z-2 self-start text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing.locality }} ({{ listing.postalCode }})</a>
+    <a class="relative z-2 self-start text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing | commune }}</a>
     @if (listing.agencyName || searchesTitle || sourceLinks.length) {
       <div class="relative z-2 flex flex-wrap items-center justify-between gap-1">
         @if (listing.agencyName) {
@@ -93,8 +93,8 @@
         <i class="fas fa-gavel text-gray-400"></i>
         <span>{{ publicSaleLabel }}</span>
         @if (sale.startAt && sale.endAt) {
-          <span class="relative z-2 text-gray-400" [title]="'Du ' + (sale.startAt | date: 'dd/MM/yyyy à HH:mm') + ' au ' + (sale.endAt | date: 'dd/MM/yyyy à HH:mm')">
-            {{ sale.startAt | date: 'dd/MM' }} → {{ sale.endAt | date: 'dd/MM' }}
+          <span class="relative z-2 text-gray-400" [title]="'Du ' + (sale.startAt | date: dates.dateTime) + ' au ' + (sale.endAt | date: dates.dateTime)">
+            {{ sale.startAt | date: dates.day }} → {{ sale.endAt | date: dates.day }}
           </span>
         }
         @if (publicSalePrice; as salePrice) {
@@ -147,15 +147,15 @@
                 @if (c.transitMinutes !== null && !c.transitLines.length) {
                   <i class="fas fa-person-walking"></i>
                 }
-                {{ c.transitMinutes === null ? '> 2 h' : c.transitMinutes + ' min' }}
+                {{ c.transitMinutes | minutes: noTransitRoute }}
               </a>
               @if (c.bikeMinutes != null) {
-                <a class="justify-self-end" [ngClass]="timeClass(c, 'bike')" [href]="directionsUrl(c, 'bicycling')" (click)="openTrip($event, c, 'bike')" target="_blank" rel="noopener" title="Vélo">{{ c.bikeMinutes }} min</a>
+                <a class="justify-self-end" [ngClass]="timeClass(c, 'bike')" [href]="directionsUrl(c, 'bicycling')" (click)="openTrip($event, c, 'bike')" target="_blank" rel="noopener" title="Vélo">{{ c.bikeMinutes | minutes }}</a>
               } @else {
                 <span class="justify-self-end text-gray-400">–</span>
               }
               @if (c.carMinutes != null) {
-                <a class="justify-self-end" [ngClass]="timeClass(c, 'car')" [href]="directionsUrl(c, 'driving')" (click)="openTrip($event, c, 'car')" target="_blank" rel="noopener" title="Voiture">{{ c.carMinutes }} min</a>
+                <a class="justify-self-end" [ngClass]="timeClass(c, 'car')" [href]="directionsUrl(c, 'driving')" (click)="openTrip($event, c, 'car')" target="_blank" rel="noopener" title="Voiture">{{ c.carMinutes | minutes }}</a>
               } @else {
                 <span class="justify-self-end text-gray-400">–</span>
               }
@@ -167,7 +167,7 @@
 
     @if (mode === 'removed') {
       <div class="mt-1 text-sm text-gray-500">
-        <span>En ligne du {{ onlineSince | date }} au {{ listing.removedAt | date }}</span>
+        <span>En ligne du {{ onlineSince | date: dates.full }} au {{ listing.removedAt | date: dates.full }}</span>
       </div>
     }
 
@@ -185,7 +185,7 @@
                 <span class="h-2 w-2 shrink-0 rounded-full" [ngClass]="historyDotClass(past.status)"></span>
                 <span class="shrink-0 font-medium text-gray-700">{{ past.price | price }}</span>
                 <span class="truncate">{{ past.agencyName ?? unknownAgency }}</span>
-                <span class="ml-auto shrink-0 text-gray-400">{{ past.firstSeenAt | date: 'dd/MM/yy' }} → {{ (past.removedAt ?? past.lastSeenAt) | date: 'dd/MM/yy' }}</span>
+                <span class="ml-auto shrink-0 text-gray-400">{{ past.firstSeenAt | date: dates.short }} → {{ (past.removedAt ?? past.lastSeenAt) | date: dates.short }}</span>
               </div>
             }
           </div>

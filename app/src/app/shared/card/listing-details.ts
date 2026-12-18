@@ -1,5 +1,8 @@
 import { HEATING_LABELS, label } from '../constants/listing-details';
 import { Listing, NearbyStop } from '../models/listing.model';
+import { formatDate } from '@angular/common';
+import { DATE_FORMATS } from '../constants/date-formats';
+import { formatMinutes } from '../pipes/minutes.pipe';
 import { formatPrice } from '../pipes/price.pipe';
 
 export interface PriceSpread {
@@ -37,7 +40,7 @@ export function floorLabel(floor: number | null | undefined): string | null {
 export function availabilityLabel(listing: Listing, locale: string): string | null {
   if (listing.availableImmediately) return 'Libre de suite';
   if (!listing.availabilityDate) return null;
-  return `Libre le ${new Date(listing.availabilityDate).toLocaleDateString(locale)}`;
+  return `Libre le ${formatDate(listing.availabilityDate, DATE_FORMATS.full, locale)}`;
 }
 
 export function chargesCover(listing: Listing): { included: string[]; onTop: string[]; unknown: string[] } {

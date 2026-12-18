@@ -11,7 +11,7 @@ import { ListingsStore } from '../shared/services/listings-store.service';
 import { TableCellType } from '../shared/table/table.enum';
 import { TableAttribute, TableSort } from '../shared/table/table.type';
 import { AgencyStatsView } from './agency-stats';
-import { computeAgencyStats } from './agency-stats.util';
+import { communeCounts, computeAgencyStats } from './agency-stats.util';
 
 type AgencyStatsRow = AgencyStats & { municipalityLabels: string[] };
 
@@ -83,7 +83,7 @@ export class AgenciesPage implements OnInit, AfterViewInit {
   }
 
   private refresh(): void {
-    this.rows = computeAgencyStats(this.store.visibleAll()).map((s) => ({ ...s, municipalityLabels: s.municipalities.map((m) => `${m.locality} (${m.count})`) }));
+    this.rows = computeAgencyStats(this.store.visibleAll()).map((s) => ({ ...s, municipalityLabels: communeCounts(s) }));
     this.filterBar?.refresh(this.rows, this.attributes);
   }
 

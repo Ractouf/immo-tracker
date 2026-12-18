@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ConfirmService } from '../../../../shared/confirm/confirm.service';
-import { BRUSSELS_MUNICIPALITIES } from '../../../../shared/constants/municipalities';
+import { BRUSSELS_MUNICIPALITIES, municipalityLabel } from '../../../../shared/constants/municipalities';
 import { ThousandSeparatorDirective } from '../../../../shared/directives/thousand-separator.directive';
 import { Dropdown } from '../../../../shared/dropdown/dropdown';
 import { EmptyState } from '../../../../shared/empty-state/empty-state';
@@ -22,7 +22,7 @@ type SearchDraft = Omit<ListingSearch, 'postalCodes' | 'sources'> & { postalCode
 export class SearchModal {
   readonly propertyTypeOptions = PROPERTY_TYPE_OPTIONS;
   readonly transactionOptions = TRANSACTION_OPTIONS;
-  readonly quickPostalCodes = Object.entries(BRUSSELS_MUNICIPALITIES).map(([code, name]) => ({ code, name }));
+  readonly quickPostalCodes = Object.entries(BRUSSELS_MUNICIPALITIES).map(([code]) => ({ code, label: municipalityLabel(code) }));
 
   modalOpen = false;
   draft: SearchDraft | null = null;

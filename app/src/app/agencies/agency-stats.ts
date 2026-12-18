@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
 import { AgencyStats } from '../shared/models/listing.model';
+import { communeCounts } from './agency-stats.util';
 import { Table } from '../shared/table/table';
 import { TableCellType } from '../shared/table/table.enum';
 import { TableOption } from '../shared/table/table.model';
@@ -55,7 +56,7 @@ export class AgencyStatsView implements OnChanges {
       non: s.non,
       avgPrice: s.avgPrice,
       total: s.total,
-      municipalityLabels: s.municipalities.map((m) => `${m.locality} (${m.count})`),
+      municipalityLabels: communeCounts(s),
     }));
   }
 }

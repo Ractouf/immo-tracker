@@ -10,6 +10,9 @@ import { UNKNOWN_AGENCY } from '../constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
 import { CommuteMode, Listing, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
 import { PebBadge } from '../peb-badge/peb-badge';
+import { DATE_FORMATS } from '../constants/date-formats';
+import { CommunePipe } from '../pipes/commune.pipe';
+import { MinutesPipe, NO_TRANSIT_ROUTE } from '../pipes/minutes.pipe';
 import { PricePipe } from '../pipes/price.pipe';
 import { Price } from './price/price';
 import { SearchesService } from '../services/searches.service';
@@ -51,11 +54,13 @@ const STATUS_ACTIONS: Record<ListingStatus, ListingStatus[]> = {
 @Component({
   selector: 'app-card',
   standalone: true,
-  imports: [FormsModule, DatePipe, NgClass, PricePipe, Price, PebBadge, Badge, ListingSpecs],
+  imports: [FormsModule, DatePipe, NgClass, PricePipe, CommunePipe, MinutesPipe, Price, PebBadge, Badge, ListingSpecs],
   templateUrl: './card.html',
   styleUrl: './card.scss',
 })
 export class Card {
+  readonly dates = DATE_FORMATS;
+  readonly noTransitRoute = NO_TRANSIT_ROUTE;
   @Input({ required: true })
   set listing(value: Listing) {
     this._listing = value;

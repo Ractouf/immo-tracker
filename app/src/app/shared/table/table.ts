@@ -8,6 +8,7 @@ import { Paginator } from "../paginator/paginator";
 import { EmptyState } from "../empty-state/empty-state";
 import { EmptyPipe } from "../pipes/empty.pipe";
 import { ProfilePicture } from "../profile-picture/profile-picture";
+import { DATE_FORMATS } from '../constants/date-formats';
 import { TableCellType } from './table.enum';
 import { TableOption } from './table.model';
 import { PageChanged, SELECTION, SortStrategyMap, TableAction, TableActionEvent, TableAttribute, TableSort } from './table.type';
@@ -19,6 +20,7 @@ import { PageChanged, SELECTION, SortStrategyMap, TableAction, TableActionEvent,
   styleUrls: ['./table.scss']
 })
 export class Table implements OnInit, OnChanges {
+  readonly dates = DATE_FORMATS;
   @Input() items: any[] = [];
   @Input() itemCount?: number;
   @Input() attributes: TableAttribute[] = [];

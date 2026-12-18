@@ -1,12 +1,15 @@
 import { HttpClient } from '@angular/common/http';
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Inject, Input, LOCALE_ID, OnDestroy, Output, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { firstValueFrom } from 'rxjs';
 import { DestinationsService } from '../options/destinations/destinations.service';
 import { Card, ListingPatch, stopRoute, tripRoute } from '../shared/card/card';
 import { transitStops } from '../shared/card/listing-details';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
-import { BRUSSELS_MUNICIPALITIES, BRUSSELS_MUNICIPALITY_CENTERS } from '../shared/constants/municipalities';
+import { BRUSSELS_MUNICIPALITY_CENTERS, municipalityLabel } from '../shared/constants/municipalities';
+import { CommunePipe } from '../shared/pipes/commune.pipe';
+import { NO_TRANSIT_ROUTE, formatMinutes } from '../shared/pipes/minutes.pipe';
+import { formatCompactPrice } from '../shared/pipes/price.pipe';
 import { CommuteMode, Destination, Listing, ListingStatus } from '../shared/models/listing.model';
 import { formatArea, formatLength, pathLength, polygonArea } from '../shared/utils/measure';
 import { decodeZone, encodeZone, LatLng } from '../shared/utils/zone';
@@ -31,7 +34,7 @@ const MEASURE_VERTEX = L.divIcon({ className: 'rounded-full border-2 border-red-
 @Component({
   selector: 'app-map',
   standalone: true,
-  imports: [Card],
+  imports: [Card, CommunePipe],
   templateUrl: './map.html',
 })
 export class MapView implements AfterViewInit, OnDestroy {
@@ -101,6 +104,7 @@ export class MapView implements AfterViewInit, OnDestroy {
   constructor(
     private readonly http: HttpClient,
     private readonly destinationsService: DestinationsService,
+    @Inject(LOCALE_ID) private readonly locale: string,
   ) {
     void destinationsService.all().then((all) => {
       this.destinations = all;
@@ -150,10 +154,6 @@ export class MapView implements AfterViewInit, OnDestroy {
     this.activeRoutes = new Set();
   }
 
-  communeName(postalCode: string | null): string {
-    return (postalCode && BRUSSELS_MUNICIPALITIES[postalCode]) ?? postalCode ?? '';
-  }
-
   toggleRoute(key: string): void {
     const next = new Set(this.activeRoutes);
     if (!next.delete(key)) next.add(key);
@@ -176,7 +176,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       const icon = L.divIcon({
         className: '',
         iconSize: [0, 0],
-        html: `<div class="w-max -translate-x-1/2 -translate-y-full rounded border-2 px-1 py-px text-xs font-bold text-white shadow cursor-pointer ${listing.removedAt ? 'bg-black' : LISTING_STATUSES[listing.status].classes.pinBg} ${LISTING_STATUSES[listing.status].classes.pinBorder} ${isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''}">${listing.flagMain === 'under_option' ? '<i class="fas fa-handshake" title="Sous option"></i> ' : ''}${this.formatPrice(listing.price)}</div>`,
+        html: `<div class="w-max -translate-x-1/2 -translate-y-full rounded border-2 px-1 py-px text-xs font-bold text-white shadow cursor-pointer ${listing.removedAt ? 'bg-black' : LISTING_STATUSES[listing.status].classes.pinBg} ${LISTING_STATUSES[listing.status].classes.pinBorder} ${isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''}">${listing.flagMain === 'under_option' ? '<i class="fas fa-handshake" title="Sous option"></i> ' : ''}${formatCompactPrice(listing.price, this.locale)}</div>`,
       });
       L.marker([listing.latitude!, listing.longitude!], { icon, zIndexOffset: isSelected ? 1000 : 0 })
         .on('click', (e) => (this.isStreetViewClick(e) ? this.openStreetView(e.latlng) : this.select(listing)))
@@ -193,7 +193,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       const icon = L.divIcon({
         className: '',
         iconSize: [0, 0],
-        html: `<div class="w-max -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-gray-500 bg-white/90 px-2 py-0.5 text-xs font-semibold text-gray-700 shadow cursor-pointer ${isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''}" title="Annonces sans adresse précise à ${this.communeName(postalCode)}"><i class="fas fa-location-dot"></i> ${listings.length} sans adresse</div>`,
+        html: `<div class="w-max -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-gray-500 bg-white/90 px-2 py-0.5 text-xs font-semibold text-gray-700 shadow cursor-pointer ${isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''}" title="Annonces sans adresse précise à ${municipalityLabel(postalCode, listings[0].locality)}"><i class="fas fa-location-dot"></i> ${listings.length} sans adresse</div>`,
       });
       L.marker(center, { icon, zIndexOffset: isSelected ? 1000 : 500 })
         .on('click', () => this.select(listings[0], listings))
@@ -226,7 +226,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       const from: L.LatLngTuple = [listing.latitude, listing.longitude];
       const to: L.LatLngTuple = [stop.lat, stop.lon];
       const route = this.activeRoutes.has(stopRoute(label)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, color: ROUTE_COLOR }]), [{ points: [from, to], color: ROUTE_COLOR }]);
-      if (route) this.drawRoute(route, `<i class="fas fa-person-walking"></i> ${stop.walkMinutes} min`);
+      if (route) this.drawRoute(route, `<i class="fas fa-person-walking"></i> ${formatMinutes(stop.walkMinutes)}`);
       const lines = stop.lines
         .slice(0, 3)
         .map((line) => `<span class="rounded px-1 font-semibold" style="background:#${line.color ?? 'e5e7eb'};color:#${line.textColor ?? '374151'}">${line.ref}</span>`)
@@ -262,7 +262,7 @@ export class MapView implements AfterViewInit, OnDestroy {
         const minutes = mode === 'transit' ? commute?.transitMinutes : mode === 'bike' ? commute?.bikeMinutes : commute?.carMinutes;
         const straight: RouteLine[] = [{ points: [from, to], color: ROUTE_COLOR, dashed: true }];
         const route = this.route(`${mode}:${from};${to}`, () => this.tripRoute(mode, d, from, to), straight);
-        if (route) this.drawRoute(route, `<i class="fas fa-${MODE_ICONS[mode]}"></i> ${minutes == null ? '?' : minutes + ' min'}`);
+        if (route) this.drawRoute(route, `<i class="fas fa-${MODE_ICONS[mode]}"></i> ${formatMinutes(minutes, mode === 'transit' && commute ? NO_TRANSIT_ROUTE : '–')}`);
       }
     }
   }
@@ -415,10 +415,5 @@ export class MapView implements AfterViewInit, OnDestroy {
 
   private openStreetView({ lat, lng }: L.LatLng): void {
     window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`, '_blank', 'noopener');
-  }
-
-  private formatPrice(price: number | null): string {
-    if (price === null) return '?';
-    return price < 10000 ? `${price.toLocaleString('fr-BE')} €` : `${Math.round(price / 1000)}K €`;
   }
 }

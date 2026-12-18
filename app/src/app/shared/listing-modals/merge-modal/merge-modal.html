@@ -51,10 +51,10 @@
           <span class="text-sm font-medium text-gray-900">{{ candidate.price | price }}</span>
           <a class="link blue external" [href]="candidate.url" target="_blank" rel="noopener" (click)="$event.stopPropagation()">{{ sourcesService.label(candidate.source) }}</a>
         </div>
-        <div class="text-xs text-gray-500">{{ candidate.locality }} ({{ candidate.postalCode }}) · {{ candidate.agencyName ?? unknownAgency }}</div>
+        <div class="text-xs text-gray-500">{{ candidate | commune }} · {{ candidate.agencyName ?? unknownAgency }}</div>
         <app-listing-specs class="mt-0.5" [listing]="candidate" />
         @if (candidate.removedAt) {
-          <div class="text-xs text-gray-400">en ligne du {{ candidate.firstSeenAt | date: 'dd/MM/yy' }} au {{ candidate.removedAt | date: 'dd/MM/yy' }}</div>
+          <div class="text-xs text-gray-400">en ligne du {{ candidate.firstSeenAt | date: dates.short }} au {{ candidate.removedAt | date: dates.short }}</div>
         }
       </div>
       <button type="button" class="primary small ml-auto shrink-0" [disabled]="merging" (click)="$event.stopPropagation(); merge(candidate)">

@@ -46,7 +46,7 @@
               pattern="[\s,;]*\d{4}([\s,;]+\d{4})*[\s,;]*">
             <div class="flex flex-wrap gap-1">
               @for (m of quickPostalCodes; track m.code) {
-                <button type="button" class="chip" [class.selected]="hasPostalCode(m.code)" (click)="togglePostalCode(m.code)">{{ m.code }} {{ m.name }}</button>
+                <button type="button" class="chip" [class.selected]="hasPostalCode(m.code)" (click)="togglePostalCode(m.code)">{{ m.label }}</button>
               }
             </div>
           </div>

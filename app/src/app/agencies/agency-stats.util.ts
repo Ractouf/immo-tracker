@@ -1,4 +1,5 @@
 import { UNKNOWN_AGENCY } from '../shared/constants/agencies';
+import { communeName } from '../shared/constants/municipalities';
 import { AgencyStats, Listing } from '../shared/models/listing.model';
 
 export function computeAgencyStats(listings: Listing[]): AgencyStats[] {
@@ -24,7 +25,7 @@ export function computeAgencyStats(listings: Listing[]): AgencyStats[] {
 
     for (const listing of agencyListings) {
       if (listing.status !== 'non') {
-        const locality = listing.locality?.trim() || 'Inconnue';
+        const locality = communeName(listing.postalCode, listing.locality) || 'Inconnue';
         municipalityCounts.set(locality, (municipalityCounts.get(locality) ?? 0) + 1);
       }
 
@@ -62,4 +63,8 @@ export function computeAgencyStats(listings: Listing[]): AgencyStats[] {
   }
 
   return stats.sort((a, b) => b.oui - a.oui || b.peutetre - a.peutetre || b.non - a.non);
+}
+
+export function communeCounts(stats: AgencyStats): string[] {
+  return stats.municipalities.map((m) => `${m.locality} (${m.count})`);
 }

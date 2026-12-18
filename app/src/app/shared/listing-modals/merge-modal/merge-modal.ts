@@ -7,6 +7,8 @@ import { UNKNOWN_AGENCY } from '../../constants/agencies';
 import { EmptyState } from '../../empty-state/empty-state';
 import { Modal } from '../../modal/modal';
 import { Listing } from '../../models/listing.model';
+import { DATE_FORMATS } from '../../constants/date-formats';
+import { CommunePipe } from '../../pipes/commune.pipe';
 import { PricePipe } from '../../pipes/price.pipe';
 import { ListingsService } from '../../services/listings.service';
 import { SourcesService } from '../../services/sources.service';
@@ -14,10 +16,11 @@ import { MergeSuggestion, isOtherProperty, isPossibleMatch, suggestMatches } fro
 
 @Component({
   selector: 'app-merge-modal',
-  imports: [FormsModule, DatePipe, NgTemplateOutlet, PricePipe, Badge, EmptyState, Modal, ListingSpecs],
+  imports: [FormsModule, DatePipe, NgTemplateOutlet, PricePipe, CommunePipe, Badge, EmptyState, Modal, ListingSpecs],
   templateUrl: './merge-modal.html',
 })
 export class MergeModal {
+  readonly dates = DATE_FORMATS;
   @Input({ required: true }) source!: Listing;
   @Input({ required: true }) listings!: Listing[];
   @Output() close = new EventEmitter<void>();

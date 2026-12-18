@@ -25,7 +25,7 @@
                     <span>{{ getValue(attribute.name, item) | currency : undefined : undefined : attribute.options?.format }}</span>
                   }
                   @case (TableCellType.Date) {
-                    <span>{{ getValue(attribute.name, item) | date: attribute.options?.format || 'dd/MM/yyyy' : attribute.options?.timezone }}</span>
+                    <span>{{ getValue(attribute.name, item) | date: attribute.options?.format || dates.full : attribute.options?.timezone }}</span>
                   }
                   @case (TableCellType.Percent) {
                     <span>{{ (getValue(attribute.name, item) | percent) | empty }}</span>
