@@ -4,8 +4,9 @@ import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
 import { Listing } from '../listings/listing.model';
+import { TransitJourney } from '../transit/transit.model';
 import { TransitService } from '../transit/transit.service';
-import { Destination, DestinationInput, ListingCommute } from './commute.model';
+import { COMMUTE_MODES, Destination, DestinationInput, ListingCommute } from './commute.model';
 
 const DESTINATIONS_FILE = join(__dirname, '..', '..', 'data', 'destinations.json');
 const USER_AGENT = 'immo-tracker/0.1 (personal listing tracker)';
@@ -47,6 +48,13 @@ export class CommuteService {
     const destination = { id, ...parseDestination(input) };
     await this.saveDestinations(all.map((d) => (d.id === id ? destination : d)));
     return destination;
+  }
+
+  async journey(id: string, lat: number, lon: number): Promise<TransitJourney | null> {
+    const destination = (await this.destinations()).find((d) => d.id === id);
+    if (!destination) throw new NotFoundException(`Destination ${id} introuvable`);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new BadRequestException('lat and lon are required');
+    return this.transit.commute(lat, lon, destination.lat, destination.lon);
   }
 
   async searchAddresses(query: string): Promise<Omit<DestinationInput, 'label'>[]> {
@@ -181,5 +189,6 @@ function parseDestination(input: DestinationInput): DestinationInput {
   const label = input?.label?.trim();
   const address = input?.address?.trim();
   if (!label || !address || !Number.isFinite(input.lat) || !Number.isFinite(input.lon)) throw new BadRequestException('label, address, lat and lon are required');
-  return { label, address, lat: input.lat, lon: input.lon };
+  const preferred = COMMUTE_MODES.filter((mode) => Array.isArray(input.preferred) && input.preferred.includes(mode));
+  return { label, address, lat: input.lat, lon: input.lon, preferred };
 }

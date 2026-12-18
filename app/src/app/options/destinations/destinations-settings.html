@@ -30,6 +30,10 @@
           </div>
           <app-dropdown name="destinationAddress" placeholder="Rue, numéro, commune" [items]="places" [attributes]="['address']" [remote]="true" [clearable]="false" [(ngModel)]="draft.address" #address="ngModel" required (input)="searchAddress($event)" />
         </div>
+        <div class="field">
+          <div class="labels"><label>Transport préféré</label></div>
+          <app-dropdown name="destinationPreferred" [items]="modeItems" [attributes]="['value']" [multi]="true" [(ngModel)]="draft.preferred" />
+        </div>
         <p class="text-sm text-gray-500"><i class="fas fa-circle-info"></i> Les temps de trajet seront calculés à la prochaine synchronisation, qui prendra plus de temps.</p>
         @if (error) {
           <p class="error">{{ error }}</p>

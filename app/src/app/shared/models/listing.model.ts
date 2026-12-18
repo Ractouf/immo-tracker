@@ -41,6 +41,8 @@ export interface NearbyStop {
   meters: number;
   walkMinutes: number;
   lines: TransitLine[];
+  lat?: number;
+  lon?: number;
 }
 
 export interface ListingTransit {
@@ -51,12 +53,27 @@ export interface ListingTransit {
   source: string;
 }
 
+export type CommuteMode = 'transit' | 'bike' | 'car';
+
 export interface Destination {
   id: string;
   label: string;
   address: string;
   lat: number;
   lon: number;
+  preferred?: CommuteMode[];
+}
+
+export interface JourneyLeg {
+  ref: string | null;
+  color: string | null;
+  points: [number, number][];
+}
+
+export interface TransitJourney {
+  minutes: number;
+  lines: string[];
+  legs: JourneyLeg[];
 }
 
 export interface ListingCommute {

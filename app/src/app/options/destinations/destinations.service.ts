@@ -1,18 +1,35 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Destination } from '../../shared/models/listing.model';
+import { CommuteMode, Destination, TransitJourney } from '../../shared/models/listing.model';
 
 const BASE_URL = '/api/destinations';
 
 export type Place = Pick<Destination, 'address' | 'lat' | 'lon'>;
 
+export const COMMUTE_MODE_ITEMS: { id: CommuteMode; value: string; icon: string }[] = [
+  { id: 'transit', value: 'Transports', icon: 'train-subway' },
+  { id: 'bike', value: 'Vélo', icon: 'bicycle' },
+  { id: 'car', value: 'Voiture', icon: 'car' },
+];
+
 @Injectable({ providedIn: 'root' })
 export class DestinationsService {
+  private cached?: Promise<Destination[]>;
+
   constructor(private readonly http: HttpClient) { }
 
   list(): Promise<Destination[]> {
-    return firstValueFrom(this.http.get<Destination[]>(BASE_URL));
+    this.cached = firstValueFrom(this.http.get<Destination[]>(BASE_URL));
+    return this.cached;
+  }
+
+  all(): Promise<Destination[]> {
+    return this.cached ?? this.list();
+  }
+
+  journey(id: string, lat: number, lon: number): Promise<TransitJourney | null> {
+    return firstValueFrom(this.http.get<TransitJourney | null>(`${BASE_URL}/${id}/journey`, { params: { lat, lon } }));
   }
 
   search(query: string): Promise<Place[]> {

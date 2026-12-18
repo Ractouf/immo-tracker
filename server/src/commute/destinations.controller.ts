@@ -20,6 +20,11 @@ export class DestinationsController {
     return this.commute.searchAddresses(query);
   }
 
+  @Get(':id/journey')
+  journey(@Param('id') id: string, @Query('lat') lat: string, @Query('lon') lon: string) {
+    return this.commute.journey(id, Number(lat), Number(lon));
+  }
+
   @Post()
   add(@Body() body: DestinationInput) {
     return this.commute.addDestination(body);
