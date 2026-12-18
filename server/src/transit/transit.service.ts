@@ -6,13 +6,10 @@ import { NETWORK_VERSION, buildNetwork } from './gtfs';
 import { Router, distance, walkSeconds } from './router';
 import { ListingTransit, NearbyStop, TransitJourney, TransitMode, TransitNetwork } from './transit.model';
 
-// STIB's official GTFS feed, mirrored without an API key by the Mobility Database (CC BY 4.0).
 const GTFS_URL = process.env.STIB_GTFS_URL ?? 'https://files.mobilitydatabase.org/mdb-1088/latest.zip';
 const CACHE_FILE = join(__dirname, '..', '..', 'data', 'transit-stops.json');
 const MAX_AGE_DAYS = 60;
-// Beyond these, the stop isn't "nearby" for that mode.
 const SEARCH_RADIUS: Record<TransitMode, number> = { metro: 2000, tram: 1200, bus: 800 };
-// Commutes are timed for these departures on a weekday, and the median kept: one lucky connection doesn't count.
 const COMMUTE_DEPARTURES = [8 * 3600, 8 * 3600 + 600, 8 * 3600 + 1200];
 
 @Injectable()
@@ -20,7 +17,6 @@ export class TransitService {
   private readonly logger = new Logger(TransitService.name);
   private network?: Promise<{ network: TransitNetwork; router: Router }>;
 
-  /** Nearest metro, tram and bus stops, or null when the listing has no coordinates. */
   async nearby(lat: number | null, lon: number | null): Promise<ListingTransit | null> {
     if (lat === null || lon === null) return null;
     const { network } = await this.load();
@@ -30,7 +26,6 @@ export class TransitService {
     return { ...stops, nearestWalkMinutes: minutes.length ? Math.min(...minutes) : null, source: `STIB - Open Data - ${network.feedStart}` };
   }
 
-  /** Public transport from a listing to a destination, leaving around 8:00 on a weekday; null if over 2 hours. */
   async commute(fromLat: number, fromLon: number, toLat: number, toLon: number): Promise<TransitJourney | null> {
     const { router } = await this.load();
     const journeys = COMMUTE_DEPARTURES.map((t) => router.route(fromLat, fromLon, toLat, toLon, t));
@@ -47,7 +42,6 @@ export class TransitService {
     }
     if (!best) return null;
 
-    // A stop is several platforms (one per direction or line) sharing a name: list every line of that mode there.
     const lineIndexes = new Set<number>();
     for (const p of network.platforms) {
       if (p.name !== best.name || distance(lat, lon, p.lat, p.lon) > best.meters + 300) continue;
@@ -65,10 +59,9 @@ export class TransitService {
     };
   }
 
-  /** The cached network, rebuilt from the feed when missing or older than MAX_AGE_DAYS. Built once per process. */
   private load(): Promise<{ network: TransitNetwork; router: Router }> {
     this.network ??= this.readOrBuild().then((network) => ({ network, router: new Router(network) })).catch((error) => {
-      this.network = undefined; // retry on the next call
+      this.network = undefined;
       throw error;
     });
     return this.network;

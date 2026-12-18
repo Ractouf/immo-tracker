@@ -2,19 +2,13 @@ import { TransitJourney, TransitNetwork } from './transit.model';
 
 export const STREET_DETOUR = 1.3;
 export const WALK_METERS_PER_MINUTE = 80;
-// Farthest walk to or from a stop, and between two platforms when changing lines.
 const ACCESS_METERS = 1200;
 const TRANSFER_METERS = 400;
 const TRANSFER_SLACK = 60;
 const MAX_LEGS = 30;
 
-/** Walking seconds for a straight-line distance, streets included. */
 export const walkSeconds = (meters: number) => ((meters * STREET_DETOUR) / WALK_METERS_PER_MINUTE) * 60;
 
-/**
- * Earliest-arrival journeys on one morning's timetable (Connection Scan Algorithm):
- * walk to any stop within reach, ride, change on foot between nearby platforms, walk to the destination.
- */
 export class Router {
   private readonly footpaths: { to: number; seconds: number }[][];
 
@@ -32,12 +26,10 @@ export class Router {
     }
   }
 
-  /** Fastest trip leaving at `departure` (seconds after midnight), or null if nothing beats a 2-hour budget. */
   route(fromLat: number, fromLon: number, toLat: number, toLon: number, departure: number): TransitJourney | null {
     const { platforms, connections: c, tripLines, lines } = this.network;
     const stops = platforms.length;
     const arrival = new Float64Array(stops).fill(Infinity);
-    // How each platform was reached: -1 walked from the origin, >= 0 a connection, <= -2 on foot from platform -(p + 2).
     const via = new Int32Array(stops).fill(-1);
     const boarded = new Int32Array(tripLines.length).fill(-1);
     const egress = new Float64Array(stops).fill(Infinity);
@@ -76,7 +68,6 @@ export class Router {
 
     if (bestStop === -1) return best - departure < 2 * 3600 ? { minutes: Math.round((best - departure) / 60), lines: [] } : null;
 
-    // Walk back from the last platform: each ridden trip jumps to where it was boarded.
     const ridden: string[] = [];
     let p = bestStop;
     for (let legs = 0; legs < MAX_LEGS && via[p] !== -1; legs++) {
@@ -92,7 +83,6 @@ export class Router {
   }
 }
 
-/** Haversine distance in meters. */
 export function distance(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const rad = Math.PI / 180;
   const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;

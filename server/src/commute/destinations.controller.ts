@@ -1,13 +1,12 @@
 import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
-import { ListingsService } from '../listings/listings.service';
+import { SyncService } from '../sync/sync.service';
 import { CommuteService } from './commute.service';
 
-/** Changing destinations recomputes every listing's commutes before answering (a few seconds). */
 @Controller('destinations')
 export class DestinationsController {
   constructor(
     private readonly commute: CommuteService,
-    private readonly listings: ListingsService,
+    private readonly sync: SyncService,
   ) { }
 
   @Get()
@@ -18,13 +17,13 @@ export class DestinationsController {
   @Post()
   async add(@Body() body: { label: string; address: string }) {
     const destination = await this.commute.addDestination(body.label, body.address);
-    await this.listings.refreshCommutes();
+    await this.sync.refreshCommutes();
     return destination;
   }
 
   @Delete(':id')
   async remove(@Param('id') id: string) {
     await this.commute.removeDestination(id);
-    await this.listings.refreshCommutes();
+    await this.sync.refreshCommutes();
   }
 }

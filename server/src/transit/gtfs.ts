@@ -1,17 +1,13 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { TransitLine, TransitMode, TransitNetwork, TransitPlatform } from './transit.model';
 
-/** Bump when TransitNetwork's shape changes, so older cache files get rebuilt. */
 export const NETWORK_VERSION = 2;
 
-// GTFS route_type values STIB uses.
 const MODES: Record<string, TransitMode> = { '0': 'tram', '1': 'metro', '3': 'bus' };
 const NEEDED = new Set(['stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt', 'calendar.txt', 'calendar_dates.txt']);
-// The timetable kept for commutes: one weekday morning, enough for departures between 8:00 and 8:30.
 const WINDOW_START = 6.5 * 3600;
 const WINDOW_END = 10.5 * 3600;
 
-/** Builds the platform → lines index and a weekday-morning timetable from a STIB GTFS zip. */
 export function buildNetwork(zip: Uint8Array): TransitNetwork {
   const files = unzipSync(zip, { filter: (file) => NEEDED.has(file.name) });
   const text = (name: string) => {
@@ -34,7 +30,7 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   }
 
   const lineByTrip = new Map<string, number>();
-  const timetableTrip = new Map<string, number>(); // trip_id → index into tripLines, for trips running on serviceDate
+  const timetableTrip = new Map<string, number>();
   const tripLines: number[] = [];
   for (const t of table('trips.txt')) {
     const line = lineIndexByRoute.get(t.route_id);
@@ -50,7 +46,6 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
     platformByStop.set(s.stop_id, platforms.push({ name: titleCase(s.stop_name), lat: Number(s.stop_lat), lon: Number(s.stop_lon), lines: [] }) - 1);
   }
 
-  // stop_times.txt is the big one (~80 MB): split lines by hand, keep only what's needed.
   const linesByPlatform = new Map<number, Set<number>>();
   const stopsByTrip = new Map<number, [seq: number, platform: number, arrival: number, departure: number][]>();
   const stopTimes = text('stop_times.txt').split('\n');
@@ -74,7 +69,6 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   }
   for (const [platform, served] of linesByPlatform) platforms[platform].lines = [...served].sort((a, b) => a - b);
 
-  // Each hop between two consecutive stops of a trip is one connection, sorted by departure for the router.
   const hops: [from: number, to: number, departure: number, arrival: number, trip: number][] = [];
   for (const [trip, stops] of stopsByTrip) {
     stops.sort((a, b) => a[0] - b[0]);
@@ -98,7 +92,6 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   };
 }
 
-/** The first Tuesday of the feed: an ordinary weekday, past the feed's first day in case it's partial. */
 function pickWeekday(feedStart: string): string {
   const date = new Date(`${isoDate(feedStart) || new Date().toISOString().slice(0, 10)}T12:00:00Z`);
   do date.setUTCDate(date.getUTCDate() + 1);
@@ -117,13 +110,11 @@ function runningServices(calendar: Record<string, string>[], exceptions: Record<
   return running;
 }
 
-/** "08:05:30" → seconds after midnight (GTFS allows hours past 24). */
 const seconds = (time = '') => {
   const [h, m, s] = time.trim().split(':').map(Number);
   return h * 3600 + m * 60 + (s || 0);
 };
 
-/** Minimal RFC 4180 reader: quoted fields may hold commas and doubled quotes. */
 function parseCsv(text: string): Record<string, string>[] {
   const rows = text.replace(/^﻿/, '').split(/\r?\n/).filter(Boolean).map(splitCsvLine);
   const [header, ...body] = rows;
@@ -154,5 +145,4 @@ function splitCsvLine(line: string): string[] {
 
 const isoDate = (yyyymmdd = '') => (yyyymmdd.length === 8 ? `${yyyymmdd.slice(0, 4)}-${yyyymmdd.slice(4, 6)}-${yyyymmdd.slice(6)}` : '');
 
-// STIB names are upper case ("GARE DE L'OUEST"): "Gare De L'ouest" reads better on a card.
 const titleCase = (name: string) => name.toLowerCase().replace(/(^|[\s\-'(/])(\p{L})/gu, (_, sep: string, letter: string) => sep + letter.toUpperCase());

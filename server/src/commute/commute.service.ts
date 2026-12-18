@@ -8,11 +8,16 @@ import { TransitService } from '../transit/transit.service';
 import { Destination, ListingCommute } from './commute.model';
 
 const DESTINATIONS_FILE = join(__dirname, '..', '..', 'data', 'destinations.json');
-// Keyless OpenStreetMap services: fine for a personal tool's light use, they ask for an identifying User-Agent.
 const USER_AGENT = 'immo-tracker/0.1 (personal listing tracker)';
 const GEOCODE_URL = 'https://nominatim.openstreetmap.org/search';
-const BIKE_URL = 'https://routing.openstreetmap.de/routed-bike/table/v1/driving';
-const BIKE_BATCH = 50;
+const ROUTED_URLS = {
+  bike: 'https://routing.openstreetmap.de/routed-bike/table/v1/driving',
+  car: 'https://routing.openstreetmap.de/routed-car/table/v1/driving',
+};
+const ROUTED_BATCH = 50;
+
+type RoutedMode = keyof typeof ROUTED_URLS;
+const MINUTES_FIELD = { bike: 'bikeMinutes', car: 'carMinutes' } as const;
 
 @Injectable()
 export class CommuteService {
@@ -47,7 +52,6 @@ export class CommuteService {
     await this.saveDestinations((await this.destinations()).filter((d) => d.id !== id));
   }
 
-  /** Recomputes every live listing's commutes; bike times are reused while neither end has moved. */
   async fill(all: Listing[]): Promise<number> {
     const destinations = await this.destinations();
     const live = all.filter((l) => !l.removedAt);
@@ -55,11 +59,15 @@ export class CommuteService {
     for (const listing of live) {
       if (located.includes(listing)) continue;
       listing.commute = undefined;
-      listing.commuteTransitMinutes = listing.commuteBikeMinutes = null;
+      listing.commuteTransitMinutes = listing.commuteBikeMinutes = listing.commuteCarMinutes = null;
     }
 
     const bikeByDestination = new Map<string, Map<Listing, number | null>>();
-    for (const d of destinations) bikeByDestination.set(d.id, await this.bikeTimes(located, d));
+    const carByDestination = new Map<string, Map<Listing, number | null>>();
+    for (const d of destinations) {
+      bikeByDestination.set(d.id, await this.routedTimes(located, d, 'bike'));
+      carByDestination.set(d.id, await this.routedTimes(located, d, 'car'));
+    }
 
     for (const listing of located) {
       const lat = listing.latitude as number;
@@ -73,33 +81,33 @@ export class CommuteService {
           transitMinutes: journey?.minutes ?? null,
           transitLines: journey?.lines ?? [],
           bikeMinutes: bikeByDestination.get(d.id)?.get(listing) ?? null,
-          bikeRoute: bikeRoute(listing, d),
+          carMinutes: carByDestination.get(d.id)?.get(listing) ?? null,
+          route: route(listing, d),
         });
       }
       listing.commuteTransitMinutes = worst(listing.commute.map((c) => c.transitMinutes));
       listing.commuteBikeMinutes = worst(listing.commute.map((c) => c.bikeMinutes));
+      listing.commuteCarMinutes = worst(listing.commute.map((c) => c.carMinutes));
     }
     return located.length;
   }
 
-  /**
-   * Bike minutes from each listing to one destination. Known times are reused; the rest come from the routing
-   * server's matrix endpoint, BIKE_BATCH listings per request. The first failure stops the run: next sync retries.
-   */
-  private async bikeTimes(listings: Listing[], d: Destination): Promise<Map<Listing, number | null>> {
+  private async routedTimes(listings: Listing[], d: Destination, mode: RoutedMode): Promise<Map<Listing, number | null>> {
+    const field = MINUTES_FIELD[mode];
     const times = new Map<Listing, number | null>();
     const missing: Listing[] = [];
     for (const listing of listings) {
       const cached = listing.commute?.find((c) => c.destinationId === d.id);
-      if (cached?.bikeRoute === bikeRoute(listing, d) && cached.bikeMinutes !== null) times.set(listing, cached.bikeMinutes);
+      const minutes = cached?.[field];
+      if (cached?.route === route(listing, d) && minutes != null) times.set(listing, minutes);
       else missing.push(listing);
     }
 
-    for (let i = 0; i < missing.length; i += BIKE_BATCH) {
-      const batch = missing.slice(i, i + BIKE_BATCH);
+    for (let i = 0; i < missing.length; i += ROUTED_BATCH) {
+      const batch = missing.slice(i, i + ROUTED_BATCH);
       const coordinates = [...batch.map((l) => `${l.longitude},${l.latitude}`), `${d.lon},${d.lat}`].join(';');
       try {
-        const response = await axios.get<{ durations?: (number | null)[][] }>(`${BIKE_URL}/${coordinates}`, {
+        const response = await axios.get<{ durations?: (number | null)[][] }>(`${ROUTED_URLS[mode]}/${coordinates}`, {
           params: { sources: batch.map((_, j) => j).join(';'), destinations: batch.length },
           headers: { 'User-Agent': USER_AGENT },
           timeout: 15_000,
@@ -109,7 +117,7 @@ export class CommuteService {
           times.set(listing, seconds == null ? null : Math.round(seconds / 60));
         });
       } catch (error) {
-        this.logger.warn(`Bike times to ${d.label} skipped: ${(error as Error).message}`);
+        this.logger.warn(`${mode} times to ${d.label} skipped: ${(error as Error).message}`);
         break;
       }
     }
@@ -122,8 +130,6 @@ export class CommuteService {
   }
 }
 
-/** The longest commute, so a filter on it means "every destination within N minutes"; null if any is unknown. */
 const worst = (minutes: (number | null)[]) => (minutes.some((m) => m === null) ? null : Math.max(...(minutes as number[])));
 
-/** The coordinates a bike time was computed for. */
-const bikeRoute = (l: Listing, d: Destination) => `${l.longitude},${l.latitude};${d.lon},${d.lat}`;
+const route = (l: Listing, d: Destination) => `${l.longitude},${l.latitude};${d.lon},${d.lat}`;
