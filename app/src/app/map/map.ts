@@ -295,6 +295,7 @@ export class MapView implements AfterViewInit, OnDestroy {
   }
 
   private formatPrice(price: number | null): string {
-    return price === null ? '?' : `${Math.round(price / 1000)}K €`;
+    if (price === null) return '?';
+    return price < 10000 ? `${price.toLocaleString('fr-BE')} €` : `${Math.round(price / 1000)}K €`;
   }
 }
