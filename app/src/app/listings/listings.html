@@ -1,70 +1,56 @@
-<div class="min-h-screen bg-gray-50" [class]="isFullHeight ? 'h-screen flex flex-col' : ''">
-  @if (immowebSearchesService.searches.length === 0) {
-    <main class="max-w-md mx-auto py-24 px-4 flex flex-col items-center gap-4 text-center">
-      <i class="far fa-magnifying-glass-location text-4xl text-gray-300"></i>
-      <h1 class="text-lg font-semibold text-gray-900">Aucune recherche Immoweb</h1>
-      <p class="text-sm text-gray-500">
-        Crée une première recherche (type de bien, communes, budget) pour que la synchronisation sache quelles annonces aller chercher sur Immoweb.
-      </p>
-      <button type="button" class="primary" (click)="searchModal.newSearch()">
-        <i class="far fa-plus"></i> Ajouter une recherche
-      </button>
+<div class="min-h-screen bg-gray-50">
+  @if (searchesService.searches.length === 0) {
+    <main class="max-w-md mx-auto px-4 py-8">
+      <app-empty-state icon="magnifying-glass-location" text="Aucune recherche.">
+        <button type="button" class="primary mt-2" (click)="searchModal.newSearch()"><i class="fas fa-plus"></i> Ajouter une recherche</button>
+      </app-empty-state>
     </main>
   } @else {
     <app-header [activeTab]="activeTab" [counts]="tabCounts" [tabUrl]="tabUrl" [filtersExpanded]="filtersExpanded" [activeFilterCount]="activeFilterCount" [syncState]="syncState" (tabChange)="setTab($event)"
       (toggleFilters)="toggleFilters()" (sync)="sync()" (newSearch)="searchModal.newSearch()" (manageSearches)="searchModal.openModal()" (editSearch)="searchModal.edit($event)" />
 
-    <app-filter-bar [expanded]="filtersExpanded" [items]="sourceItems" [filteredItems]="filteredItems" [attributes]="currentAttributes"
-      [showSort]="isListView" [sortField]="sortField" [sortDirection]="sortDirection"
-      [showPaginator]="isListView && filteredItems.length > pageSize" [page]="page" [pageSize]="pageSize" [pageUrl]="pageUrl" (filtered)="onFiltered($event)"
+    <app-filter-bar [expanded]="filtersExpanded" [items]="sourceItems" [filteredItems]="filteredItems" [attributes]="attributes"
+      [sortField]="sortField" [sortDirection]="sortDirection"
+      [showPaginator]="!swiping && filteredItems.length > pageSize" [page]="page" [pageSize]="pageSize" [pageUrl]="pageUrl" (filtered)="onFiltered($event)"
       (sortFieldChange)="setSortField($event)" (toggleSortDirection)="toggleSortDirection()" (pageChange)="setPage($event)">
-      @if (activeTab === 'map') {
-        @if (drawingZone) {
-          <button type="button" class="secondary shrink-0" (click)="drawingZone = false"><i class="far fa-times"></i> Annuler</button>
-        } @else {
-          <button type="button" class="secondary shrink-0" (click)="drawingZone = true"><i class="far fa-draw-polygon"></i> {{ zone ? 'Redessiner la zone' : 'Dessiner une zone' }}</button>
-        }
+      @if (activeTab === 'pending') {
+        <div class="switch">
+          <button type="button" class="option" [class.current]="display === 'grid'" title="Grille" (click)="setDisplay('grid')"><i class="fas fa-fw fa-table-cells-large"></i></button>
+          <button type="button" class="option" [class.current]="display === 'swipe'" title="Une par une" (click)="setDisplay('swipe')"><i class="fas fa-fw fa-layer-group"></i></button>
+        </div>
       }
     </app-filter-bar>
 
     @if (syncMessage) {
       <div class="flex justify-center bg-gray-100 p-2 border-b border-gray-200">
-        <p class="flex-1 max-w-6xl px-3 text-sm text-gray-500">{{ syncMessage }}</p>
+        <p class="flex-1 max-w-6xl px-3 text-sm text-gray-500">
+          @if (syncState === SaveState.Loading) {
+            <span class="spinner mr-1"></span>
+          }
+          {{ syncMessage }}
+        </p>
       </div>
     }
 
-    @if (activeTab === 'map') {
-      <app-map class="relative z-1 flex-1 min-h-0" [listings]="mapItems" [focusId]="focusId" [zone]="zone" [drawing]="drawingZone" (zoneChange)="setZone($event)" (drawingChange)="drawingZone = $event" (statusChange)="onStatusChange($event)" (mergeRequest)="openMergePicker($event)"
-        (historyOpen)="openHistoryDetail($event)" (listingChange)="onListingChange($event)" />
-    } @else {
-      <main class="w-full max-w-6xl mx-auto py-6" [class]="isFullHeight ? 'flex flex-col flex-1 min-h-0' : ''">
-        @if (emptyMessage; as message) {
-          <p class="empty">{{ message }}</p>
-        } @else if (activeTab === 'agencies') {
-          <app-agency-stats class="flex flex-col flex-1 min-h-0" [stats]="filteredItems" [sort]="agencySort" (sortChange)="sortAgencies($event)" (agencySelect)="openAgency($event)" />
-        } @else {
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            @for (listing of pagedItems; track listing.immowebId) {
-              <app-card [listing]="listing" [mode]="currentMode" (statusChange)="onStatusChange($event)" (mergeRequest)="openMergePicker($event)" (historyOpen)="openHistoryDetail($event)"
-                (listingChange)="onListingChange($event)" (showOnMap)="showOnMap($event)" />
-            }
-          </div>
-          @if (filteredItems.length > pageSizeOptions[0]) {
-            <app-paginator class="block mt-6" [total]="filteredItems.length" [page]="page" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" [pageUrl]="pageUrl" (pageChange)="setPage($event)"
-              (pageSizeChange)="setPageSize($event)" />
+    <main class="page">
+      @if (swiping && !store.loading) {
+        <app-swipe-deck [listings]="deckItems" [canUndo]="swipeHistory.length > 0" (decide)="onSwipe($event)" (undo)="undoSwipe()" />
+      } @else if (emptyMessage; as message) {
+        <app-empty-state [icon]="message.icon" [text]="message.text" />
+      } @else {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          @for (listing of pagedItems; track listing.id) {
+            <app-card [listing]="listing" [mode]="currentMode" (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)"
+              (historyOpen)="store.openDetail($event)" (listingChange)="store.update($event.listing, $event.patch)" (showOnMap)="store.showOnMap($event)" />
           }
+        </div>
+        @if (filteredItems.length > pageSizeOptions[0]) {
+          <app-paginator class="block mt-6" [total]="filteredItems.length" [page]="page" [pageSize]="pageSize" [pageSizeOptions]="pageSizeOptions" [pageUrl]="pageUrl" (pageChange)="setPage($event)"
+            (pageSizeChange)="setPageSize($event)" />
         }
-      </main>
-    }
+      }
+    </main>
   }
 
-  @if (mergeSource) {
-    <app-merge-modal [source]="mergeSource" [listings]="mergeCandidates" (close)="closeMergePicker()" (merged)="onMerged()" (preview)="openMergePreview($event)" />
-  }
-
-  @if (historyDetail) {
-    <app-detail-modal [listing]="historyDetail" [canUnlink]="historyDetailCanUnlink" (close)="closeHistoryDetail()" (unlinked)="onUnlinked()" />
-  }
-
-  <app-immoweb-search-modal #searchModal />
+  <app-search-modal #searchModal />
 </div>

@@ -1,8 +1,106 @@
+import type { ListingCommute } from '../commute/commute.model';
+import type { ListingSource } from '../sources/sources';
+import type { ListingTransit } from '../transit/transit.model';
+
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
 
-export interface PriceHistoryEntry {
-  date: string;
-  price: number;
+export type { ListingSource };
+export type ListingTransaction = 'for-sale' | 'for-rent';
+export type RemovedReason = 'sold' | 'offline';
+
+export interface ListingPatch {
+  status?: ListingStatus;
+  toVisit?: boolean;
+  ownerNote?: string | null;
+  visit?: VisitPatch | null;
+  reviewed?: boolean;
+}
+
+export type VisitStage = 'a_contacter' | 'contacte' | 'dossier' | 'accepte' | 'refuse' | 'abandon';
+
+export interface ChecklistItem {
+  label: string;
+  done: boolean;
+  templateId?: string;
+}
+
+export interface ChecklistTemplateItem {
+  id: string;
+  label: string;
+  transaction: ListingTransaction | 'all';
+  kind: 'house' | 'apartment' | 'all';
+}
+
+export interface Appointment {
+  id: string;
+  at: string | null;
+  notes: string | null;
+}
+
+export interface Visit {
+  stage: VisitStage;
+  checklist: ChecklistItem[];
+  appointments: Appointment[];
+  history: { stage: VisitStage; date: string }[];
+}
+
+export type VisitPatch = Partial<Pick<Visit, 'stage' | 'checklist' | 'appointments'>>;
+
+export interface ChargesCover {
+  waterIncluded: boolean | null;
+  heatingIncluded: boolean | null;
+  electricityIncluded: boolean | null;
+  internetIncluded: boolean | null;
+  chargesText: string | null;
+}
+
+export interface ListingDetails extends ChargesCover {
+  transaction: ListingTransaction;
+  description: string | null;
+  monthlyCharges: number | null;
+  totalMonthlyCost: number | null;
+  isFurnished: boolean | null;
+  petsAllowed: boolean | null;
+  floor: number | null;
+  hasLift: boolean | null;
+  heatingType: string | null;
+  energyConsumption: number | null;
+  kitchenType: string | null;
+  bathroomCount: number | null;
+  hasCellar: boolean | null;
+  hasTerrace: boolean | null;
+  terraceSurface: number | null;
+  hasGarden: boolean | null;
+  gardenSurface: number | null;
+  availableImmediately: boolean | null;
+  availabilityDate: string | null;
+  constructionYear: number | null;
+  buildingCondition: string | null;
+  detailsFetchedAt: string;
+}
+
+export interface CostSettings {
+  gasPricePerKwh: number;
+  electricityPricePerKwh: number;
+  electricityPerMonth: number;
+  waterPerMonth: number;
+  internetPerMonth: number;
+  chargesWhenUnknown: number;
+  usageFactor: number;
+  surfaceWhenUnknown: number;
+}
+
+export interface CostPart {
+  label: string;
+  amount: number;
+  estimated: boolean;
+  basis?: string;
+}
+
+export interface TrueCost {
+  total: number;
+  estimated: number;
+  parts: CostPart[];
 }
 
 export interface PublicSale {
@@ -14,8 +112,20 @@ export interface PublicSale {
   finalPrice: number | null;
 }
 
-export interface Listing {
-  immowebId: number;
+export interface PriceHistoryEntry {
+  date: string;
+  price: number;
+}
+
+export interface Listing extends Partial<ListingDetails> {
+  id: string;
+  source: ListingSource;
+  sourceId: string;
+  transit?: ListingTransit | null;
+  commute?: ListingCommute[];
+  commuteTransitMinutes?: number | null;
+  commuteBikeMinutes?: number | null;
+  commuteCarMinutes?: number | null;
   title: string;
   price: number | null;
   priceHistory: PriceHistoryEntry[];
@@ -42,16 +152,34 @@ export interface Listing {
   updatedAt: string | null;
   status: ListingStatus;
   removedAt: string | null;
-  groupId: number;
+  removedReason?: RemovedReason;
+  groupId: string;
+  splitFrom?: string[];
   groupHistory?: Listing[];
+  reviewedAt?: string | null;
   toVisit: boolean;
+  visit?: Visit | null;
+  trueCost?: TrueCost | null;
   ownerNote: string | null;
   searchIds?: string[];
 }
+
+export type FetchedListing = Pick<Listing, 'id' | 'source' | 'sourceId' | 'title' | 'price' | 'url'> & { transaction: ListingTransaction } & Partial<
+  Pick<
+    Listing,
+    | 'propertyType' | 'subtype' | 'locality' | 'postalCode' | 'street' | 'houseNumber' | 'latitude' | 'longitude' | 'bedroomCount'
+    | 'netHabitableSurface' | 'landSurface' | 'pictureUrl' | 'flagMain' | 'agencyName' | 'peb' | 'isAuction'
+  >
+>;
+
+export type FetchedDetails = ListingDetails &
+  Partial<Omit<FetchedListing, 'id' | 'source' | 'sourceId' | 'url'>>;
 
 export interface SyncSummary {
   nouvelles: number;
   misesAJour: number;
   disparues: number;
-  total: number;
+  fusionnees: number;
+  failedSources?: ListingSource[];
+  shortSources?: ListingSource[];
 }

@@ -1,0 +1,24 @@
+<app-page-header title="Options" />
+
+<main class="page flex flex-col gap-4">
+  <div class="switch self-start">
+    @for (tab of tabs; track tab.id) {
+      <div class="option" [class.current]="tab.id === selectedTab" (click)="selectedTab = tab.id">{{ tab.label }}</div>
+    }
+  </div>
+
+  @switch (selectedTab) {
+    @case ('trajets') {
+      <app-destinations-settings />
+    }
+    @case ('checklist') {
+      <app-checklist-settings />
+    }
+    @case ('couts') {
+      <section class="panel">
+        <div class="header"><h2>Coût réel</h2></div>
+        <app-costs-settings />
+      </section>
+    }
+  }
+</main>

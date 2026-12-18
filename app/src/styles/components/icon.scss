@@ -1,0 +1,10 @@
+:root {
+  --icon-strength: 65%;
+}
+
+@layer base {
+  .fas,
+  .fa-solid {
+    color: color-mix(in srgb, currentColor var(--icon-strength), white);
+  }
+}

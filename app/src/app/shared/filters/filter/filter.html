@@ -4,21 +4,21 @@
       <div class="content">
         @for (attribute of filterAttributes; track attribute) {
           <div class="field !grid grid-cols-[.5fr_1fr] items-center gap-2">
-            <label class="whitespace-nowrap" [for]="getFilterKey(attribute)">{{ ((attribute.label || getFilterKey(attribute)) | titlecase) }}</label>
+            <label class="whitespace-nowrap" [for]="getFilterKey(attribute)">{{ attribute.label || getFilterKey(attribute) }}@if (attribute.unit) { <span class="ml-1 text-xs font-normal text-gray-400">{{ attribute.unit }}</span>}</label>
 
             @if ((attribute.type === TableCellType.Text || attribute.type === TableCellType.TitleSubtitle) && !attribute.values) {
-              <input class="form-control" type="text" [placeholder]="'Enter ' + (attribute.label! | titlecase)" [(ngModel)]="filters[getFilterKey(attribute)].value"
+              <input class="form-control" type="text" [placeholder]="attribute.label + '…'" [(ngModel)]="filters[getFilterKey(attribute)].value"
                 [id]="getFilterKey(attribute)" [name]="getFilterKey(attribute)" [attr.data-filter]="getFilterKey(attribute)">
             }
 
             @if ((attribute.type === TableCellType.Text || attribute.type === TableCellType.TitleSubtitle) && attribute.values) {
-              <app-dropdown [items]="attribute.values!" [attributes]="getDropdownAttributes(attribute)" [placeholder]="'Select ' + (attribute.label! | titlecase)"
+              <app-dropdown [items]="attribute.values!" [attributes]="getDropdownAttributes(attribute)" [placeholder]="attribute.label!"
                 [multi]="attribute.multi ?? false" [(ngModel)]="filters[getFilterKey(attribute)].value" [id]="getFilterKey(attribute)" [name]="getFilterKey(attribute)"
                 [attr.data-filter]="getFilterKey(attribute)"></app-dropdown>
             }
 
             @if (attribute.type === TableCellType.Badge || attribute.type === TableCellType.Badges) {
-              <app-dropdown [items]="attribute.values!" [attributes]="['value']" [placeholder]="'Select ' + (attribute.label! | titlecase)" [badge]="true" [returnObjects]="true"
+              <app-dropdown [items]="attribute.values!" [attributes]="['value']" [placeholder]="attribute.label!" [badge]="true" [returnObjects]="true"
                 [multi]="attribute.type === TableCellType.Badges ? true : false" [(ngModel)]="filters[getFilterKey(attribute)].value" [id]="getFilterKey(attribute)" [name]="getFilterKey(attribute)"
                 [attr.data-filter]="getFilterKey(attribute)"></app-dropdown>
             }
@@ -42,7 +42,7 @@
             }
 
             @if (attribute.type === TableCellType.Boolean) {
-              <app-dropdown [items]="[{id: false, value: 'Non'}, {id: true, value: 'Oui'}]" [attributes]="['value']" [placeholder]="'Select ' + (attribute.label! | titlecase)"
+              <app-dropdown [items]="[{id: false, value: 'Non'}, {id: true, value: 'Oui'}]" [attributes]="['value']" [placeholder]="attribute.label!"
                 [(ngModel)]="filters[getFilterKey(attribute)].value" [id]="getFilterKey(attribute)" [name]="getFilterKey(attribute)" [attr.data-filter]="getFilterKey(attribute)"></app-dropdown>
             }
           </div>

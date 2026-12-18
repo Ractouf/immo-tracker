@@ -1,0 +1,48 @@
+<section class="panel">
+  <div class="header">
+    <h2>Trajets</h2>
+    <button type="button" class="primary" title="Ajouter un trajet" (click)="edit()"><i class="fas fa-plus"></i></button>
+  </div>
+  <app-table [items]="destinations" [attributes]="attributes" [options]="options" (action)="onAction($event)" />
+</section>
+
+@if (draft) {
+  <app-modal [title]="draft.id ? 'Modifier le trajet' : 'Nouveau trajet'" (close)="draft = null">
+    <form #form="ngForm" autocomplete="off" (ngSubmit)="save(form)">
+      <div class="content">
+        <div class="field">
+          <div class="labels">
+            <label for="destinationLabel">Nom*</label>
+            @if (form.submitted && label.invalid) {
+              <label class="error">Requis</label>
+            }
+          </div>
+          <input type="text" id="destinationLabel" name="destinationLabel" placeholder="Ex. Bureau" [(ngModel)]="draft.label" #label="ngModel" required pattern=".*\S.*">
+        </div>
+        <div class="field">
+          <div class="labels">
+            <label>Adresse*</label>
+            @if (searching) {
+              <label><span class="spinner"></span></label>
+            } @else if (form.submitted && address.invalid) {
+              <label class="error">Requis</label>
+            }
+          </div>
+          <app-dropdown name="destinationAddress" placeholder="Rue, numéro, commune" [items]="places" [attributes]="['address']" [remote]="true" [clearable]="false" [(ngModel)]="draft.address" #address="ngModel" required (input)="searchAddress($event)" />
+        </div>
+        <div class="field">
+          <div class="labels"><label>Transport préféré</label></div>
+          <app-dropdown name="destinationPreferred" [items]="modeItems" [attributes]="['value']" [multi]="true" [(ngModel)]="draft.preferred" />
+        </div>
+        <p class="text-sm text-gray-500"><i class="fas fa-circle-info"></i> Les temps de trajet seront calculés à la prochaine synchronisation, qui prendra plus de temps.</p>
+        @if (error) {
+          <p class="error">{{ error }}</p>
+        }
+      </div>
+      <div class="commands">
+        <button type="button" class="secondary" (click)="draft = null">Annuler</button>
+        <button type="submit" class="primary" [class.load]="busy" [disabled]="busy"><span>Enregistrer</span></button>
+      </div>
+    </form>
+  </app-modal>
+}

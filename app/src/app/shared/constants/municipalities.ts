@@ -48,7 +48,14 @@ export const BRUSSELS_MUNICIPALITY_CENTERS: Record<string, [number, number]> = {
   '1210': [50.853, 4.373],
 };
 
-export function municipalityLabel(postalCode: string, fallbackLocality?: string | null): string {
-  const name = BRUSSELS_MUNICIPALITIES[postalCode] ?? fallbackLocality;
-  return name ? `${postalCode} ${name}` : postalCode;
+export function communeName(postalCode: string | null, locality?: string | null): string {
+  const official = postalCode ? BRUSSELS_MUNICIPALITIES[postalCode] : undefined;
+  if (official) return official;
+  const name = locality?.trim();
+  return name ? name.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase()) : (postalCode ?? '');
+}
+
+export function municipalityLabel(postalCode: string | null, locality?: string | null): string {
+  const name = communeName(postalCode, locality);
+  return postalCode && name !== postalCode ? `${name} (${postalCode})` : name;
 }

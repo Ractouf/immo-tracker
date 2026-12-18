@@ -1,0 +1,22 @@
+<app-page-header title="Visites">
+  <app-filter-bar class="min-w-0 flex-1" [inline]="true" [items]="listings" [filteredItems]="filtered" [attributes]="attributes" [showSort]="false" (filtered)="onFiltered($event)" />
+</app-page-header>
+
+<main class="page">
+  @if (emptyMessage; as message) {
+    <app-empty-state [icon]="message.icon" [text]="message.text" />
+  } @else {
+    @for (section of sections; track section.label) {
+      <h2 class="section-title mb-2 mt-4 first:mt-0">{{ section.label }} ({{ section.items.length }})</h2>
+      <div class="flex flex-col gap-4">
+        @for (listing of section.items; track listing.id) {
+          <div class="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
+            <app-card [listing]="listing" mode="visits" (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)"
+              (historyOpen)="store.openDetail($event)" (listingChange)="store.update($event.listing, $event.patch)" (showOnMap)="store.showOnMap($event)" />
+            <app-visit-panel [listing]="listing" [templates]="templates" (visitChange)="store.update(listing, { visit: $event })" />
+          </div>
+        }
+      </div>
+    }
+  }
+</main>

@@ -28,15 +28,12 @@ export class SearchService {
     if (!filterBy) { filterBy = ''; }
     const filters = [this.formatItem(filterBy).toLowerCase().trim()];
 
-    // When the search field is empty, the table has one empty string
     if (filters.length === 1 && filters[0] !== '') {
       filteredTable = table.filter(p => {
 
-        // For all the attributes of the object
         for (const a of attributes) {
           const path = getPath(a);
           const values: any[] = path ? [this.getValue(path, p)] : [];
-          // TitleSubtitle: also search in subtitle (e.g. Applicant = firstName + lastName)
           const subtitleKey = (a as { options?: { subtitleKey?: string } }).options?.subtitleKey;
           if (subtitleKey) {
             values.push(this.getValue(subtitleKey, p));
@@ -46,14 +43,11 @@ export class SearchService {
             if (value == null) continue;
             const str = String(value);
 
-            // Check all the filter to see if it matches at least one
             for (const filter of filters) {
 
-              // If the value is not a number
               if (isNaN(+str) && this.formatItem(str).toLowerCase().includes(filter)) {
                 return true;
 
-                // If the value and the filter are numbers
               } else if (!isNaN(+str) && !isNaN(+filter) && +str === +filter) {
                 return true;
 

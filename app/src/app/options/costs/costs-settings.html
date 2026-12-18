@@ -1,0 +1,19 @@
+<form #form="ngForm" class="flex flex-col gap-4" autocomplete="off" (ngSubmit)="save(form)">
+  @if (settings) {
+    <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      @for (field of fields; track field.key) {
+        <div class="field">
+          <label [for]="field.key">{{ field.label }} <span class="font-normal text-gray-400">{{ field.unit }}</span></label>
+          <input type="number" [id]="field.key" [name]="field.key" min="0" [step]="field.step" required [(ngModel)]="settings[field.key]">
+        </div>
+      }
+    </div>
+  }
+  @if (error) {
+    <p class="text-sm text-red-600">{{ error }}</p>
+  }
+  <div class="flex justify-end gap-2">
+    <button type="button" class="secondary" (click)="reset()">Valeurs par défaut</button>
+    <button type="submit" class="primary" [class]="saveState" [disabled]="saveState === SaveState.Loading || form.invalid">Enregistrer</button>
+  </div>
+</form>

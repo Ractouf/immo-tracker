@@ -6,7 +6,8 @@
   &:after {
     @apply absolute right-3 top-1/2 -translate-y-1/2 font-normal text-gray-400 pointer-events-none;
     content: '\f107';
-    font-family: 'Font Awesome 7 Pro';
+    font-family: 'Font Awesome 7 Free';
+    font-weight: 900;
   }
 
   &.disabled {
@@ -39,7 +40,7 @@
 }
 
 .clear {
-  @apply absolute right-8 top-1/2 -translate-y-1/2 z-1 flex items-center justify-center size-5 p-0 border-0 bg-transparent text-gray-400 cursor-pointer hover:text-gray-600;
+  @apply absolute right-8 top-1/2 -translate-y-1/2 z-1;
 }
 
 .selection {
@@ -79,7 +80,8 @@
       &:after {
         @apply ml-2 font-normal text-gray-300;
         content: '\f00d';
-        font-family: 'Font Awesome 7 Pro';
+        font-family: 'Font Awesome 7 Free';
+        font-weight: 900;
       }
 
       &.badge {
@@ -93,7 +95,8 @@
             &:after {
               @apply ml-2 font-normal text-gray-300;
               content: '\f00d';
-              font-family: 'Font Awesome 7 Pro';
+              font-family: 'Font Awesome 7 Free';
+              font-weight: 900;
             }
           }
         }

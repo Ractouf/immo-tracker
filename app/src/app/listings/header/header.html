@@ -1,26 +1,25 @@
-<header class="flex justify-center h-12 bg-white border-b border-gray-200 sticky top-0 z-3">
-  <div class="max-w-6xl flex flex-1 justify-between">
-    <nav class="self-end">
-      @for (tab of tabs; track tab.id) {
-        <a class="tab" [class.active]="activeTab === tab.id" [href]="tabUrl(tab.id)" (click)="onTabClick($event, tab.id)">
-          {{ tab.counted ? tab.label + ' (' + counts[tab.id] + ')' : tab.label }}
-        </a>
-      }
-    </nav>
+<app-page-header>
+  <nav class="-mb-[9px] flex min-w-0 flex-1 self-stretch items-end overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+    @for (tab of tabs; track tab.id) {
+      <a class="tab" [class.active]="activeTab === tab.id" [href]="tabUrl(tab.id)" (click)="onTabClick($event, tab.id)">
+        {{ tab.label }}<app-badge class="ml-1" [color]="activeTab === tab.id ? 'blue' : 'gray'" [small]="true" [text]="counts[tab.id].toString()" />
+      </a>
+    }
+  </nav>
 
-    <div class="flex gap-3 items-center justify-self-center">
-      <button type="button" class="secondary" [class.active]="filtersExpanded || activeFilterCount > 0" [title]="filtersExpanded ? 'Masquer les filtres' : 'Afficher les filtres'"
-        (click)="toggleFilters.emit()">
-        <i class="far fa-filter"></i>
-        @if (!filtersExpanded && activeFilterCount) {
-          <app-badge class="text-xs" color="primary" [text]="activeFilterCount.toString()" title="Filtres appliqués" />
-        }
-      </button>
-      <app-immoweb-searches (create)="newSearch.emit()" (manage)="manageSearches.emit()" (editSearch)="editSearch.emit($event)" />
-      <button type="button" class="primary" [class]="syncState" [disabled]="syncState === SaveState.Loading"
-        [title]="immowebSearchesService.active.length === 0 ? 'Aucune recherche Immoweb active' : ''" (click)="sync.emit()">
-        Synchroniser
-      </button>
-    </div>
+  <div class="flex shrink-0 items-center gap-2">
+    <button type="button" class="secondary" [class.active]="filtersExpanded || activeFilterCount > 0" [title]="filtersExpanded ? 'Masquer les filtres' : 'Afficher les filtres'"
+      (click)="toggleFilters.emit()">
+      <i class="fas fa-filter"></i>
+      @if (!filtersExpanded && activeFilterCount) {
+        <app-badge color="primary" [text]="activeFilterCount.toString()" title="Filtres appliqués" />
+      }
+    </button>
+    <app-searches (create)="newSearch.emit()" (manage)="manageSearches.emit()" (editSearch)="editSearch.emit($event)" />
+    <button type="button" class="primary" [class]="syncState" [disabled]="syncState === SaveState.Loading"
+      [title]="searchesService.active.length === 0 ? 'Aucune recherche active' : 'Synchroniser les recherches actives'" (click)="sync.emit()">
+      <i class="fas fa-rotate" [class.fa-spin]="syncState === SaveState.Loading"></i>
+      <span class="hidden 2xl:inline">{{ syncState === SaveState.Loading ? ' Synchronisation…' : ' Synchroniser' }}</span>
+    </button>
   </div>
-</header>
+</app-page-header>

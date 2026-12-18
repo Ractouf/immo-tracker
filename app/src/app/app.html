@@ -1,1 +1,16 @@
-<app-listings />
+<div class="flex h-screen w-screen overflow-hidden">
+  <app-sidebar />
+  <main class="relative flex min-w-0 flex-1 flex-col overflow-auto bg-gray-50">
+    <app-loading />
+    @switch (path) {
+      @case (PATHS.visits) { <app-visits-page /> }
+      @case (PATHS.duplicates) { <app-duplicates-page /> }
+      @case (PATHS.agencies) { <app-agencies-page /> }
+      @case (PATHS.map) { <app-map-page /> }
+      @case (PATHS.options) { <app-options-page /> }
+      @default { <app-listings /> }
+    }
+  </main>
+</div>
+<app-listing-modals />
+<app-confirm />

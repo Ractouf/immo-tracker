@@ -1,0 +1,13 @@
+@if (confirm.display) {
+  <div class="relative z-6">
+    <app-modal [title]="confirm.headline" (close)="confirm.answer(false)">
+      <div class="content">
+        <p class="text-sm text-gray-600">{{ confirm.details }}</p>
+      </div>
+      <div class="commands">
+        <button type="button" class="secondary" (click)="confirm.answer(false)">{{ confirm.cancel }}</button>
+        <button type="button" [class.primary]="confirm.color === 'info'" [class.danger]="confirm.color === 'danger'" (click)="confirm.answer(true)">{{ confirm.action }}</button>
+      </div>
+    </app-modal>
+  </div>
+}

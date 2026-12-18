@@ -5,19 +5,22 @@ import { isBefore, isEqual } from 'date-fns';
 import { DeviceDetectorService } from 'ngx-device-detector';
 import { Badge } from "../badge/badge";
 import { Paginator } from "../paginator/paginator";
+import { EmptyState } from "../empty-state/empty-state";
 import { EmptyPipe } from "../pipes/empty.pipe";
 import { ProfilePicture } from "../profile-picture/profile-picture";
+import { DATE_FORMATS } from '../constants/date-formats';
 import { TableCellType } from './table.enum';
 import { TableOption } from './table.model';
 import { PageChanged, SELECTION, SortStrategyMap, TableAction, TableActionEvent, TableAttribute, TableSort } from './table.type';
 
 @Component({
   selector: 'app-table',
-  imports: [CommonModule, FormsModule, EmptyPipe, Badge, Paginator, ProfilePicture],
+  imports: [CommonModule, FormsModule, EmptyState, EmptyPipe, Badge, Paginator, ProfilePicture],
   templateUrl: './table.html',
   styleUrls: ['./table.scss']
 })
 export class Table implements OnInit, OnChanges {
+  readonly dates = DATE_FORMATS;
   @Input() items: any[] = [];
   @Input() itemCount?: number;
   @Input() attributes: TableAttribute[] = [];
@@ -25,10 +28,6 @@ export class Table implements OnInit, OnChanges {
   @Input() useServerSidePagination = false;
   @Input() sortState: TableSort | null = null;
 
-  /** Will emit an event when the user click on an action provided via the options.
-   *
-   * It will emit the action `selection` when a user clicks on the row.
-   */
   @Output() action = new EventEmitter<TableActionEvent<any>>();
   @Output() pageChanged = new EventEmitter<PageChanged>();
   @Output() sorted = new EventEmitter<TableAttribute>();
@@ -165,7 +164,6 @@ export class Table implements OnInit, OnChanges {
     this.selectItem(item);
   }
 
-  /** Emit an action when the user clicks on a line. */
   selectItem(item: any) {
     this.actionClicked({ label: SELECTION }, item);
   }

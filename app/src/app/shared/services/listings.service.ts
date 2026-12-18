@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ImmowebSearch } from '../models/immoweb-search.model';
-import { Listing, ListingStatus, SyncSummary } from '../models/listing.model';
+import { ListingSearch } from '../models/search.model';
+import { Listing, ListingStatus, SyncSummary, VisitPatch } from '../models/listing.model';
 
 const BASE_URL = '/api/listings';
 
@@ -10,7 +10,7 @@ const BASE_URL = '/api/listings';
 export class ListingsService {
   constructor(private readonly http: HttpClient) { }
 
-  sync(searches: ImmowebSearch[]): Promise<SyncSummary> {
+  sync(searches: ListingSearch[]): Promise<SyncSummary> {
     return firstValueFrom(this.http.post<SyncSummary>(`${BASE_URL}/sync`, { searches }));
   }
 
@@ -23,21 +23,27 @@ export class ListingsService {
   }
 
   update(
-    immowebId: number,
+    id: string,
     patch: {
       status?: ListingStatus;
       toVisit?: boolean;
+      visit?: VisitPatch;
       ownerNote?: string | null;
+      reviewed?: boolean;
     },
   ): Promise<Listing> {
-    return firstValueFrom(this.http.patch<Listing>(`${BASE_URL}/${immowebId}`, patch));
+    return firstValueFrom(this.http.patch<Listing>(`${BASE_URL}/${encodeURIComponent(id)}`, patch));
   }
 
-  merge(keepImmowebId: number, mergeImmowebId: number): Promise<Listing> {
-    return firstValueFrom(this.http.post<Listing>(`${BASE_URL}/merge`, { keepImmowebId, mergeImmowebId }));
+  merge(keepId: string, mergeId: string): Promise<Listing> {
+    return firstValueFrom(this.http.post<Listing>(`${BASE_URL}/merge`, { keepId, mergeId }));
   }
 
-  unmerge(immowebId: number): Promise<void> {
-    return firstValueFrom(this.http.post<void>(`${BASE_URL}/unmerge`, { immowebId }));
+  markDifferent(aId: string, bId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${BASE_URL}/different`, { aId, bId }));
+  }
+
+  unmerge(id: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${BASE_URL}/unmerge`, { id }));
   }
 }

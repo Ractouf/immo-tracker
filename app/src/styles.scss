@@ -5,9 +5,10 @@
 @use './styles/components/form.scss';
 @use './styles/components/tab.scss';
 @use './styles/components/message.scss';
+@use './styles/components/icon.scss';
+@use './styles/components/switch.scss';
+@use './styles/components/panel.scss';
 
-@import '@fortawesome/fontawesome-pro/css/fontawesome.css';
-@import '@fortawesome/fontawesome-pro/css/solid.css';
-@import '@fortawesome/fontawesome-pro/css/regular.css';
-@import '@fortawesome/fontawesome-pro/css/brands.css';
+@import '@fortawesome/fontawesome-free/css/fontawesome.css';
+@import '@fortawesome/fontawesome-free/css/solid.css';
 @import 'leaflet/dist/leaflet.css';

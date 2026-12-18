@@ -1,4 +1,3 @@
-import { TitleCasePipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThousandSeparatorDirective } from '../../directives/thousand-separator.directive';
@@ -10,7 +9,7 @@ import { isDateRange, isNumberRange, isRangeType } from '../../utils/filter-rang
 
 @Component({
   selector: 'app-filter',
-  imports: [FormsModule, TitleCasePipe, Dropdown, Modal, ThousandSeparatorDirective],
+  imports: [FormsModule, Dropdown, Modal, ThousandSeparatorDirective],
   templateUrl: './filter.html',
 })
 export class Filter {
@@ -41,8 +40,6 @@ export class Filter {
         if (isNumeric && (filtersCopy[filterKey].value === null || typeof filtersCopy[filterKey].value !== 'object')) {
           filtersCopy[filterKey].value = { min: null, max: null };
         }
-
-        // Badge and Badges
 
         if ((attrCopy.type === TableCellType.Badge || attrCopy.type === TableCellType.Badges) && attrCopy.values) {
           attrCopy.values = attrCopy.values.map((value, index) => {

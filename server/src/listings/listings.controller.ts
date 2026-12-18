@@ -1,16 +1,10 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
-import { parseImmowebSearches } from './immoweb-search.model';
-import type { ListingStatus } from './listing.model';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import type { ListingPatch, ListingStatus } from './listing.model';
 import { ListingsService } from './listings.service';
 
 @Controller('listings')
 export class ListingsController {
   constructor(private readonly listingsService: ListingsService) { }
-
-  @Post('sync')
-  sync(@Body() body: unknown) {
-    return this.listingsService.sync(parseImmowebSearches(body));
-  }
 
   @Get()
   findAll(@Query('status') status?: ListingStatus, @Query('removed') removed?: string) {
@@ -20,26 +14,23 @@ export class ListingsController {
     return this.listingsService.findByStatus(status);
   }
 
-  @Patch(':immowebId')
-  update(
-    @Param('immowebId', ParseIntPipe) immowebId: number,
-    @Body()
-    body: {
-      status?: ListingStatus;
-      toVisit?: boolean;
-      ownerNote?: string | null;
-    },
-  ) {
-    return this.listingsService.update(immowebId, body);
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() body: ListingPatch) {
+    return this.listingsService.update(id, body);
   }
 
   @Post('merge')
-  merge(@Body() body: { keepImmowebId: number; mergeImmowebId: number }) {
-    return this.listingsService.merge(body.keepImmowebId, body.mergeImmowebId);
+  merge(@Body() body: { keepId: string; mergeId: string }) {
+    return this.listingsService.merge(body.keepId, body.mergeId);
+  }
+
+  @Post('different')
+  markDifferent(@Body() body: { aId: string; bId: string }) {
+    return this.listingsService.markDifferent(body.aId, body.bId);
   }
 
   @Post('unmerge')
-  unmerge(@Body() body: { immowebId: number }) {
-    return this.listingsService.unmerge(body.immowebId);
+  unmerge(@Body() body: { id: string }) {
+    return this.listingsService.unmerge(body.id);
   }
 }

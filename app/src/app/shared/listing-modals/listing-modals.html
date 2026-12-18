@@ -1,0 +1,8 @@
+@if (store.mergeSource; as source) {
+  <app-merge-modal [source]="source" [listings]="store.mergeCandidates" (close)="store.mergeSource = null" (merged)="store.afterMerge()"
+    (preview)="store.openDetail($event, false)" />
+}
+
+@if (store.detail; as detail) {
+  <app-detail-modal [listing]="detail.listing" [canUnlink]="detail.canUnlink" (close)="store.detail = null" (unlinked)="store.afterUnlink()" />
+}

@@ -1,0 +1,21 @@
+import { Component } from '@angular/core';
+import { PageHeader } from '../shared/page-header/page-header';
+import { ChecklistSettings } from './checklist/checklist-settings';
+import { CostsSettings } from './costs/costs-settings';
+import { DestinationsSettings } from './destinations/destinations-settings';
+
+type OptionsTab = 'trajets' | 'checklist' | 'couts';
+
+@Component({
+  selector: 'app-options-page',
+  imports: [PageHeader, ChecklistSettings, CostsSettings, DestinationsSettings],
+  templateUrl: './options-page.html',
+})
+export class OptionsPage {
+  readonly tabs: { id: OptionsTab; label: string }[] = [
+    { id: 'trajets', label: 'Trajets' },
+    { id: 'checklist', label: 'Checklist' },
+    { id: 'couts', label: 'Coût réel' },
+  ];
+  selectedTab: OptionsTab = 'trajets';
+}

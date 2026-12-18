@@ -1,0 +1,26 @@
+<div class="flex" [ngClass]="inline ? '' : 'filters-bar justify-center bg-gray-50 border-b border-gray-200 px-3'" [class.expanded]="expanded">
+  <div class="listings-filters flex flex-1 flex-col" [class.max-w-6xl]="!inline">
+    <div class="flex items-center gap-3" [class.justify-end]="inline">
+      <app-search class="min-w-0" [ngClass]="inline ? 'w-72' : 'flex-1'" [array]="items" [attributes]="attributes" [placeholder]="'Rechercher…'" (refresh)="filters._applyFilters($event)" #search></app-search>
+      @if (showSort) {
+        <div class="flex items-center gap-2 shrink-0" title="Trier">
+          <app-dropdown class="w-44" [items]="sortFields" [attributes]="['value']" [clearable]="false" [ngModel]="sortField" (ngModelChange)="sortFieldChange.emit($event)" />
+          <button type="button" class="secondary shrink-0" [title]="sortDirection === 1 ? 'Croissant' : 'Décroissant'" (click)="toggleSortDirection.emit()">
+            <i class="fas fa-fw" [class.fa-arrow-up-short-wide]="sortDirection === 1" [class.fa-arrow-down-wide-short]="sortDirection === -1"></i>
+          </button>
+        </div>
+      }
+      <ng-content />
+      <button type="button" class="secondary shrink-0" [class.active]="filters.filtersArray.length > 0" (click)="filters.editFilters()">
+        <i class="fas fa-sliders"></i>
+        @if (filters.filtersArray.length > 0) {
+          <app-badge color="primary" [text]="filters.filtersArray.length.toString()" />
+        }
+      </button>
+      @if (showPaginator) {
+        <app-paginator class="shrink-0" [compact]="true" [total]="filteredItems.length" [page]="page" [pageSize]="pageSize" [pageUrl]="pageUrl" (pageChange)="pageChange.emit($event)" />
+      }
+    </div>
+    <app-filters class="[&>div]:mt-2" [class.[&>div]:justify-end]="inline" [items]="items" [filteredItems]="filteredItems" [search]="search" [attributes]="attributes" (filtered)="filtered.emit($event)" #filters></app-filters>
+  </div>
+</div>

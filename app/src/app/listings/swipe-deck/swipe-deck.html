@@ -1,0 +1,45 @@
+<div class="mx-auto flex w-full max-w-md flex-col items-center gap-4 px-3 select-none">
+  @if (current; as l) {
+    <div class="relative w-full">
+      @if (next) {
+        <div class="absolute inset-0 scale-95 rounded-xl border-2 border-gray-200 bg-white shadow"></div>
+      }
+
+      <div class="relative touch-none" [class.cursor-grabbing]="dragging"
+        [style.transform]="transform" [style.transition]="dragging ? 'none' : 'transform 250ms ease-out'"
+        (pointerdown)="onPointerDown($event)" (pointermove)="onPointerMove($event)" (pointerup)="onPointerUp()" (pointercancel)="onPointerUp()" (dragstart)="$event.preventDefault()">
+        <app-card class="block" [listing]="l" mode="pending" (statusChange)="choose($event.status)" (mergeRequest)="store.openMerge($event)"
+          (historyOpen)="store.openDetail($event)" (listingChange)="store.update($event.listing, $event.patch)" (showOnMap)="store.showOnMap($event)" />
+
+        <span class="pointer-events-none absolute left-4 top-8 z-3 -rotate-12 rounded-lg border-4 border-green-500 bg-white/70 px-3 py-1 text-3xl font-black text-green-500" [style.opacity]="lean('oui')">OUI</span>
+        <span class="pointer-events-none absolute right-4 top-8 z-3 rotate-12 rounded-lg border-4 border-red-500 bg-white/70 px-3 py-1 text-3xl font-black text-red-500" [style.opacity]="lean('non')">NON</span>
+        <span class="pointer-events-none absolute top-32 left-1/2 z-3 -translate-x-1/2 rounded-lg border-4 border-amber-500 bg-white/70 px-3 py-1 text-2xl font-black text-amber-500" [style.opacity]="lean('peutetre')">PEUT-ÊTRE</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-5">
+      <div class="flex flex-col items-center gap-1">
+        <button type="button" class="round h-12 w-12 text-lg text-gray-500 shadow disabled:opacity-30" title="Annuler le dernier choix (Retour arrière)" [disabled]="!canUndo" (click)="undo.emit()"><i class="fas fa-rotate-left"></i></button>
+        <span class="text-[11px] text-gray-400">Annuler</span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button type="button" class="round h-12 w-12 text-lg text-red-500 shadow transition-transform hover:scale-105" title="Non (←)" (click)="choose('non')"><i class="fas fa-xmark"></i></button>
+        <span class="text-[11px] text-gray-500">Non <kbd class="text-gray-400">←</kbd></span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button type="button" class="round h-12 w-12 text-lg text-amber-500 shadow transition-transform hover:scale-105" title="Garder en Peut-être (↑)" (click)="choose('peutetre')"><i class="fas fa-star"></i></button>
+        <span class="text-[11px] text-gray-500">Peut-être <kbd class="text-gray-400">↑</kbd></span>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <button type="button" class="round h-12 w-12 text-lg text-green-600 shadow transition-transform hover:scale-105" title="Oui (→)" (click)="choose('oui')"><i class="fas fa-heart"></i></button>
+        <span class="text-[11px] text-gray-500">Oui <kbd class="text-gray-400">→</kbd></span>
+      </div>
+    </div>
+  } @else {
+    <app-empty-state icon="circle-check" text="Rien de nouveau à passer en revue.">
+      @if (canUndo) {
+        <button type="button" class="secondary mt-2" (click)="undo.emit()"><i class="fas fa-rotate-left"></i> Annuler le dernier choix</button>
+      }
+    </app-empty-state>
+  }
+</div>

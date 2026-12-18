@@ -51,6 +51,7 @@ export class Filters {
     return items.filter(item => {
       for (let [key, { value }] of Object.entries(filters)) {
         const attribute = attributes.find(attr => (attr.filterKey || attr.name) === key);
+        if (attribute?.isFilter === false) continue;
         let itemValue;
 
         const dataPropertyName = attribute?.name || key;

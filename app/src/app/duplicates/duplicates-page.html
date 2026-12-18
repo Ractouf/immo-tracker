@@ -1,0 +1,28 @@
+<app-page-header title="Doublons" />
+
+<main class="page flex flex-col gap-6">
+  @for (pair of pairs; track pair.a.groupId + pair.b.groupId) {
+    <section class="panel">
+      <div class="flex flex-wrap items-center gap-2">
+        <app-badge color="blue" [text]="'Score ' + pair.score" />
+        @for (reason of pair.reasons; track reason) {
+          <app-badge color="gray" [text]="reason" />
+        }
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        @for (listing of [pair.a, pair.b]; track listing.id) {
+          <app-card [listing]="listing" [mode]="modeOf(listing)" (statusChange)="store.judge($event.listing, $event.status)" (historyOpen)="store.openDetail($event)"
+            (listingChange)="store.update($event.listing, $event.patch)" (showOnMap)="store.showOnMap($event)" />
+        }
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" class="secondary" [disabled]="busy" (click)="markDifferent(pair)">Pas le même bien</button>
+        <button type="button" class="primary" [disabled]="busy" (click)="merge(pair)">Fusionner</button>
+      </div>
+    </section>
+  } @empty {
+    @if (!store.loading) {
+      <app-empty-state icon="clone" text="Aucun doublon suggéré." />
+    }
+  }
+</main>
