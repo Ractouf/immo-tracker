@@ -15,7 +15,7 @@ const ROUTED_URLS = {
   bike: 'https://routing.openstreetmap.de/routed-bike/table/v1/driving',
   car: 'https://routing.openstreetmap.de/routed-car/table/v1/driving',
 };
-const ROUTED_BATCH = 50;
+const ROUTED_BATCH = 300;
 
 type RoutedMode = keyof typeof ROUTED_URLS;
 const MINUTES_FIELD = { bike: 'bikeMinutes', car: 'carMinutes' } as const;
@@ -76,12 +76,7 @@ export class CommuteService {
       listing.commuteTransitMinutes = listing.commuteBikeMinutes = listing.commuteCarMinutes = null;
     }
 
-    const bikeByDestination = new Map<string, Map<Listing, number | null>>();
-    const carByDestination = new Map<string, Map<Listing, number | null>>();
-    for (const d of destinations) {
-      bikeByDestination.set(d.id, await this.routedTimes(located, d, 'bike'));
-      carByDestination.set(d.id, await this.routedTimes(located, d, 'car'));
-    }
+    const [bike, car] = await Promise.all([this.routedTimes(located, destinations, 'bike'), this.routedTimes(located, destinations, 'car')]);
 
     for (const listing of located) {
       const lat = listing.latitude as number;
@@ -94,8 +89,8 @@ export class CommuteService {
           label: d.label,
           transitMinutes: journey?.minutes ?? null,
           transitLines: journey?.lines ?? [],
-          bikeMinutes: bikeByDestination.get(d.id)?.get(listing) ?? null,
-          carMinutes: carByDestination.get(d.id)?.get(listing) ?? null,
+          bikeMinutes: bike.get(route(listing, d)) ?? null,
+          carMinutes: car.get(route(listing, d)) ?? null,
           route: route(listing, d),
         });
       }
@@ -106,36 +101,56 @@ export class CommuteService {
     return located.length;
   }
 
-  private async routedTimes(listings: Listing[], d: Destination, mode: RoutedMode): Promise<Map<Listing, number | null>> {
+  private async routedTimes(listings: Listing[], destinations: Destination[], mode: RoutedMode): Promise<Map<string, number | null>> {
     const field = MINUTES_FIELD[mode];
-    const times = new Map<Listing, number | null>();
-    const missing: Listing[] = [];
+    const times = new Map<string, number | null>();
+    const origins = new Map<string, Listing>();
+    const targets = new Set<Destination>();
     for (const listing of listings) {
-      const cached = listing.commute?.find((c) => c.destinationId === d.id);
-      const minutes = cached?.[field];
-      if (cached?.route === route(listing, d) && minutes != null) times.set(listing, minutes);
-      else missing.push(listing);
+      for (const d of destinations) {
+        const cached = listing.commute?.find((c) => c.destinationId === d.id);
+        const minutes = cached?.[field];
+        if (cached?.route === route(listing, d) && minutes != null) times.set(route(listing, d), minutes);
+        else {
+          origins.set(point(listing), listing);
+          targets.add(d);
+        }
+      }
     }
 
-    for (let i = 0; i < missing.length; i += ROUTED_BATCH) {
-      const batch = missing.slice(i, i + ROUTED_BATCH);
-      const coordinates = [...batch.map((l) => `${l.longitude},${l.latitude}`), `${d.lon},${d.lat}`].join(';');
+    const pending = [...origins.values()];
+    const goal = [...targets];
+    for (let i = 0; i < pending.length; i += ROUTED_BATCH) {
+      const batch = pending.slice(i, i + ROUTED_BATCH);
+      const coordinates = [...batch.map((l) => [l.longitude, l.latitude]), ...goal.map((d) => [d.lon, d.lat])].map((p) => p.map((v) => Number(v).toFixed(5)).join(',')).join(';');
       try {
-        const response = await axios.get<{ durations?: (number | null)[][] }>(`${ROUTED_URLS[mode]}/${coordinates}`, {
-          params: { sources: batch.map((_, j) => j).join(';'), destinations: batch.length },
-          headers: { 'User-Agent': USER_AGENT },
-          timeout: 15_000,
+        const response = await this.politeGet<{ durations?: (number | null)[][] }>(`${ROUTED_URLS[mode]}/${coordinates}`, {
+          sources: batch.map((_, j) => j).join(';'),
+          destinations: goal.map((_, k) => batch.length + k).join(';'),
+          annotations: 'duration',
         });
-        batch.forEach((listing, j) => {
-          const seconds = response.data.durations?.[j]?.[0];
-          times.set(listing, seconds == null ? null : Math.round(seconds / 60));
-        });
+        batch.forEach((listing, j) =>
+          goal.forEach((d, k) => {
+            const seconds = response.data.durations?.[j]?.[k];
+            times.set(route(listing, d), seconds == null ? null : Math.round(seconds / 60));
+          }),
+        );
       } catch (error) {
-        this.logger.warn(`${mode} times to ${d.label} skipped: ${(error as Error).message}`);
+        this.logger.warn(`${mode} times skipped: ${(error as Error).message}`);
         break;
       }
     }
     return times;
+  }
+
+  private async politeGet<T>(url: string, params: Record<string, string>, attempt = 1): Promise<{ data: T }> {
+    try {
+      return await axios.get<T>(url, { params, headers: { 'User-Agent': USER_AGENT }, timeout: 30_000 });
+    } catch (error) {
+      if (!axios.isAxiosError(error) || error.response?.status !== 429 || attempt >= 4) throw error;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 10_000));
+      return this.politeGet(url, params, attempt + 1);
+    }
   }
 
   private async saveDestinations(destinations: Destination[]): Promise<void> {
