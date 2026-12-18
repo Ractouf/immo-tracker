@@ -8,6 +8,6 @@
   </app-filter-bar>
 </app-page-header>
 
-<app-map class="relative z-1 min-h-0 flex-1" [listings]="mapItems" [focusId]="focusId" [zone]="zone" [drawing]="drawingZone" (zoneChange)="setZone($event)" (drawingChange)="drawingZone = $event"
+<app-map class="relative z-1 min-h-0 flex-1" [listings]="mapItems" [focusId]="focusId" [focusRoute]="focusRoute" [zone]="zone" [drawing]="drawingZone" (zoneChange)="setZone($event)" (drawingChange)="drawingZone = $event"
   (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)" (historyOpen)="store.openDetail($event)"
   (listingChange)="store.update($event.listing, $event.patch)" />

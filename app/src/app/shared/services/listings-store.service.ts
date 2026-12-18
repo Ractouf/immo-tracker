@@ -86,8 +86,9 @@ export class ListingsStore {
     }
   }
 
-  showOnMap(listing: Listing): void {
-    window.location.assign(`${PATHS.map}?focus=${encodeURIComponent(listing.id)}`);
+  showOnMap({ listing, route }: { listing: Listing; route?: string }): void {
+    const params = new URLSearchParams({ focus: listing.id, ...(route ? { route } : {}) });
+    window.location.assign(`${PATHS.map}?${params}`);
   }
 
   openMerge(listing: Listing): void {

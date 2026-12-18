@@ -24,6 +24,7 @@ export class MapPage implements OnInit, AfterViewInit {
   filtered: Listing[] = [];
   mapItems: Listing[] = [];
   focusId: string | null = null;
+  focusRoute: string | null = null;
   drawingZone = false;
 
   constructor(
@@ -33,6 +34,9 @@ export class MapPage implements OnInit, AfterViewInit {
   ) { }
 
   ngOnInit(): void {
+    const params = new URLSearchParams(this.location.path().split('?')[1] ?? '');
+    this.focusId = params.get('focus');
+    this.focusRoute = params.get('route');
     this.store.changes.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refresh());
     void this.store.loadAll();
   }
@@ -66,7 +70,8 @@ export class MapPage implements OnInit, AfterViewInit {
 
   private applyUrl(): void {
     const params = new URLSearchParams(this.location.path().split('?')[1] ?? '');
-    this.focusId = params.get('focus');
+    this.focusId = params.get('focus') ?? this.focusId;
+    this.focusRoute = params.get('route') ?? this.focusRoute;
     this.drawingZone = false;
     this.filterBar.readParams(params, this.attributes);
     this.refresh();

@@ -2,14 +2,22 @@ import { HttpClient } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { firstValueFrom } from 'rxjs';
+import { DestinationsService } from '../options/destinations/destinations.service';
+import { Card, ListingPatch, stopRoute, tripRoute } from '../shared/card/card';
+import { transitStops } from '../shared/card/listing-details';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
 import { BRUSSELS_MUNICIPALITIES, BRUSSELS_MUNICIPALITY_CENTERS } from '../shared/constants/municipalities';
-import { Listing, ListingStatus } from '../shared/models/listing.model';
+import { CommuteMode, Destination, Listing, ListingStatus } from '../shared/models/listing.model';
 import { formatArea, formatLength, pathLength, polygonArea } from '../shared/utils/measure';
 import { decodeZone, encodeZone, LatLng } from '../shared/utils/zone';
-import { Card, ListingPatch } from '../shared/card/card';
 
 const BRUSSELS: L.LatLngTuple = [50.8466, 4.3528];
+const ROUTE_URL = 'https://routing.openstreetmap.de';
+const ROUTE_COLOR = '#2563eb';
+const WALK_COLOR = '#6b7280';
+const MODE_ICONS = { transit: 'train-subway', bike: 'bicycle', car: 'car' } as const;
+
+type RouteLine = { points: L.LatLngTuple[]; color: string; dashed?: boolean };
 
 type MeasureMode = 'distance' | 'area';
 
@@ -53,6 +61,7 @@ export class MapView implements AfterViewInit, OnDestroy {
   }
 
   @Input() focusId: string | null = null;
+  @Input() focusRoute: string | null = null;
 
   @Input()
   set drawing(value: boolean) {
@@ -83,10 +92,21 @@ export class MapView implements AfterViewInit, OnDestroy {
   private _listings: Listing[] = [];
   private unlocated: Listing[] = [];
   private map?: L.Map;
+  private readonly routes = new Map<string, RouteLine[] | null>();
+  private destinations: Destination[] = [];
+  activeRoutes = new Set<string>();
   private fitted = false;
   private resizeObserver?: ResizeObserver;
 
-  constructor(private readonly http: HttpClient) { }
+  constructor(
+    private readonly http: HttpClient,
+    private readonly destinationsService: DestinationsService,
+  ) {
+    void destinationsService.all().then((all) => {
+      this.destinations = all;
+      this.render();
+    });
+  }
 
   async ngAfterViewInit(): Promise<void> {
     this.map = L.map(this.mapElement.nativeElement, { zoomControl: false, maxZoom: 20 }).setView(BRUSSELS, 13);
@@ -127,13 +147,22 @@ export class MapView implements AfterViewInit, OnDestroy {
   step(offset: number): void {
     const index = (this.group.indexOf(this.selected!) + offset + this.group.length) % this.group.length;
     this.selected = this.group[index];
+    this.activeRoutes = new Set();
   }
 
   communeName(postalCode: string | null): string {
     return (postalCode && BRUSSELS_MUNICIPALITIES[postalCode]) ?? postalCode ?? '';
   }
 
+  toggleRoute(key: string): void {
+    const next = new Set(this.activeRoutes);
+    if (!next.delete(key)) next.add(key);
+    this.activeRoutes = next;
+    this.render();
+  }
+
   private select(listing: Listing | null, group: Listing[] = []): void {
+    if (listing?.id !== this.selected?.id) this.activeRoutes = new Set();
     this.selected = listing;
     this.group = group;
     this.render();
@@ -173,14 +202,108 @@ export class MapView implements AfterViewInit, OnDestroy {
     const focused = this.focusId !== null && this._listings.find((l) => l.id === this.focusId);
     if (!this.fitted && focused) {
       this.fitted = true;
-      this.map.setView([focused.latitude!, focused.longitude!], 18);
+      this.map.setView([focused.latitude!, focused.longitude!], 14);
       this.select(focused);
+      if (this.focusRoute) {
+        this.toggleRoute(this.focusRoute);
+        void this.frameRoute(focused, this.focusRoute);
+      }
       return;
     }
+    this.renderStops();
+    this.renderTrips();
     if (!this.fitted && this._listings.length) {
       this.map.fitBounds(L.latLngBounds(this._listings.map((l) => [l.latitude!, l.longitude!])), { padding: [40, 40] });
       this.fitted = true;
     }
+  }
+
+  private renderStops(): void {
+    const listing = this.selected;
+    if (!listing || listing.latitude == null || listing.longitude == null) return;
+    for (const { label, icon, stop } of transitStops(listing)) {
+      if (stop.lat == null || stop.lon == null) continue;
+      const from: L.LatLngTuple = [listing.latitude, listing.longitude];
+      const to: L.LatLngTuple = [stop.lat, stop.lon];
+      const route = this.activeRoutes.has(stopRoute(label)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, color: ROUTE_COLOR }]), [{ points: [from, to], color: ROUTE_COLOR }]);
+      if (route) this.drawRoute(route, `<i class="fas fa-person-walking"></i> ${stop.walkMinutes} min`);
+      const lines = stop.lines
+        .slice(0, 3)
+        .map((line) => `<span class="rounded px-1 font-semibold" style="background:#${line.color ?? 'e5e7eb'};color:#${line.textColor ?? '374151'}">${line.ref}</span>`)
+        .join('');
+      const html = `<div class="inline-flex w-max -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md bg-white py-0.5 pr-1.5 pl-1 text-xs text-gray-600 shadow ring-1 ring-gray-300"><i class="fas fa-fw fa-${icon}"></i>${lines}</div>`;
+      L.marker([stop.lat, stop.lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), zIndexOffset: 900 })
+        .bindTooltip(`${label} · ${stop.name}`, { direction: 'top', offset: [0, -12] })
+        .addTo(this.markers);
+    }
+  }
+
+  private async frameRoute(listing: Listing, route: string): Promise<void> {
+    const destinations = await this.destinationsService.all();
+    const stop = transitStops(listing).find((t) => stopRoute(t.label) === route)?.stop;
+    const destination = destinations.find((d) => route.startsWith(`trip:${d.id}:`));
+    const target = stop?.lat != null && stop.lon != null ? [stop.lat, stop.lon] : destination ? [destination.lat, destination.lon] : null;
+    if (!target || !this.map) return;
+    this.map.fitBounds(L.latLngBounds([[listing.latitude!, listing.longitude!], target as L.LatLngTuple]), { paddingTopLeft: [60, 60], paddingBottomRight: [380, 60] });
+  }
+
+  private renderTrips(): void {
+    const listing = this.selected;
+    if (!listing || listing.latitude == null || listing.longitude == null) return;
+    const from: L.LatLngTuple = [listing.latitude, listing.longitude];
+    for (const d of this.destinations) {
+      const modes = (['transit', 'bike', 'car'] as const).filter((mode) => this.activeRoutes.has(tripRoute(d.id, mode)));
+      if (!modes.length) continue;
+      const to: L.LatLngTuple = [d.lat, d.lon];
+      const html = `<div class="inline-flex w-max -translate-x-1/2 -translate-y-full items-center gap-1 rounded-md bg-blue-600 px-1.5 py-0.5 text-xs font-semibold text-white shadow"><i class="fas fa-location-dot"></i>${d.label}</div>`;
+      L.marker(to, { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), zIndexOffset: 950 }).bindTooltip(d.address, { direction: 'top', offset: [0, -24] }).addTo(this.markers);
+      const commute = listing.commute?.find((c) => c.destinationId === d.id);
+      for (const mode of modes) {
+        const minutes = mode === 'transit' ? commute?.transitMinutes : mode === 'bike' ? commute?.bikeMinutes : commute?.carMinutes;
+        const straight: RouteLine[] = [{ points: [from, to], color: ROUTE_COLOR, dashed: true }];
+        const route = this.route(`${mode}:${from};${to}`, () => this.tripRoute(mode, d, from, to), straight);
+        if (route) this.drawRoute(route, `<i class="fas fa-${MODE_ICONS[mode]}"></i> ${minutes == null ? '?' : minutes + ' min'}`);
+      }
+    }
+  }
+
+  private async tripRoute(mode: CommuteMode, d: Destination, from: L.LatLngTuple, to: L.LatLngTuple): Promise<RouteLine[]> {
+    if (mode !== 'transit') return [{ points: await this.street(mode, from, to), color: ROUTE_COLOR }];
+    const journey = await this.destinationsService.journey(d.id, from[0], from[1]);
+    if (!journey) throw new Error('no journey');
+    return journey.legs.map((leg) => (leg.ref === null ? { points: leg.points, color: WALK_COLOR, dashed: true } : { points: leg.points, color: `#${leg.color ?? '2563eb'}` }));
+  }
+
+  private drawRoute(lines: RouteLine[], label: string): void {
+    for (const line of lines) {
+      L.polyline(line.points, { color: line.color, weight: 4, opacity: 0.8, dashArray: line.dashed ? '4 8' : undefined, interactive: false }).addTo(this.markers);
+    }
+    const points = lines.flatMap((line) => line.points);
+    L.tooltip({ permanent: true, direction: 'right', offset: [6, 0], className: 'font-semibold' })
+      .setLatLng(points[Math.floor(points.length / 2)])
+      .setContent(label)
+      .addTo(this.markers);
+  }
+
+  private route(key: string, load: () => Promise<RouteLine[]>, fallback: RouteLine[]): RouteLine[] | null {
+    if (this.routes.has(key)) return this.routes.get(key)!;
+    this.routes.set(key, null);
+    load()
+      .then((lines) => this.routes.set(key, lines))
+      .catch(() => this.routes.set(key, fallback))
+      .finally(() => this.render());
+    return null;
+  }
+
+  private async street(profile: 'foot' | 'bike' | 'car', from: L.LatLngTuple, to: L.LatLngTuple): Promise<L.LatLngTuple[]> {
+    const response = await firstValueFrom(
+      this.http.get<{ routes?: { geometry: { coordinates: [number, number][] } }[] }>(`${ROUTE_URL}/routed-${profile}/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}`, {
+        params: { overview: 'full', geometries: 'geojson' },
+      }),
+    );
+    const coordinates = response.routes?.[0]?.geometry.coordinates;
+    if (!coordinates) throw new Error('no route');
+    return [from, ...coordinates.map(([lon, lat]): L.LatLngTuple => [lat, lon]), to];
   }
 
   private onMapClick(e: L.LeafletMouseEvent): void {
