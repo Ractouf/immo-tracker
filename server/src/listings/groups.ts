@@ -17,6 +17,14 @@ export function mergeGroups(all: Listing[], keepGroupId: string, mergeGroupId: s
   }
 }
 
+export function markDifferent(all: Listing[], a: Listing, b: Listing): void {
+  const membersA = all.filter((l) => l.groupId === a.groupId);
+  const membersB = all.filter((l) => l.groupId === b.groupId);
+  for (const [members, others] of [[membersA, membersB], [membersB, membersA]]) {
+    for (const member of members) member.splitFrom = [...new Set([...(member.splitFrom ?? []), ...others.map((o) => o.id)])];
+  }
+}
+
 export function splitFromGroup(all: Listing[], listing: Listing): void {
   const others = all.filter((l) => l !== listing && l.groupId === listing.groupId);
   if (listing.groupId === listing.id) for (const member of others) member.groupId = others[0].id;

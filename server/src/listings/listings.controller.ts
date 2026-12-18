@@ -24,6 +24,11 @@ export class ListingsController {
     return this.listingsService.merge(body.keepId, body.mergeId);
   }
 
+  @Post('different')
+  markDifferent(@Body() body: { aId: string; bId: string }) {
+    return this.listingsService.markDifferent(body.aId, body.bId);
+  }
+
   @Post('unmerge')
   unmerge(@Body() body: { id: string }) {
     return this.listingsService.unmerge(body.id);

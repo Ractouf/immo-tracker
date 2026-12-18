@@ -39,6 +39,10 @@ export class ListingsService {
     return firstValueFrom(this.http.post<Listing>(`${BASE_URL}/merge`, { keepId, mergeId }));
   }
 
+  markDifferent(aId: string, bId: string): Promise<void> {
+    return firstValueFrom(this.http.post<void>(`${BASE_URL}/different`, { aId, bId }));
+  }
+
   unmerge(id: string): Promise<void> {
     return firstValueFrom(this.http.post<void>(`${BASE_URL}/unmerge`, { id }));
   }

@@ -8,11 +8,12 @@ import { PATHS } from './shared/constants/paths';
 import { ListingModals } from './shared/listing-modals/listing-modals';
 import { Loading } from './shared/loading/loading';
 import { Sidebar } from './shared/sidebar/sidebar';
+import { DuplicatesPage } from './duplicates/duplicates-page';
 import { VisitsPage } from './visits/visits-page';
 
 @Component({
   selector: 'app-root',
-  imports: [Confirm, Listings, VisitsPage, AgenciesPage, MapPage, OptionsPage, ListingModals, Loading, Sidebar],
+  imports: [Confirm, Listings, VisitsPage, DuplicatesPage, AgenciesPage, MapPage, OptionsPage, ListingModals, Loading, Sidebar],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

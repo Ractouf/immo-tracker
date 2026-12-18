@@ -24,6 +24,8 @@ export interface MatchListing {
   description?: string | null;
   firstSeenAt: string;
   removedAt: string | null;
+  splitFrom?: string[];
+  groupHistory?: MatchListing[];
 }
 
 export interface MergeSuggestion<T extends MatchListing = MatchListing> {
@@ -43,7 +45,16 @@ function matcherFor(listing: MatchListing): Matcher {
 }
 
 export function suggestMatches<T extends MatchListing>(source: T, candidates: T[]): MergeSuggestion<T>[] {
-  return matcherFor(source).suggest(source, candidates);
+  return matcherFor(source).suggest(source, candidates.filter((candidate) => !knownDifferent(source, candidate)));
+}
+
+export function knownDifferent(a: MatchListing, b: MatchListing): boolean {
+  const members = (l: MatchListing) => [l, ...(l.groupHistory ?? [])];
+  const ids = (l: MatchListing) => members(l).map((m) => m.id);
+  const apart = (l: MatchListing) => new Set(members(l).flatMap((m) => m.splitFrom ?? []));
+  const apartFromA = apart(a);
+  const apartFromB = apart(b);
+  return ids(b).some((id) => apartFromA.has(id)) || ids(a).some((id) => apartFromB.has(id));
 }
 
 export function isPossibleMatch(source: MatchListing, candidate: MatchListing): boolean {

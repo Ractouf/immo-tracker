@@ -176,6 +176,7 @@ export interface Listing extends Partial<ListingDetails> {
   removedAt: string | null;
   groupId: string;
   groupHistory?: Listing[];
+  splitFrom?: string[];
   toVisit: boolean;
   reviewedAt?: string | null;
   visit?: Visit | null;

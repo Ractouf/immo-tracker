@@ -7,6 +7,13 @@ import { isOtherProperty, suggestMatches } from '@merge-match';
 import { ListingsService } from './listings.service';
 import { SearchesService } from './searches.service';
 
+export interface DuplicatePair {
+  a: Listing;
+  b: Listing;
+  score: number;
+  reasons: string[];
+}
+
 const EMPTY_LISTS = (): Record<ListingCategory, Listing[]> => ({ pending: [], oui: [], peutetre: [], non: [], removed: [] });
 
 @Injectable({ providedIn: 'root' })
@@ -15,6 +22,7 @@ export class ListingsStore {
   loading = false;
   readonly changes = new Subject<void>();
 
+  duplicates: DuplicatePair[] = [];
   mergeSource: Listing | null = null;
   mergeCandidates: Listing[] = [];
   detail: { listing: Listing; canUnlink: boolean } | null = null;
@@ -103,11 +111,17 @@ export class ListingsStore {
 
   private countSuggestions(): void {
     const all = this.all;
+    const pairs = new Map<string, DuplicatePair>();
     for (const listing of all) {
       listing.agencyNames = [...new Set([listing, ...(listing.groupHistory ?? [])].map((l) => l.agencyName).filter((name): name is string => !!name))];
       const suggestions = suggestMatches(listing, all.filter((l) => isOtherProperty(listing, l)));
       listing.suggestionCount = suggestions.length;
       listing.bestSuggestionScore = suggestions[0]?.score;
+      for (const { listing: other, score, reasons } of suggestions) {
+        const key = [listing.groupId, other.groupId].sort().join('|');
+        if ((pairs.get(key)?.score ?? -1) < score) pairs.set(key, { a: listing, b: other, score, reasons });
+      }
     }
+    this.duplicates = [...pairs.values()].sort((x, y) => y.score - x.score);
   }
 }

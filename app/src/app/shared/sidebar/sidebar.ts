@@ -12,6 +12,7 @@ export class Sidebar {
   readonly items = [
     { path: PATHS.listings, label: 'Annonces', icon: 'house' },
     { path: PATHS.visits, label: 'Visites', icon: 'calendar-check' },
+    { path: PATHS.duplicates, label: 'Doublons', icon: 'clone' },
     { path: PATHS.agencies, label: 'Agences', icon: 'building' },
     { path: PATHS.map, label: 'Carte', icon: 'map-location-dot' },
     { path: PATHS.options, label: 'Options', icon: 'gear' },

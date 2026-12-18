@@ -55,6 +55,16 @@ export class ListingsService {
     });
   }
 
+  markDifferent(aId: string, bId: string): Promise<void> {
+    return this.store.update((all) => {
+      const a = all.find((l) => l.id === aId);
+      const b = all.find((l) => l.id === bId);
+      if (!a || !b) throw new Error('Annonce introuvable');
+      if (a.groupId === b.groupId) throw new Error('Ces annonces sont déjà fusionnées');
+      markDifferent(all, a, b);
+    });
+  }
+
   unmerge(id: string): Promise<void> {
     return this.store.update((all) => {
       const listing = all.find((l) => l.id === id);
