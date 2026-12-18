@@ -1,0 +1,32 @@
+<div class="flex flex-col gap-4">
+  @for (destination of destinations; track destination.id) {
+    <div class="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+      <div>
+        <div class="font-medium text-gray-900">{{ destination.label }}</div>
+        <div class="text-sm text-gray-500">{{ destination.address }}</div>
+      </div>
+      <button type="button" class="secondary" title="Supprimer" [disabled]="busy" (click)="remove(destination)"><i class="fas fa-trash"></i></button>
+    </div>
+  } @empty {
+    <p class="text-sm text-gray-400">Aucune destination.</p>
+  }
+
+  <form #form="ngForm" class="flex flex-col gap-4" autocomplete="off" (ngSubmit)="add(form)">
+    <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      <div class="field">
+        <label for="destinationLabel">Nom*</label>
+        <input type="text" id="destinationLabel" name="destinationLabel" placeholder="Ex. Bureau" [(ngModel)]="label" required pattern=".*\S.*">
+      </div>
+      <div class="field">
+        <label for="destinationAddress">Adresse*</label>
+        <input type="text" id="destinationAddress" name="destinationAddress" placeholder="Rue, numéro, commune" [(ngModel)]="address" required pattern=".*\S.*">
+      </div>
+    </div>
+    @if (error) {
+      <p class="text-sm text-red-600">{{ error }}</p>
+    }
+    <div class="flex justify-end">
+      <button type="submit" class="primary" [disabled]="busy || form.invalid">{{ busy ? 'Calcul des trajets…' : 'Ajouter' }}</button>
+    </div>
+  </form>
+</div>

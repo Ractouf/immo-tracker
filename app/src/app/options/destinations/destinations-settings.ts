@@ -1,21 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Modal } from '../shared/modal/modal';
-import { Destination } from '../shared/models/listing.model';
-import { DestinationsService } from '../shared/services/destinations.service';
+import { Destination } from '../../shared/models/listing.model';
+import { DestinationsService } from './destinations.service';
 
-/** The places commute times are computed to (work, school…). */
 @Component({
-  selector: 'app-destinations-modal',
-  imports: [FormsModule, Modal],
-  templateUrl: './destinations-modal.html',
+  selector: 'app-destinations-settings',
+  imports: [FormsModule],
+  templateUrl: './destinations-settings.html',
 })
-export class DestinationsModal {
-  /** Commutes were recomputed: listings need reloading. */
-  @Output() changed = new EventEmitter<void>();
-
-  modalOpen = false;
+export class DestinationsSettings implements OnInit {
   destinations: Destination[] = [];
   label = '';
   address = '';
@@ -24,14 +18,8 @@ export class DestinationsModal {
 
   constructor(private readonly destinationsService: DestinationsService) { }
 
-  async openModal(): Promise<void> {
-    this.modalOpen = true;
-    this.error = null;
+  async ngOnInit(): Promise<void> {
     this.destinations = await this.destinationsService.list();
-  }
-
-  closeModal(): void {
-    this.modalOpen = false;
   }
 
   async add(form: NgForm): Promise<void> {
@@ -53,7 +41,6 @@ export class DestinationsModal {
     try {
       await action();
       this.destinations = await this.destinationsService.list();
-      this.changed.emit();
     } catch (error) {
       this.error = error instanceof HttpErrorResponse && typeof error.error?.message === 'string' ? error.error.message : 'Échec, réessaie.';
     } finally {

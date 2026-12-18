@@ -1,11 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Destination } from '../models/listing.model';
+import { Destination } from '../../shared/models/listing.model';
 
 const BASE_URL = '/api/destinations';
 
-/** Adding or removing a destination recomputes every listing's commutes on the server before answering. */
 @Injectable({ providedIn: 'root' })
 export class DestinationsService {
   constructor(private readonly http: HttpClient) { }

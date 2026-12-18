@@ -7,9 +7,9 @@
     </div>
     @if (group.length) {
       <div class="flex items-center justify-between rounded-lg bg-white shadow px-1 py-1 text-sm text-gray-700">
-        <button type="button" class="icon h-7 w-7" title="Précédente" (click)="step(-1)"><i class="far fa-chevron-left"></i></button>
+        <button type="button" class="icon h-7 w-7" title="Précédente" (click)="step(-1)"><i class="fas fa-chevron-left"></i></button>
         <span>{{ communeName(selected.postalCode) }} {{ group.indexOf(selected) + 1 }}/{{ group.length }}</span>
-        <button type="button" class="icon h-7 w-7" title="Suivante" (click)="step(1)"><i class="far fa-chevron-right"></i></button>
+        <button type="button" class="icon h-7 w-7" title="Suivante" (click)="step(1)"><i class="fas fa-chevron-right"></i></button>
       </div>
     }
   </div>

@@ -2,12 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { firstValueFrom } from 'rxjs';
-import { LISTING_STATUSES } from '../../shared/constants/listing-statuses';
-import { BRUSSELS_MUNICIPALITIES, BRUSSELS_MUNICIPALITY_CENTERS } from '../../shared/constants/municipalities';
-import { Listing, ListingStatus } from '../../shared/models/listing.model';
-import { formatArea, formatLength, pathLength, polygonArea } from '../../shared/utils/measure';
-import { decodeZone, encodeZone, LatLng } from '../../shared/utils/zone';
-import { Card, ListingPatch } from '../card/card';
+import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
+import { BRUSSELS_MUNICIPALITIES, BRUSSELS_MUNICIPALITY_CENTERS } from '../shared/constants/municipalities';
+import { Listing, ListingStatus } from '../shared/models/listing.model';
+import { formatArea, formatLength, pathLength, polygonArea } from '../shared/utils/measure';
+import { decodeZone, encodeZone, LatLng } from '../shared/utils/zone';
+import { Card, ListingPatch } from '../shared/card/card';
 
 const BRUSSELS: L.LatLngTuple = [50.8466, 4.3528];
 
@@ -164,7 +164,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       const icon = L.divIcon({
         className: '',
         iconSize: [0, 0],
-        html: `<div class="w-max -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-gray-500 bg-white/90 px-2 py-0.5 text-xs font-semibold text-gray-700 shadow cursor-pointer ${isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''}" title="Annonces sans adresse précise à ${this.communeName(postalCode)}"><i class="far fa-location-question"></i> ${listings.length} sans adresse</div>`,
+        html: `<div class="w-max -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-gray-500 bg-white/90 px-2 py-0.5 text-xs font-semibold text-gray-700 shadow cursor-pointer ${isSelected ? 'ring-2 ring-offset-1 ring-blue-600 scale-110' : ''}" title="Annonces sans adresse précise à ${this.communeName(postalCode)}"><i class="fas fa-location-dot"></i> ${listings.length} sans adresse</div>`,
       });
       L.marker(center, { icon, zIndexOffset: isSelected ? 1000 : 500 })
         .on('click', () => this.select(listings[0], listings))
@@ -201,7 +201,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       for (const { mode, icon, title } of MEASURE_TOOLS) {
         const button = L.DomUtil.create('a', 'cursor-pointer', bar);
         button.title = title;
-        button.innerHTML = `<i class="far fa-${icon}"></i>`;
+        button.innerHTML = `<i class="fas fa-${icon}"></i>`;
         L.DomEvent.on(button, 'click', (e) => {
           L.DomEvent.stop(e);
           this.toggleMeasure(mode);

@@ -1,21 +1,17 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
-import { Modal } from '../shared/modal/modal';
-import { CostSettings } from '../shared/models/listing.model';
-import { CostsService } from '../shared/services/costs.service';
+import { SaveState } from '../../shared/enums/save-state.enum';
+import { CostSettings } from '../../shared/models/listing.model';
+import { CostsService } from './costs.service';
 
 type Field = { key: keyof CostSettings; label: string; unit: string; step: number };
 
-/** The prices and habits behind each listing's true monthly cost. */
 @Component({
-  selector: 'app-costs-modal',
-  imports: [FormsModule, Modal],
-  templateUrl: './costs-modal.html',
+  selector: 'app-costs-settings',
+  imports: [FormsModule],
+  templateUrl: './costs-settings.html',
 })
-export class CostsModal {
-  /** Totals changed: listings need reloading. */
-  @Output() changed = new EventEmitter<void>();
-
+export class CostsSettings implements OnInit {
   readonly fields: Field[] = [
     { key: 'gasPricePerKwh', label: 'Prix du gaz', unit: '€/kWh', step: 0.01 },
     { key: 'electricityPricePerKwh', label: 'Prix de l’électricité', unit: '€/kWh', step: 0.01 },
@@ -27,24 +23,18 @@ export class CostsModal {
     { key: 'surfaceWhenUnknown', label: 'Surface si inconnue', unit: 'm²', step: 5 },
   ];
 
-  modalOpen = false;
+  readonly SaveState = SaveState;
   settings: CostSettings | null = null;
   defaults: CostSettings | null = null;
-  busy = false;
+  saveState = SaveState.Neutral;
   error: string | null = null;
 
   constructor(private readonly costsService: CostsService) { }
 
-  async openModal(): Promise<void> {
-    this.modalOpen = true;
-    this.error = null;
+  async ngOnInit(): Promise<void> {
     const { settings, defaults } = await this.costsService.get();
     this.settings = { ...settings };
     this.defaults = defaults;
-  }
-
-  closeModal(): void {
-    this.modalOpen = false;
   }
 
   reset(): void {
@@ -52,17 +42,16 @@ export class CostsModal {
   }
 
   async save(form: NgForm): Promise<void> {
-    if (!this.settings || form.invalid || this.busy) return;
-    this.busy = true;
+    if (!this.settings || form.invalid || this.saveState === SaveState.Loading) return;
+    this.saveState = SaveState.Loading;
     this.error = null;
     try {
       await this.costsService.save(this.settings);
-      this.changed.emit();
-      this.modalOpen = false;
+      this.saveState = SaveState.Ok;
     } catch {
+      this.saveState = SaveState.Error;
       this.error = 'Échec, réessaie.';
-    } finally {
-      this.busy = false;
     }
+    setTimeout(() => (this.saveState = SaveState.Neutral), 1500);
   }
 }
