@@ -1,0 +1,29 @@
+@layer components {
+  .switch {
+    --n: 1;
+    --i: 0;
+    @apply relative grid h-9 shrink-0 auto-cols-fr grid-flow-col gap-1 rounded-lg border border-blue-100 bg-gradient-to-r from-blue-50 to-gray-50 p-1;
+
+    &::before {
+      content: '';
+      @apply absolute top-1 bottom-1 left-1 rounded-md bg-gradient-to-r from-blue-600 to-blue-500 shadow-sm transition-transform duration-200 ease-out;
+      width: calc((100% - 0.5rem - (var(--n) - 1) * 0.25rem) / var(--n));
+      transform: translateX(calc(var(--i) * (100% + 0.25rem)));
+    }
+
+    &:has(> .option:nth-child(2):last-child) { --n: 2; }
+    &:has(> .option:nth-child(3):last-child) { --n: 3; }
+    &:has(> .option:nth-child(4):last-child) { --n: 4; }
+    &:has(> .option:nth-child(2).current) { --i: 1; }
+    &:has(> .option:nth-child(3).current) { --i: 2; }
+    &:has(> .option:nth-child(4).current) { --i: 3; }
+
+    .option {
+      @apply relative flex items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-semibold text-gray-700 cursor-pointer transition-colors duration-200 hover:text-gray-900;
+
+      &.current {
+        @apply text-white hover:text-white;
+      }
+    }
+  }
+}
