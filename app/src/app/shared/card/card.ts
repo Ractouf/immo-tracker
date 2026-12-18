@@ -73,8 +73,9 @@ export class Card {
     this.priceSpread = priceSpread(value, this.locale, this.sourcesService.labelOf);
     this.tags = listingTags(value, this.locale);
     this.transit = transitStops(value).map((t) => ({ ...t, chip: this.sanitizer.bypassSecurityTrustHtml(stopChipContent(t.icon, t.stop)) }));
-    const live = [value, ...(value.groupHistory ?? [])].filter((l) => !l.removedAt);
-    this.sourceLinks = [...new Map(live.map((l) => [l.source, { label: this.sourcesService.label(l.source), url: l.url }])).values()];
+    const members = [value, ...(value.groupHistory ?? [])];
+    const live = members.filter((l) => !l.removedAt);
+    this.sourceLinks = [...new Map((live.length ? live : members).map((l) => [l.source, { label: this.sourcesService.label(l.source), url: l.url }])).values()];
     this.refreshSearches();
   }
   @Input({ required: true }) mode!: CardMode;
