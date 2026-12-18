@@ -121,17 +121,8 @@
         @if (transit.length) {
           <div class="flex flex-wrap gap-1.5">
             @for (t of transit; track t.label) {
-              <span class="inline-flex items-center gap-1 rounded-md bg-white py-0.5 pr-1.5 pl-1 ring-1" [title]="t.stop.name"
-                [ngClass]="activeRoutes.has(stopRoute(t.label)) ? 'ring-2 ring-blue-500' : 'ring-gray-200'" [class.cursor-pointer]="routesClickable" (click)="openRoute(stopRoute(t.label))">
-                <i class="fas fa-fw" [ngClass]="'fa-' + t.icon"></i>
-                @for (line of t.stop.lines.slice(0, 3); track line.ref) {
-                  <span class="rounded px-1 font-semibold" [style.background]="'#' + (line.color ?? 'e5e7eb')" [style.color]="'#' + (line.textColor ?? '374151')">{{ line.ref }}</span>
-                }
-                @if (t.stop.lines.length > 3) {
-                  <span class="text-gray-400">+{{ t.stop.lines.length - 3 }}</span>
-                }
-                <span class="text-gray-500">{{ t.stop.walkMinutes }} min</span>
-              </span>
+              <span [class]="stopChipClass" [title]="t.stop.name" [innerHTML]="t.chip"
+                [ngClass]="activeRoutes.has(stopRoute(t.label)) ? 'ring-2 ring-blue-500' : 'ring-gray-200'" [class.cursor-pointer]="routesClickable" (click)="openRoute(stopRoute(t.label))"></span>
             }
           </div>
         }

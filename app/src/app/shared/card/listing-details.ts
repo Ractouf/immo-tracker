@@ -80,6 +80,20 @@ export const TRANSIT_MODES = [
   { key: 'bus', label: 'Bus', icon: 'bus' },
 ] as const;
 
+export const STOP_CHIP_CLASS = 'inline-flex w-max items-center gap-1 rounded-md bg-white py-0.5 pr-1.5 pl-1 text-xs text-gray-600 ring-1';
+
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+export function stopChipContent(icon: string, stop: NearbyStop, withMinutes = true): string {
+  const lines = stop.lines
+    .slice(0, 3)
+    .map((line) => `<span class="rounded px-1 font-semibold" style="background:#${line.color ?? 'e5e7eb'};color:#${line.textColor ?? '374151'}">${escapeHtml(line.ref)}</span>`)
+    .join('');
+  const more = stop.lines.length > 3 ? `<span class="text-gray-400">+${stop.lines.length - 3}</span>` : '';
+  const minutes = withMinutes ? `<span class="text-gray-500">${formatMinutes(stop.walkMinutes)}</span>` : '';
+  return `<i class="fas fa-fw fa-${icon}"></i>${lines}${more}${minutes}`;
+}
+
 export function transitStops(listing: Listing): { label: string; icon: string; stop: NearbyStop }[] {
   const transit = listing.transit;
   if (!transit) return [];

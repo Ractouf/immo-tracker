@@ -4,7 +4,7 @@ import * as L from 'leaflet';
 import { firstValueFrom } from 'rxjs';
 import { DestinationsService } from '../options/destinations/destinations.service';
 import { Card, ListingPatch, stopRoute, tripRoute } from '../shared/card/card';
-import { transitStops } from '../shared/card/listing-details';
+import { STOP_CHIP_CLASS, stopChipContent, transitStops } from '../shared/card/listing-details';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
 import { BRUSSELS_MUNICIPALITY_CENTERS, municipalityLabel } from '../shared/constants/municipalities';
 import { CommunePipe } from '../shared/pipes/commune.pipe';
@@ -229,11 +229,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       const to: L.LatLngTuple = [stop.lat, stop.lon];
       const route = this.activeRoutes.has(stopRoute(label)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, className: ROUTE_CLASS }]), [{ points: [from, to], className: ROUTE_CLASS }]);
       if (route) this.drawRoute(route, `<i class="fas fa-person-walking"></i> ${formatMinutes(stop.walkMinutes)}`);
-      const lines = stop.lines
-        .slice(0, 3)
-        .map((line) => `<span class="rounded px-1 font-semibold" style="background:#${line.color ?? 'e5e7eb'};color:#${line.textColor ?? '374151'}">${line.ref}</span>`)
-        .join('');
-      const html = `<div class="inline-flex w-max -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-md bg-white py-0.5 pr-1.5 pl-1 text-xs text-gray-600 shadow ring-1 ring-gray-300"><i class="fas fa-fw fa-${icon}"></i>${lines}</div>`;
+      const html = `<div class="${STOP_CHIP_CLASS} -translate-x-1/2 -translate-y-1/2 shadow ring-gray-300">${stopChipContent(icon, stop, false)}</div>`;
       L.marker([stop.lat, stop.lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), zIndexOffset: 900 })
         .bindTooltip(`${label} · ${stop.name}`, { direction: 'top', offset: [0, -12] })
         .addTo(this.markers);

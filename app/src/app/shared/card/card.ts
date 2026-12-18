@@ -18,7 +18,8 @@ import { Price } from './price/price';
 import { SearchesService } from '../services/searches.service';
 import { SourcesService } from '../services/sources.service';
 import { DestinationsService } from '../../options/destinations/destinations.service';
-import { PriceSpread, chargesCover, costTooltip, listingTags, priceSpread, transitStops } from './listing-details';
+import { PriceSpread, STOP_CHIP_CLASS, chargesCover, costTooltip, listingTags, priceSpread, stopChipContent, transitStops } from './listing-details';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { propertyPriceHistory } from '../utils/price-history';
 
 export interface ListingPatch {
@@ -71,7 +72,7 @@ export class Card {
     this.costTooltip = costTooltip(value, this.locale);
     this.priceSpread = priceSpread(value, this.locale, this.sourcesService.labelOf);
     this.tags = listingTags(value, this.locale);
-    this.transit = transitStops(value);
+    this.transit = transitStops(value).map((t) => ({ ...t, chip: this.sanitizer.bypassSecurityTrustHtml(stopChipContent(t.icon, t.stop)) }));
     const live = [value, ...(value.groupHistory ?? [])].filter((l) => !l.removedAt);
     this.sourceLinks = [...new Map(live.map((l) => [l.source, { label: this.sourcesService.label(l.source), url: l.url }])).values()];
     this.refreshSearches();
@@ -95,7 +96,8 @@ export class Card {
   costTooltip = '';
   priceSpread: PriceSpread | null = null;
   tags: string[] = [];
-  transit: ReturnType<typeof transitStops> = [];
+  transit: (ReturnType<typeof transitStops>[number] & { chip: SafeHtml })[] = [];
+  readonly stopChipClass = STOP_CHIP_CLASS;
   sourceLinks: { label: string; url: string }[] = [];
   onlineSince = '';
   showHistory = false;
@@ -111,6 +113,7 @@ export class Card {
     @Inject(LOCALE_ID) private readonly locale: string,
     destroyRef: DestroyRef,
     destinationsService: DestinationsService,
+    private readonly sanitizer: DomSanitizer,
   ) {
     void destinationsService.all().then((all) => (this.preferred = new Map(all.map((d) => [d.id, d.preferred ?? []]))));
     searchesService.changes.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshSearches());
