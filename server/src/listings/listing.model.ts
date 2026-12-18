@@ -6,6 +6,7 @@ export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
 
 export type { ListingSource };
 export type ListingTransaction = 'for-sale' | 'for-rent';
+export type RemovedReason = 'sold' | 'offline';
 
 export interface ListingPatch {
   status?: ListingStatus;
@@ -151,6 +152,7 @@ export interface Listing extends Partial<ListingDetails> {
   updatedAt: string | null;
   status: ListingStatus;
   removedAt: string | null;
+  removedReason?: RemovedReason;
   groupId: string;
   splitFrom?: string[];
   groupHistory?: Listing[];

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { readChargesCover } from '../listings/charges';
-import type { FetchedDetails, FetchedListing, ListingTransaction } from '../listings/listing.model';
+import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.model';
 import type { ListingSearch } from '../listings/search.model';
 import { mapWithConcurrency } from '../utils/concurrency';
 import { SearchResult, SourceAdapter, bool, listingId, num, shortDescription, str } from './source';
@@ -84,12 +84,13 @@ export class ImmowebSource implements SourceAdapter {
     return { listings, complete };
   }
 
-  async isGone(url: string): Promise<boolean> {
+  async isGone(url: string): Promise<RemovedReason | null> {
     try {
       const response = await axios.get<string>(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
-      return response.status === 404 || response.status === 410 || response.data.includes('"isSoldOrRented":true');
+      if (response.status === 404 || response.status === 410) return 'offline';
+      return response.data.includes('"isSoldOrRented":true') ? 'sold' : null;
     } catch {
-      return false;
+      return null;
     }
   }
 

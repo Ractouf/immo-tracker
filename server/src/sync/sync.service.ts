@@ -140,6 +140,7 @@ export class SyncService {
         lastSeenAt: now,
         updatedAt: priceChanged || reappeared ? now : current.updatedAt,
         removedAt: null,
+        removedReason: undefined,
         searchIds: unique([...(current.searchIds ?? []), ...searchIds]),
         priceHistory: priceChanged ? [...current.priceHistory, { date: now, price: item.price! }] : current.priceHistory,
       });
@@ -173,18 +174,28 @@ export class SyncService {
     const gone = await mapWithConcurrency(missing, 3, (l) => this.sources.of(l.source).isGone(l.url));
     let disparues = 0;
     for (const [index, listing] of missing.entries()) {
-      if (!gone[index]) continue;
+      const reason = gone[index];
+      if (!reason) continue;
       listing.removedAt = now;
+      listing.removedReason = reason;
       listing.updatedAt = now;
       disparues += 1;
     }
     return { disparues, shortSources: unique(shortRuns.map((run) => run.adapter.source)) };
   }
 
+  private async classifyRemovals(all: Listing[]): Promise<number> {
+    const liveGroups = new Set(all.filter((l) => !l.removedAt).map((l) => l.groupId));
+    const unknown = all.filter((l) => l.removedAt && !l.removedReason && liveGroups.has(l.groupId) && this.sources.find(l.source));
+    const reasons = await mapWithConcurrency(unknown, 3, (l) => this.sources.of(l.source).isGone(l.url));
+    unknown.forEach((listing, index) => (listing.removedReason = reasons[index] ?? 'offline'));
+    return unknown.length;
+  }
+
   private async enrich(all: Listing[]): Promise<{ detailsFilled: number; detailsFailed: number; transit: number }> {
-    const { filled, failed } = await this.fillDetails(all);
-    const transit = await this.fillTransit(all);
-    await this.commute.fill(all).catch((error: Error) => this.logger.warn(`Commutes skipped: ${error.message}`));
+    const { filled, failed } = await this.timed('Details', () => this.fillDetails(all), (r) => `${r.filled}/${r.filled + r.failed} read`);
+    const transit = await this.timed('Transit stops', () => this.fillTransit(all), (n) => `${n} listing(s)`);
+    await this.timed('Commutes', () => this.commute.fill(all), (n) => `${n} listing(s)`).catch((error: Error) => this.logger.warn(`Commutes skipped: ${error.message}`));
     return { detailsFilled: filled, detailsFailed: failed, transit };
   }
 

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { Agent } from 'https';
 import { readChargesCover } from '../listings/charges';
-import type { FetchedDetails, FetchedListing, ListingTransaction } from '../listings/listing.model';
+import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.model';
 import type { ListingSearch, SearchPropertyType } from '../listings/search.model';
 import { mapWithConcurrency } from '../utils/concurrency';
 import { BROWSER_USER_AGENT, SearchResult, SourceAdapter, listingId, shortDescription } from './source';
@@ -90,11 +90,11 @@ export class ImmovlanSource implements SourceAdapter {
     return page && toDetails(page, price);
   }
 
-  async isGone(url: string): Promise<boolean> {
+  async isGone(url: string): Promise<RemovedReason | null> {
     try {
-      return (await this.fetchListingPage(url)) === null;
+      return (await this.fetchListingPage(url)) === null ? 'offline' : null;
     } catch {
-      return false;
+      return null;
     }
   }
 

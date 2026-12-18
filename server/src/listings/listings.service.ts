@@ -117,6 +117,8 @@ function groupAndRepresent(all: Listing[], settings: CostSettings, sources: Sour
     }
     const groupHistory = members.filter((m) => m !== representative).sort((a, b) => a.firstSeenAt.localeCompare(b.firstSeenAt));
     filled.trueCost = trueCost(filled, settings, live.filter((m) => m !== representative), (source) => sources.label(source));
+    const sold = members.find((m) => m.removedReason === 'sold');
+    if (sold && !filled.removedAt) Object.assign(filled, { removedAt: sold.removedAt, removedReason: sold.removedReason });
     return groupHistory.length > 0 ? { ...filled, groupHistory } : filled;
   });
 }
