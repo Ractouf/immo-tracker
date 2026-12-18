@@ -124,16 +124,16 @@ export class Listings implements OnInit, AfterViewInit {
     this.setSyncMessage(null);
     try {
       const summary = await this.listingsService.sync(searches);
+      await this.store.loadAll();
       this.setSyncMessage(
         `${summary.nouvelles} nouvelle(s), ${summary.misesAJour} mise(s) à jour, ${summary.disparues} disparue(s)` +
           (summary.fusionnees ? `, ${summary.fusionnees} fusionnée(s)` : '') +
-          ` - ${summary.total} annonces suivies au total.` +
+          ` - ${this.store.visibleAll().length} annonces suivies au total.` +
           (summary.failedSources?.length ? ` Échec sur : ${summary.failedSources.map((s) => this.sourcesService.label(s)).join(', ')}.` : '') +
           (summary.shortSources?.length
             ? ` Beaucoup moins de résultats que d’habitude sur ${summary.shortSources.map((s) => this.sourcesService.label(s)).join(', ')} : aucune annonce marquée disparue, vérifie ta recherche.`
             : ''),
       );
-      await this.store.loadAll();
       this.syncState = SaveState.Ok;
     } catch {
       this.setSyncMessage('Erreur pendant la synchronisation, vérifie que le serveur tourne.');

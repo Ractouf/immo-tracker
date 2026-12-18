@@ -180,7 +180,6 @@ export interface SyncSummary {
   misesAJour: number;
   disparues: number;
   fusionnees: number;
-  total: number;
   failedSources?: ListingSource[];
   shortSources?: ListingSource[];
 }

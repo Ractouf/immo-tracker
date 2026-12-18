@@ -195,7 +195,6 @@ export interface SyncSummary {
   fusionnees: number;
   failedSources?: ListingSource[];
   shortSources?: ListingSource[];
-  total: number;
 }
 
 export interface MunicipalityCount {
