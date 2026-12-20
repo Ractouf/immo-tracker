@@ -1,0 +1,14 @@
+{
+  "id": "example-search",
+  "name": "Appartements à louer",
+  "active": true,
+  "transaction": "for-rent",
+  "propertyType": "apartment",
+  "postalCodes": [
+    "1000",
+    "1050"
+  ],
+  "minPrice": null,
+  "maxPrice": 1200,
+  "minBedroomCount": 1
+}

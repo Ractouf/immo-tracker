@@ -40,6 +40,21 @@ CARTO_API_KEY=your-key
 
 Restart the backend after changing it.
 
+### Claude (optional)
+
+`mcp/` is an MCP server that lets Claude read your listings and sort the new ones with your own rules. Needs Node.js 22.18 or later, and the backend running.
+
+```bash
+cd mcp && npm install
+
+# Back at the root of the project
+cd .. && claude mcp add --scope user immo-tracker -- node "$(pwd)/mcp/src/index.ts"
+```
+
+Then ask Claude to sort your listings. It asks for your criteria the first time and keeps them in `triage-criteria.md`. Its decisions go to **Maybe** or **No** with a short reason in the note; **Yes** stays your choice.
+
+To let Claude run a sync too, copy `mcp/search.example.json` to `mcp/search.json` and set your search: the app keeps its own searches in the browser, where Claude can't read them. Each sync from Claude first copies `listings.json` to `server/data/backups/` (the last 7 days are kept).
+
 Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data).
 
 Built with Angular (frontend) and NestJS (backend), in TypeScript.
