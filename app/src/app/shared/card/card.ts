@@ -18,7 +18,7 @@ import { Price } from './price/price';
 import { SearchesService } from '../services/searches.service';
 import { SourcesService } from '../services/sources.service';
 import { DestinationsService } from '../../options/destinations/destinations.service';
-import { PriceSpread, STOP_CHIP_CLASS, chargesCover, costTooltip, listingTags, priceSpread, stopChipContent, transitStops } from './listing-details';
+import { PriceSpread, STOP_CHIP_CLASS, chargesCover, costTooltip, listingTags, priceSpread, NEARBY_PANELS, NearbyPanel, NearbyPlace, availablePanels, nearbyShops, resolvePanel, stopChipContent, stopRoute, transitStops, tripRoute } from './listing-details';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { propertyPriceHistory } from '../utils/price-history';
 
@@ -72,7 +72,10 @@ export class Card {
     this.costTooltip = costTooltip(value, this.locale);
     this.priceSpread = priceSpread(value, this.locale, this.sourcesService.labelOf);
     this.tags = listingTags(value, this.locale);
-    this.transit = transitStops(value).map((t) => ({ ...t, chip: this.sanitizer.bypassSecurityTrustHtml(stopChipContent(t.icon, t.stop)) }));
+    this.transit = transitStops(value).map((t) => this.chip(t));
+    this.shops = nearbyShops(value).map((t) => this.chip(t));
+    const available = availablePanels(value);
+    this.panels = NEARBY_PANELS.filter((p) => available.includes(p.id));
     const members = [value, ...(value.groupHistory ?? [])];
     const live = members.filter((l) => !l.removedAt);
     this.sourceLinks = [...new Map((live.length ? live : members).map((l) => [l.source, { label: this.sourcesService.label(l.source), url: l.url }])).values()];
@@ -84,6 +87,8 @@ export class Card {
   @Output() mergeRequest = new EventEmitter<Listing>();
   @Output() routeToggle = new EventEmitter<string>();
   @Input() activeRoutes: ReadonlySet<string> = new Set();
+  @Input() panel: NearbyPanel = 'transport';
+  @Output() panelChange = new EventEmitter<NearbyPanel>();
   @Output() historyOpen = new EventEmitter<Listing>();
   @Output() showOnMap = new EventEmitter<{ listing: Listing; route?: string }>();
   @Output() listingChange = new EventEmitter<{ listing: Listing; patch: ListingPatch }>();
@@ -97,7 +102,9 @@ export class Card {
   costTooltip = '';
   priceSpread: PriceSpread | null = null;
   tags: string[] = [];
-  transit: (ReturnType<typeof transitStops>[number] & { chip: SafeHtml })[] = [];
+  transit: (NearbyPlace & { chip: SafeHtml })[] = [];
+  shops: (NearbyPlace & { chip: SafeHtml })[] = [];
+  panels: { id: NearbyPanel; label: string }[] = [];
   readonly stopChipClass = STOP_CHIP_CLASS;
   sourceLinks: { label: string; url: string }[] = [];
   onlineSince = '';
@@ -246,6 +253,19 @@ export class Card {
 
   readonly stopRoute = stopRoute;
 
+  get shownPanel(): NearbyPanel | null {
+    return resolvePanel(this.listing, this.panel);
+  }
+
+  selectPanel(panel: NearbyPanel): void {
+    this.panel = panel;
+    this.panelChange.emit(panel);
+  }
+
+  private chip(place: NearbyPlace): NearbyPlace & { chip: SafeHtml } {
+    return { ...place, chip: this.sanitizer.bypassSecurityTrustHtml(stopChipContent(place.icon, place.stop)) };
+  }
+
   directionsUrl(commute: ListingCommute, travelmode: 'transit' | 'bicycling' | 'driving'): string {
     const [, to] = (commute.route ?? '').split(';');
     const [lon, lat] = (to ?? '').split(',');
@@ -264,6 +284,3 @@ export class Card {
   }
 }
 
-export const stopRoute = (label: string) => `stop:${label}`;
-
-export const tripRoute = (destinationId: string, mode: CommuteMode) => `trip:${destinationId}:${mode}`;

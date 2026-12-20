@@ -1,5 +1,5 @@
 import { HEATING_LABELS, label } from '../constants/listing-details';
-import { Listing, NearbyStop } from '../models/listing.model';
+import { CommuteMode, Listing, NearbyShop, NearbyStop } from '../models/listing.model';
 import { formatDate } from '@angular/common';
 import { DATE_FORMATS } from '../constants/date-formats';
 import { formatMinutes } from '../pipes/minutes.pipe';
@@ -94,9 +94,77 @@ export function stopChipContent(icon: string, stop: NearbyStop, withMinutes = tr
   return `<i class="fas fa-fw fa-${icon}"></i>${lines}${more}${minutes}`;
 }
 
-export function transitStops(listing: Listing): { label: string; icon: string; stop: NearbyStop }[] {
+const SUPERMARKET_COLORS: Record<string, { color: string; textColor: string }> = {
+  Colruyt: { color: 'f37021', textColor: 'ffffff' },
+  Okay: { color: 'e4002b', textColor: 'ffffff' },
+  'Louis Delhaize': { color: '0072bc', textColor: 'ffffff' },
+  Delhaize: { color: 'e2001a', textColor: 'ffffff' },
+  Carrefour: { color: '004e9f', textColor: 'ffffff' },
+  Aldi: { color: '00005f', textColor: 'ffffff' },
+  Lidl: { color: '0050aa', textColor: 'fff000' },
+  Spar: { color: '008f3c', textColor: 'ffffff' },
+  Intermarché: { color: 'e2001a', textColor: 'ffffff' },
+  'Bio-Planet': { color: '7ab51d', textColor: 'ffffff' },
+  'Albert Heijn': { color: '00a0e2', textColor: 'ffffff' },
+  Match: { color: 'e30613', textColor: 'ffffff' },
+  Cora: { color: 'e2001a', textColor: 'ffffff' },
+  Jumbo: { color: 'ffd100', textColor: '1f2937' },
+  Färm: { color: '2f6f3e', textColor: 'ffffff' },
+};
+
+export const stopRoute = (id: string) => `stop:${id}`;
+
+export const tripRoute = (destinationId: string, mode: CommuteMode) => `trip:${destinationId}:${mode}`;
+
+export type NearbyPanel = 'transport' | 'trips' | 'shops';
+
+export const NEARBY_PANELS: { id: NearbyPanel; label: string }[] = [
+  { id: 'transport', label: 'Transports' },
+  { id: 'trips', label: 'Trajets' },
+  { id: 'shops', label: 'Commerces' },
+];
+
+export function availablePanels(listing: Listing): NearbyPanel[] {
+  const has: Record<NearbyPanel, boolean> = { transport: transitStops(listing).length > 0, trips: !!listing.commute?.length, shops: nearbyShops(listing).length > 0 };
+  return NEARBY_PANELS.map((p) => p.id).filter((id) => has[id]);
+}
+
+export function resolvePanel(listing: Listing, panel: NearbyPanel): NearbyPanel | null {
+  const available = availablePanels(listing);
+  return available.includes(panel) ? panel : (available[0] ?? null);
+}
+
+export function panelOfRoute(route: string): NearbyPanel {
+  if (route.startsWith('trip:')) return 'trips';
+  return TRANSIT_MODES.some(({ key }) => route === stopRoute(key)) ? 'transport' : 'shops';
+}
+
+export type NearbyPlace = { id: string; label: string; icon: string; stop: NearbyStop };
+
+export function nearbyShops(listing: Listing): NearbyPlace[] {
+  const shops = listing.shops;
+  if (!shops) return [];
+  const supermarkets = (shops.supermarkets ?? []).map((shop, index) => ({
+    id: `supermarket-${index}`,
+    label: shop.brand ?? 'Supermarché',
+    icon: 'cart-shopping',
+    stop: { ...shop, lines: shop.brand ? [{ ref: shop.brand, ...(SUPERMARKET_COLORS[shop.brand] ?? { color: null, textColor: null }) }] : [] },
+  }));
+  const single = (id: string, label: string, icon: string, shop: NearbyShop | null | undefined): NearbyPlace[] => (shop ? [{ id, label, icon, stop: { ...shop, lines: [] } }] : []);
+  return [...supermarkets, ...single('bakery', 'Boulangerie', 'bread-slice', shops.bakery), ...single('butcher', 'Boucherie', 'drumstick-bite', shops.butcher)];
+}
+
+export function nearbyPlaces(listing: Listing): NearbyPlace[] {
+  return [...transitStops(listing), ...nearbyShops(listing)];
+}
+
+export function panelPlaces(listing: Listing, panel: NearbyPanel | null): NearbyPlace[] {
+  return panel === 'transport' ? transitStops(listing) : panel === 'shops' ? nearbyShops(listing) : [];
+}
+
+export function transitStops(listing: Listing): NearbyPlace[] {
   const transit = listing.transit;
   if (!transit) return [];
-  return TRANSIT_MODES.flatMap(({ key, label, icon }) => (transit[key] ? [{ label, icon, stop: transit[key] }] : []));
+  return TRANSIT_MODES.flatMap(({ key, label, icon }) => (transit[key] ? [{ id: key, label, icon, stop: transit[key] }] : []));
 }
 

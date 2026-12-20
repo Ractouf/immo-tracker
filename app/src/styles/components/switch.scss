@@ -18,6 +18,14 @@
     &:has(> .option:nth-child(3).current) { --i: 2; }
     &:has(> .option:nth-child(4).current) { --i: 3; }
 
+    &.small {
+      @apply h-7;
+
+      .option {
+        @apply px-2 text-xs;
+      }
+    }
+
     .option {
       @apply relative flex items-center justify-center whitespace-nowrap rounded-md px-3 text-sm font-semibold text-gray-700 cursor-pointer transition-colors duration-200 hover:text-gray-900;
 

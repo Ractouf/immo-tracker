@@ -53,6 +53,21 @@ export interface ListingTransit {
   source: string;
 }
 
+export interface NearbyShop {
+  name: string;
+  brand?: string;
+  meters: number;
+  walkMinutes: number;
+  lat: number;
+  lon: number;
+}
+
+export interface ListingShops {
+  supermarkets: NearbyShop[];
+  bakery: NearbyShop | null;
+  butcher: NearbyShop | null;
+}
+
 export type CommuteMode = 'transit' | 'bike' | 'car';
 
 export interface Destination {
@@ -161,6 +176,7 @@ export interface Listing extends Partial<ListingDetails> {
   source: ListingSource;
   sourceId: string;
   transit?: ListingTransit | null;
+  shops?: ListingShops | null;
   commute?: ListingCommute[];
   commuteTransitMinutes?: number | null;
   commuteBikeMinutes?: number | null;

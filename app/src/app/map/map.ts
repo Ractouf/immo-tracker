@@ -3,8 +3,8 @@ import { AfterViewInit, Component, ElementRef, EventEmitter, Inject, Input, LOCA
 import * as L from 'leaflet';
 import { firstValueFrom } from 'rxjs';
 import { DestinationsService } from '../options/destinations/destinations.service';
-import { Card, ListingPatch, stopRoute, tripRoute } from '../shared/card/card';
-import { STOP_CHIP_CLASS, stopChipContent, transitStops } from '../shared/card/listing-details';
+import { Card, ListingPatch } from '../shared/card/card';
+import { NearbyPanel, STOP_CHIP_CLASS, nearbyPlaces, panelOfRoute, panelPlaces, resolvePanel, stopChipContent, stopRoute, tripRoute } from '../shared/card/listing-details';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
 import { BRUSSELS_MUNICIPALITY_CENTERS, municipalityLabel } from '../shared/constants/municipalities';
 import { CommunePipe } from '../shared/pipes/commune.pipe';
@@ -100,6 +100,7 @@ export class MapView implements AfterViewInit, OnDestroy {
   private readonly routes = new Map<string, RouteLine[] | null>();
   private destinations: Destination[] = [];
   activeRoutes = new Set<string>();
+  panel: NearbyPanel = 'transport';
   private fitted = false;
   private resizeObserver?: ResizeObserver;
 
@@ -154,6 +155,12 @@ export class MapView implements AfterViewInit, OnDestroy {
     const index = (this.group.indexOf(this.selected!) + offset + this.group.length) % this.group.length;
     this.selected = this.group[index];
     this.activeRoutes = new Set();
+    this.panel = 'transport';
+  }
+
+  setPanel(panel: NearbyPanel): void {
+    this.panel = panel;
+    this.render();
   }
 
   toggleRoute(key: string): void {
@@ -164,7 +171,10 @@ export class MapView implements AfterViewInit, OnDestroy {
   }
 
   private select(listing: Listing | null, group: Listing[] = []): void {
-    if (listing?.id !== this.selected?.id) this.activeRoutes = new Set();
+    if (listing?.id !== this.selected?.id) {
+      this.activeRoutes = new Set();
+      this.panel = 'transport';
+    }
     this.selected = listing;
     this.group = group;
     this.render();
@@ -207,6 +217,7 @@ export class MapView implements AfterViewInit, OnDestroy {
       this.map.setView([focused.latitude!, focused.longitude!], 14);
       this.select(focused);
       if (this.focusRoute) {
+        this.panel = panelOfRoute(this.focusRoute);
         this.toggleRoute(this.focusRoute);
         void this.frameRoute(focused, this.focusRoute);
       }
@@ -223,11 +234,11 @@ export class MapView implements AfterViewInit, OnDestroy {
   private renderStops(): void {
     const listing = this.selected;
     if (!listing || listing.latitude == null || listing.longitude == null) return;
-    for (const { label, icon, stop } of transitStops(listing)) {
+    for (const { id, label, icon, stop } of panelPlaces(listing, resolvePanel(listing, this.panel))) {
       if (stop.lat == null || stop.lon == null) continue;
       const from: L.LatLngTuple = [listing.latitude, listing.longitude];
       const to: L.LatLngTuple = [stop.lat, stop.lon];
-      const route = this.activeRoutes.has(stopRoute(label)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, className: ROUTE_CLASS }]), [{ points: [from, to], className: ROUTE_CLASS }]);
+      const route = this.activeRoutes.has(stopRoute(id)) && this.route(`foot:${from};${to}`, () => this.street('foot', from, to).then((points) => [{ points, className: ROUTE_CLASS }]), [{ points: [from, to], className: ROUTE_CLASS }]);
       if (route) this.drawRoute(route, `<i class="fas fa-person-walking"></i> ${formatMinutes(stop.walkMinutes)}`);
       const html = `<div class="${STOP_CHIP_CLASS} -translate-x-1/2 -translate-y-1/2 shadow ring-gray-300">${stopChipContent(icon, stop, false)}</div>`;
       L.marker([stop.lat, stop.lon], { icon: L.divIcon({ className: '', iconSize: [0, 0], html }), zIndexOffset: 900 })
@@ -238,7 +249,7 @@ export class MapView implements AfterViewInit, OnDestroy {
 
   private async frameRoute(listing: Listing, route: string): Promise<void> {
     const destinations = await this.destinationsService.all();
-    const stop = transitStops(listing).find((t) => stopRoute(t.label) === route)?.stop;
+    const stop = nearbyPlaces(listing).find((t) => stopRoute(t.id) === route)?.stop;
     const destination = destinations.find((d) => route.startsWith(`trip:${d.id}:`));
     const target = stop?.lat != null && stop.lon != null ? [stop.lat, stop.lon] : destination ? [destination.lat, destination.lon] : null;
     if (!target || !this.map) return;
@@ -247,7 +258,7 @@ export class MapView implements AfterViewInit, OnDestroy {
 
   private renderTrips(): void {
     const listing = this.selected;
-    if (!listing || listing.latitude == null || listing.longitude == null) return;
+    if (!listing || listing.latitude == null || listing.longitude == null || resolvePanel(listing, this.panel) !== 'trips') return;
     const from: L.LatLngTuple = [listing.latitude, listing.longitude];
     for (const d of this.destinations) {
       const modes = (['transit', 'bike', 'car'] as const).filter((mode) => this.activeRoutes.has(tripRoute(d.id, mode)));
