@@ -7,6 +7,7 @@ import type { ListingSearch } from '../listings/search.model';
 import { isShortRun } from '../listings/short-runs';
 import type { SearchResult, SourceAdapter } from '../sources/source';
 import { Sources } from '../sources/sources';
+import { ShopsService } from '../shops/shops.service';
 import { TransitService } from '../transit/transit.service';
 import { mapWithConcurrency } from '../utils/concurrency';
 import { BidditService, FINAL_SALE_STATUSES } from './biddit.service';
@@ -41,6 +42,7 @@ export class SyncService {
     private readonly store: ListingsStore,
     private readonly sources: Sources,
     private readonly transit: TransitService,
+    private readonly shops: ShopsService,
     private readonly commute: CommuteService,
     private readonly biddit: BidditService,
   ) { }
@@ -56,7 +58,7 @@ export class SyncService {
     return result;
   }
 
-  enrichAll(): Promise<{ detailsFilled: number; detailsFailed: number; transit: number }> {
+  enrichAll(): Promise<{ detailsFilled: number; detailsFailed: number; transit: number; shops: number }> {
     return this.enqueue(async () => {
       const all = await this.store.readAll();
       const result = await this.enrich(all);
@@ -195,11 +197,12 @@ export class SyncService {
     return unknown.length;
   }
 
-  private async enrich(all: Listing[]): Promise<{ detailsFilled: number; detailsFailed: number; transit: number }> {
+  private async enrich(all: Listing[]): Promise<{ detailsFilled: number; detailsFailed: number; transit: number; shops: number }> {
     const { filled, failed } = await this.timed('Details', () => this.fillDetails(all), (r) => `${r.filled}/${r.filled + r.failed} read`);
     const transit = await this.timed('Transit stops', () => this.fillTransit(all), (n) => `${n} listing(s)`);
+    const shops = await this.timed('Shops', () => this.fillShops(all), (n) => `${n} listing(s)`);
     await this.timed('Commutes', () => this.commute.fill(all), (n) => `${n} listing(s)`).catch((error: Error) => this.logger.warn(`Commutes skipped: ${error.message}`));
-    return { detailsFilled: filled, detailsFailed: failed, transit };
+    return { detailsFilled: filled, detailsFailed: failed, transit, shops };
   }
 
   private async fillDetails(all: Listing[]): Promise<{ filled: number; failed: number }> {
@@ -222,6 +225,17 @@ export class SyncService {
       return live.length;
     } catch (error) {
       this.logger.warn(`Transit skipped: ${(error as Error).message}`);
+      return 0;
+    }
+  }
+
+  private async fillShops(all: Listing[]): Promise<number> {
+    const live = all.filter((l) => !l.removedAt);
+    try {
+      for (const listing of live) listing.shops = await this.shops.nearby(listing.latitude, listing.longitude);
+      return live.length;
+    } catch (error) {
+      this.logger.warn(`Shops skipped: ${(error as Error).message}`);
       return 0;
     }
   }

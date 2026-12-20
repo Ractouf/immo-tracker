@@ -11,6 +11,7 @@ import { SOURCES, Sources } from '../sources/sources';
 import { BidditService } from '../sync/biddit.service';
 import { SyncController } from '../sync/sync.controller';
 import { SyncService } from '../sync/sync.service';
+import { ShopsService } from '../shops/shops.service';
 import { TransitService } from '../transit/transit.service';
 import { ListingsController } from './listings.controller';
 import { ListingsService } from './listings.service';
@@ -26,6 +27,7 @@ import { ListingsStore } from './listings.store';
     CostSettingsStore,
     ChecklistStore,
     TransitService,
+    ShopsService,
     CommuteService,
     ...SOURCES,
     { provide: Sources, useFactory: (...adapters: SourceAdapter[]) => new Sources(adapters), inject: [...SOURCES] },

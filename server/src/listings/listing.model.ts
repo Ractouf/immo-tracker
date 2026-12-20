@@ -1,5 +1,6 @@
 import type { ListingCommute } from '../commute/commute.model';
 import type { ListingSource } from '../sources/sources';
+import type { ListingShops } from '../shops/shops.model';
 import type { ListingTransit } from '../transit/transit.model';
 
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
@@ -122,6 +123,7 @@ export interface Listing extends Partial<ListingDetails> {
   source: ListingSource;
   sourceId: string;
   transit?: ListingTransit | null;
+  shops?: ListingShops | null;
   commute?: ListingCommute[];
   commuteTransitMinutes?: number | null;
   commuteBikeMinutes?: number | null;
