@@ -1,8 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ChecklistStore } from '../checklist/checklist.store';
 import { CostSettingsStore } from '../costs/cost-settings.store';
 import { Sources } from '../sources/sources';
-import { ChecklistTemplateItem, CostSettings, Listing, ListingPatch, ListingStatus } from './listing.model';
+import { ChecklistTemplateItem, CostSettings, Listing, ListingAddress, ListingPatch, ListingStatus } from './listing.model';
+import { CommuteService } from '../commute/commute.service';
+import { ShopsService } from '../shops/shops.service';
+import { TransitService } from '../transit/transit.service';
 import { ListingsStore } from './listings.store';
 import { trueCost } from './true-cost';
 import { markDifferent, mergeGroups, splitFromGroup } from './groups';
@@ -15,6 +18,9 @@ export class ListingsService {
     private readonly costs: CostSettingsStore,
     private readonly sources: Sources,
     private readonly checklist: ChecklistStore,
+    private readonly transit: TransitService,
+    private readonly shops: ShopsService,
+    private readonly commute: CommuteService,
   ) { }
 
   async findByStatus(status?: ListingStatus): Promise<Listing[]> {
@@ -34,10 +40,24 @@ export class ListingsService {
 
   async update(id: string, patch: ListingPatch): Promise<Listing> {
     const [settings, templates] = await Promise.all([this.costs.get(), this.checklist.list()]);
+    const address = patch.address && (await this.locate(patch.address));
     return this.store.update((all) => {
       const groupId = applyPatch(all, id, patch, templates);
+      if (address) for (const member of all) if (member.groupId === groupId && !member.removedAt) Object.assign(member, address);
       return groupAndRepresent(all, settings, this.sources).find((l) => l.groupId === groupId)!;
     });
+  }
+
+  private async locate(address: ListingAddress): Promise<Partial<Listing>> {
+    const { street, houseNumber, postalCode, lat, lon } = address;
+    if (!street?.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new BadRequestException('street, lat and lon are required');
+    const located = { street: street.trim(), houseNumber: houseNumber || null, ...(postalCode && { postalCode }), latitude: lat, longitude: lon, manualAddress: true } as Listing;
+    const [transit, shops] = await Promise.all([
+      this.transit.nearby(lat, lon).catch(() => null),
+      this.shops.nearby(lat, lon).catch(() => null),
+      this.commute.fill([located]).catch(() => 0),
+    ]);
+    return { ...located, transit, shops };
   }
 
   async merge(keepId: string, mergeId: string): Promise<Listing> {

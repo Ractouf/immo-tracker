@@ -113,7 +113,7 @@ export class SyncService {
     let misesAJour = 0;
     for (const { item, searchIds } of fetched.values()) {
       const current = byId.get(item.id);
-      const known = defined(item);
+      const known = defined(current?.manualAddress ? withoutAddress(item) : item);
       if (!current) {
         nouvelles += 1;
         byId.set(item.id, {
@@ -212,7 +212,7 @@ export class SyncService {
     for (const [index, listing] of todo.entries()) {
       const found = details[index];
       if (!found) continue;
-      Object.assign(listing, defined(found));
+      Object.assign(listing, defined(listing.manualAddress ? withoutAddress(found) : found));
       filled += 1;
     }
     return { filled, failed: todo.length - filled };
@@ -304,6 +304,10 @@ function seconds(started: number): string {
 
 function unique<T>(values: Iterable<T>): T[] {
   return [...new Set(values)];
+}
+
+function withoutAddress<T extends object>(value: T): T {
+  return { ...value, street: undefined, houseNumber: undefined, postalCode: undefined, latitude: undefined, longitude: undefined };
 }
 
 function defined<T extends object>(value: T): T {

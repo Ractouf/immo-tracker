@@ -57,7 +57,7 @@ export class CommuteService {
     return this.transit.commute(lat, lon, destination.lat, destination.lon);
   }
 
-  async searchAddresses(query: string): Promise<Omit<DestinationInput, 'label'>[]> {
+  async searchAddresses(query: string): Promise<AddressMatch[]> {
     if (!query?.trim() || query.trim().length < 3) return [];
     const response = await axios.get<{ features: PhotonFeature[] }>(SEARCH_URL, {
       params: { q: query.trim(), lang: 'fr', limit: 8, bbox: BELGIUM_BBOX },
@@ -66,7 +66,14 @@ export class CommuteService {
     });
     const places = response.data.features
       .filter((f) => f.properties.countrycode === 'BE')
-      .map((f) => ({ address: placeLabel(f.properties), lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] }));
+      .map((f) => ({
+        address: placeLabel(f.properties),
+        street: f.properties.street ?? (f.properties.osm_key === 'highway' ? (f.properties.name ?? null) : null),
+        houseNumber: f.properties.housenumber ?? null,
+        postalCode: f.properties.postcode ?? null,
+        lon: f.geometry.coordinates[0],
+        lat: f.geometry.coordinates[1],
+      }));
     return [...new Map(places.map((p) => [p.address, p])).values()].slice(0, 5);
   }
 
@@ -173,9 +180,11 @@ const point = (l: Listing) => `${l.longitude},${l.latitude}`;
 
 const route = (l: Listing, d: Destination) => `${point(l)};${d.lon},${d.lat}`;
 
+type AddressMatch = Omit<DestinationInput, 'label'> & { street: string | null; houseNumber: string | null; postalCode: string | null };
+
 interface PhotonFeature {
   geometry: { coordinates: [number, number] };
-  properties: { name?: string; street?: string; housenumber?: string; postcode?: string; city?: string; locality?: string; countrycode?: string };
+  properties: { name?: string; osm_key?: string; street?: string; housenumber?: string; postcode?: string; city?: string; locality?: string; countrycode?: string };
 }
 
 function placeLabel(p: PhotonFeature['properties']): string {

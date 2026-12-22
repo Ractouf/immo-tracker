@@ -15,6 +15,15 @@ export interface ListingPatch {
   ownerNote?: string | null;
   visit?: VisitPatch | null;
   reviewed?: boolean;
+  address?: ListingAddress;
+}
+
+export interface ListingAddress {
+  street: string;
+  houseNumber: string | null;
+  postalCode: string | null;
+  lat: number;
+  lon: number;
 }
 
 export type VisitStage = 'a_contacter' | 'contacte' | 'dossier' | 'accepte' | 'refuse' | 'abandon';
@@ -163,6 +172,7 @@ export interface Listing extends Partial<ListingDetails> {
   visit?: Visit | null;
   trueCost?: TrueCost | null;
   ownerNote: string | null;
+  manualAddress?: boolean;
   searchIds?: string[];
 }
 
