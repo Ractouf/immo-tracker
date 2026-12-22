@@ -115,6 +115,7 @@ function groupAndRepresent(all: Listing[], settings: CostSettings, sources: Sour
         if (!OWN_FIELDS.has(key) && record[key] == null && value != null) record[key] = value;
       }
     }
+    filled.updatedAt = live.map((m) => m.updatedAt).filter((d) => d !== null).sort().at(-1) ?? filled.updatedAt;
     const groupHistory = members.filter((m) => m !== representative).sort((a, b) => a.firstSeenAt.localeCompare(b.firstSeenAt));
     filled.trueCost = trueCost(filled, settings, live.filter((m) => m !== representative), (source) => sources.label(source));
     const sold = members.find((m) => m.removedReason === 'sold');
