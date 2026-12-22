@@ -4,7 +4,7 @@ import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
 import { NETWORK_VERSION, buildNetwork } from './gtfs';
 import { Router, distance, walkSeconds } from './router';
-import { ListingTransit, NearbyStop, TransitJourney, TransitMode, TransitNetwork } from './transit.model';
+import { ListingTransit, NearbyStop, TransitJourney, TransitLine, TransitMode, TransitNetwork } from './transit.model';
 
 const GTFS_URL = process.env.STIB_GTFS_URL ?? 'https://files.mobilitydatabase.org/mdb-1088/latest.zip';
 const CACHE_FILE = join(__dirname, '..', '..', 'data', 'transit-stops.json');
@@ -36,7 +36,7 @@ export class TransitService {
   private nearest(network: TransitNetwork, lat: number, lon: number, mode: TransitMode): NearbyStop | null {
     let best: { name: string; meters: number; lat: number; lon: number } | null = null;
     for (const p of network.platforms) {
-      if (!p.lines.some((l) => network.lines[l].mode === mode)) continue;
+      if (!p.lines.some((l) => serves(network.lines[l], mode))) continue;
       const meters = distance(lat, lon, p.lat, p.lon);
       if (meters <= SEARCH_RADIUS[mode] && (!best || meters < best.meters)) best = { name: p.name, meters, lat: p.lat, lon: p.lon };
     }
@@ -45,7 +45,7 @@ export class TransitService {
     const lineIndexes = new Set<number>();
     for (const p of network.platforms) {
       if (p.name !== best.name || distance(lat, lon, p.lat, p.lon) > best.meters + 300) continue;
-      for (const l of p.lines) if (network.lines[l].mode === mode) lineIndexes.add(l);
+      for (const l of p.lines) if (serves(network.lines[l], mode)) lineIndexes.add(l);
     }
     const lines = [...lineIndexes]
       .map((l) => network.lines[l])
@@ -86,3 +86,5 @@ export class TransitService {
     return network;
   }
 }
+
+const serves = (line: TransitLine, mode: TransitMode) => line.mode === mode && !(mode === 'bus' && /^[MN]/.test(line.ref));
