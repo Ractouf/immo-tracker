@@ -7,6 +7,8 @@ const BASE_URL = '/api/destinations';
 
 export type Place = Pick<Destination, 'address' | 'lat' | 'lon'>;
 
+export type AddressMatch = Place & { street: string | null; houseNumber: string | null; postalCode: string | null };
+
 export const COMMUTE_MODE_ITEMS: { id: CommuteMode; value: string; icon: string }[] = [
   { id: 'transit', value: 'Transports', icon: 'train-subway' },
   { id: 'bike', value: 'Vélo', icon: 'bicycle' },
@@ -32,8 +34,8 @@ export class DestinationsService {
     return firstValueFrom(this.http.get<TransitJourney | null>(`${BASE_URL}/${id}/journey`, { params: { lat, lon } }));
   }
 
-  search(query: string): Promise<Place[]> {
-    return firstValueFrom(this.http.get<Place[]>(`${BASE_URL}/search`, { params: { q: query } }));
+  search(query: string): Promise<AddressMatch[]> {
+    return firstValueFrom(this.http.get<AddressMatch[]>(`${BASE_URL}/search`, { params: { q: query } }));
   }
 
   add(destination: Omit<Destination, 'id'>): Promise<Destination> {

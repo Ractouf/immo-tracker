@@ -8,7 +8,7 @@ import { formatVisitDate, lastAppointment, nextAppointment, visitLabel, visitPro
 import { ListingSpecs } from '../listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
-import { CommuteMode, Listing, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
+import { CommuteMode, Listing, ListingAddress, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
 import { PebBadge } from '../peb-badge/peb-badge';
 import { DATE_FORMATS } from '../constants/date-formats';
 import { CommunePipe } from '../pipes/commune.pipe';
@@ -17,7 +17,8 @@ import { PricePipe } from '../pipes/price.pipe';
 import { Price } from './price/price';
 import { SearchesService } from '../services/searches.service';
 import { SourcesService } from '../services/sources.service';
-import { DestinationsService } from '../../options/destinations/destinations.service';
+import { AddressMatch, DestinationsService } from '../../options/destinations/destinations.service';
+import { Dropdown } from '../dropdown/dropdown';
 import { PriceSpread, STOP_CHIP_CLASS, chargesCover, costTooltip, listingTags, priceSpread, NEARBY_PANELS, NearbyPanel, NearbyPlace, availablePanels, nearbyShops, resolvePanel, stopChipContent, stopRoute, transitStops, tripRoute } from './listing-details';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { propertyPriceHistory } from '../utils/price-history';
@@ -26,6 +27,7 @@ export interface ListingPatch {
   toVisit?: boolean;
   ownerNote?: string | null;
   visit?: VisitPatch;
+  address?: ListingAddress;
 }
 
 export type CardMode = ListingCategory | 'visits';
@@ -55,7 +57,7 @@ const STATUS_ACTIONS: Record<ListingStatus, ListingStatus[]> = {
 @Component({
   selector: 'app-card',
   standalone: true,
-  imports: [FormsModule, DatePipe, NgClass, PricePipe, CommunePipe, MinutesPipe, Price, PebBadge, Badge, ListingSpecs],
+  imports: [FormsModule, DatePipe, NgClass, PricePipe, CommunePipe, MinutesPipe, Price, PebBadge, Badge, ListingSpecs, Dropdown],
   templateUrl: './card.html',
   styleUrl: './card.scss',
 })
@@ -65,6 +67,7 @@ export class Card {
   @Input({ required: true })
   set listing(value: Listing) {
     this._listing = value;
+    if (this.savingAddress) this.savingAddress = this.editingAddress = false;
     this.ownerNoteDraft = value.ownerNote ?? '';
     this.priceHistory = propertyPriceHistory(value);
     this.onlineSince = [value, ...(value.groupHistory ?? [])].map((l) => l.firstSeenAt).reduce((a, b) => (new Date(b) < new Date(a) ? b : a));
@@ -110,6 +113,11 @@ export class Card {
   onlineSince = '';
   showHistory = false;
   editingNote = false;
+  editingAddress = false;
+  searchingAddress = false;
+  savingAddress = false;
+  places: (AddressMatch & { id: string })[] = [];
+  private addressSearch?: ReturnType<typeof setTimeout>;
 
   private _listing!: Listing;
   private preferred = new Map<string, CommuteMode[]>();
@@ -120,7 +128,7 @@ export class Card {
     private readonly confirm: ConfirmService,
     @Inject(LOCALE_ID) private readonly locale: string,
     destroyRef: DestroyRef,
-    destinationsService: DestinationsService,
+    private readonly destinationsService: DestinationsService,
     private readonly sanitizer: DomSanitizer,
   ) {
     void destinationsService.all().then((all) => (this.preferred = new Map(all.map((d) => [d.id, d.preferred ?? []]))));
@@ -174,6 +182,26 @@ export class Card {
     if (!note) this.editingNote = false;
     if (note === this.listing.ownerNote) return;
     this.listingChange.emit({ listing: this.listing, patch: { ownerNote: note } });
+  }
+
+  searchAddress(query: string): void {
+    clearTimeout(this.addressSearch);
+    this.addressSearch = setTimeout(async () => {
+      this.searchingAddress = true;
+      try {
+        const postalCode = /\b\d{4}\b/.test(query) ? '' : (this.listing.postalCode ?? '');
+        this.places = (await this.destinationsService.search(`${query} ${postalCode}`.trim())).filter((p) => p.street).map((p) => ({ ...p, id: p.address }));
+      } finally {
+        this.searchingAddress = false;
+      }
+    }, 400);
+  }
+
+  saveAddress(place: AddressMatch | undefined): void {
+    if (!place?.street) return;
+    this.savingAddress = true;
+    const { street, houseNumber, postalCode, lat, lon } = place;
+    this.listingChange.emit({ listing: this.listing, patch: { address: { street, houseNumber, postalCode, lat, lon } } });
   }
 
   historyDotClass(status: ListingStatus): string {

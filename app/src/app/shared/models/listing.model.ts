@@ -91,6 +91,14 @@ export interface TransitJourney {
   legs: JourneyLeg[];
 }
 
+export interface ListingAddress {
+  street: string;
+  houseNumber: string | null;
+  postalCode: string | null;
+  lat: number;
+  lon: number;
+}
+
 export interface ListingCommute {
   destinationId: string;
   label: string;

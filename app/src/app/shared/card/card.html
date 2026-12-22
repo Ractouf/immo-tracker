@@ -73,6 +73,18 @@
       <div class="text-sm font-medium text-purple-700">{{ stage }}@if (visitWhen) { · {{ visitWhen }}}</div>
     }
     <a class="relative z-2 self-start text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing | commune }}</a>
+    @if (editingAddress) {
+      <div class="field relative z-3">
+        <div class="labels">
+          <label>Adresse</label>
+          @if (searchingAddress || savingAddress) {
+            <label><span class="spinner"></span></label>
+          }
+        </div>
+        <app-dropdown name="listingAddress" placeholder="Rue, numéro, commune" [items]="places" [attributes]="['address']" [remote]="true" [returnObjects]="true" [disabled]="savingAddress"
+          [ngModel]="null" (ngModelChange)="saveAddress($event)" (input)="searchAddress($event)" />
+      </div>
+    }
     @if (listing.agencyName || searchesTitle || sourceLinks.length) {
       <div class="relative z-2 flex flex-wrap items-center justify-between gap-1">
         @if (listing.agencyName) {
@@ -214,6 +226,9 @@
     }
     @if (listing.latitude !== null) {
       <button type="button" class="icon" title="Voir sur le cadastre" (click)="openCadastre()"><i class="fas fa-draw-polygon"></i></button>
+    }
+    @if (mode !== 'removed' && !listing.houseNumber) {
+      <button type="button" class="icon" title="Ajouter l'adresse" (click)="editingAddress = !editingAddress"><i class="fas fa-location-dot"></i></button>
     }
     @if (canEditNote && !listing.ownerNote && !editingNote) {
       <button type="button" class="icon" title="Ajouter une note" (click)="editingNote = true"><i class="fas fa-note-sticky"></i></button>

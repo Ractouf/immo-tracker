@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ListingSearch } from '../models/search.model';
-import { Listing, ListingStatus, SyncSummary, VisitPatch } from '../models/listing.model';
+import { Listing, ListingAddress, ListingStatus, SyncSummary, VisitPatch } from '../models/listing.model';
 
 const BASE_URL = '/api/listings';
 
@@ -30,6 +30,7 @@ export class ListingsService {
       visit?: VisitPatch;
       ownerNote?: string | null;
       reviewed?: boolean;
+      address?: ListingAddress;
     },
   ): Promise<Listing> {
     return firstValueFrom(this.http.patch<Listing>(`${BASE_URL}/${encodeURIComponent(id)}`, patch));
