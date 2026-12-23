@@ -163,6 +163,8 @@ export interface CostSettings {
   surfaceWhenUnknown: number;
 }
 
+export type PublicSaleInput = Partial<Pick<PublicSale, 'url' | 'startAt' | 'endAt'>>;
+
 export interface PublicSale {
   url: string | null;
   status: string | null;

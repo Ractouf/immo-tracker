@@ -8,7 +8,7 @@ import { formatVisitDate, lastAppointment, nextAppointment, visitLabel, visitPro
 import { ListingSpecs } from '../listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
-import { CommuteMode, Listing, ListingAddress, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, VisitPatch } from '../models/listing.model';
+import { CommuteMode, Listing, ListingAddress, ListingCommute, ListingStatus, PriceHistoryEntry, PublicSale, PublicSaleInput, VisitPatch } from '../models/listing.model';
 import { PebBadge } from '../peb-badge/peb-badge';
 import { DATE_FORMATS } from '../constants/date-formats';
 import { CommunePipe } from '../pipes/commune.pipe';
@@ -28,6 +28,7 @@ export interface ListingPatch {
   ownerNote?: string | null;
   visit?: VisitPatch;
   address?: ListingAddress;
+  publicSale?: PublicSaleInput;
 }
 
 export type CardMode = ListingCategory | 'visits';
@@ -114,6 +115,7 @@ export class Card {
   showHistory = false;
   editingNote = false;
   editingAddress = false;
+  editingSale = false;
   searchingAddress = false;
   savingAddress = false;
   places: (AddressMatch & { id: string })[] = [];
@@ -197,6 +199,24 @@ export class Card {
     }, 400);
   }
 
+  get saleIncomplete(): boolean {
+    const sale = this.publicSale;
+    return this.mode !== 'removed' && !!sale && (!sale.url || !sale.startAt || !sale.endAt);
+  }
+
+  localDateTime(iso: string | null): string {
+    if (!iso) return '';
+    const date = new Date(iso);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  }
+
+  saveSale(change: PublicSaleInput): void {
+    const [[key, value]] = Object.entries(change) as [keyof PublicSaleInput, string | null][];
+    const next = key === 'url' ? value?.trim() || null : value ? new Date(value).toISOString() : null;
+    if (next === (this.publicSale?.[key] ?? null)) return;
+    this.listingChange.emit({ listing: this.listing, patch: { publicSale: { [key]: next } } });
+  }
+
   saveAddress(place: AddressMatch | undefined): void {
     if (!place?.street) return;
     this.savingAddress = true;
@@ -229,7 +249,8 @@ export class Card {
 
   get publicSale(): PublicSale | null {
     const sale = this.listing.publicSale;
-    return sale && (sale.url || sale.status || sale.endAt) ? sale : null;
+    if (sale && (sale.url || sale.status || sale.endAt)) return sale;
+    return this.listing.isAuction ? { url: null, status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...sale } : null;
   }
 
   get publicSaleLabel(): string | null {

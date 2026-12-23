@@ -112,12 +112,33 @@
         @if (publicSalePrice; as salePrice) {
           <span class="relative z-2 font-semibold text-gray-900" [title]="salePrice.label">{{ salePrice.value | price }}</span>
         }
-        @if (sale.url) {
-          <a class="link blue relative z-2 ml-auto text-sm" [href]="sale.url" target="_blank" rel="noopener" title="Voir la vente">
-            <i class="fas fa-arrow-up-right-from-square"></i>
-          </a>
-        }
+        <span class="relative z-2 ml-auto flex items-center gap-1">
+          @if (saleIncomplete || editingSale) {
+            <button type="button" class="icon small" title="Compléter la vente" (click)="editingSale = !editingSale"><i class="fas fa-pen"></i></button>
+          }
+          @if (sale.url) {
+            <a class="link blue text-sm" [href]="sale.url" target="_blank" rel="noopener" title="Voir la vente">
+              <i class="fas fa-arrow-up-right-from-square"></i>
+            </a>
+          }
+        </span>
       </div>
+      @if (editingSale) {
+        <div class="relative z-2 flex flex-col gap-2">
+          <div class="field">
+            <div class="labels"><label for="saleUrl-{{ listing.id }}">Lien de la vente</label></div>
+            <input type="text" id="saleUrl-{{ listing.id }}" placeholder="https://" [value]="sale.url ?? ''" (change)="saveSale({ url: $any($event.target).value })">
+          </div>
+          <div class="field">
+            <div class="labels"><label for="saleStart-{{ listing.id }}">Début</label></div>
+            <input type="datetime-local" id="saleStart-{{ listing.id }}" [value]="localDateTime(sale.startAt)" (change)="saveSale({ startAt: $any($event.target).value || null })">
+          </div>
+          <div class="field">
+            <div class="labels"><label for="saleEnd-{{ listing.id }}">Fin</label></div>
+            <input type="datetime-local" id="saleEnd-{{ listing.id }}" [value]="localDateTime(sale.endAt)" (change)="saveSale({ endAt: $any($event.target).value || null })">
+          </div>
+        </div>
+      }
     }
 
     @if (tags.length) {
