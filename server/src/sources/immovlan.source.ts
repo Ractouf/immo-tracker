@@ -31,6 +31,7 @@ const TOWNS: Record<string, string> = {
   '1090': 'jette', '1120': 'neder-over-heembeek', '1130': 'haren', '1140': 'evere', '1150': 'woluwe-saint-pierre', '1160': 'auderghem',
   '1170': 'watermael-boitsfort', '1180': 'uccle', '1190': 'forest', '1200': 'woluwe-saint-lambert', '1210': 'saint-josse-ten-noode',
 };
+const BRUSSELS = { south: 50.76, north: 50.92, west: 4.24, east: 4.49 };
 
 const HEATING: Record<string, string> = { gaz: 'GAS', mazout: 'FUELOIL', électrique: 'ELECTRIC', electrique: 'ELECTRIC', pellets: 'PELLET', bois: 'WOOD', solaire: 'SOLAR', charbon: 'CARBON' };
 const KITCHEN: Record<string, string> = { 'non équipée': 'NOT_INSTALLED', 'semi équipée': 'SEMI_EQUIPPED', 'semi-équipée': 'SEMI_EQUIPPED', équipée: 'INSTALLED', equipée: 'INSTALLED', 'hyper équipée': 'HYPER_EQUIPPED', 'hyper-équipée': 'HYPER_EQUIPPED' };
@@ -215,14 +216,20 @@ function toDetails({ listing, property: p, facts }: ListingPage, price: number |
     houseNumber,
     postalCode: p.address?.postalCode ?? undefined,
     locality: p.address?.addressLocality ?? undefined,
-    latitude: typeof p.geo?.latitude === 'number' ? p.geo.latitude : undefined,
-    longitude: typeof p.geo?.longitude === 'number' ? p.geo.longitude : undefined,
+    ...position(p.geo),
     netHabitableSurface: typeof p.floorSize?.value === 'number' ? p.floorSize.value : (numberIn(fact('Surface habitable')) ?? undefined),
     bedroomCount: typeof p.numberOfBedrooms === 'number' ? p.numberOfBedrooms : (numberIn(fact('Nombre de chambres à coucher')) ?? undefined),
     subtype: SUBTYPES[String(extra('propertySubType') ?? '').toLowerCase()] ?? undefined,
     agencyName: listing.offers?.offeredBy?.name ?? undefined,
     peb: typeof extra('energyPerformanceCertificate') === 'string' ? extra('energyPerformanceCertificate') : undefined,
   };
+}
+
+function position(geo: any): Pick<FetchedDetails, 'latitude' | 'longitude'> {
+  if (typeof geo?.latitude !== 'number' || typeof geo?.longitude !== 'number') return {};
+  const { latitude, longitude } = geo;
+  const inBrussels = latitude > BRUSSELS.south && latitude < BRUSSELS.north && longitude > BRUSSELS.west && longitude < BRUSSELS.east;
+  return inBrussels ? { latitude, longitude } : { latitude: null, longitude: null };
 }
 
 function splitStreet(address: unknown): [string | null, string | null] {
