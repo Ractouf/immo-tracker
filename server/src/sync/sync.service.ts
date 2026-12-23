@@ -264,7 +264,7 @@ export class SyncService {
   private async refreshPublicSale(listing: Listing): Promise<void> {
     const url = listing.publicSale?.url ?? (await this.sources.of(listing.source).fetchPublicSaleUrl!(listing.url));
     const sale = url ? await this.biddit.fetchSale(url) : null;
-    listing.publicSale = { status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...listing.publicSale, ...sale, url };
+    listing.publicSale = { status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...listing.publicSale, ...withoutNulls(sale ?? {}), url };
   }
 
   private enqueue<T>(job: () => Promise<T>): Promise<T> {
@@ -304,6 +304,10 @@ function seconds(started: number): string {
 
 function unique<T>(values: Iterable<T>): T[] {
   return [...new Set(values)];
+}
+
+function withoutNulls<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null)) as Partial<T>;
 }
 
 function withoutAddress<T extends object>(value: T): T {

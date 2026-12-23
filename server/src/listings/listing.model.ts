@@ -16,7 +16,10 @@ export interface ListingPatch {
   visit?: VisitPatch | null;
   reviewed?: boolean;
   address?: ListingAddress;
+  publicSale?: PublicSaleInput;
 }
+
+export type PublicSaleInput = Partial<Pick<PublicSale, 'url' | 'startAt' | 'endAt'>>;
 
 export interface ListingAddress {
   street: string;

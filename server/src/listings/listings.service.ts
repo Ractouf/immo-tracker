@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { ChecklistStore } from '../checklist/checklist.store';
 import { CostSettingsStore } from '../costs/cost-settings.store';
 import { Sources } from '../sources/sources';
-import { ChecklistTemplateItem, CostSettings, Listing, ListingAddress, ListingPatch, ListingStatus } from './listing.model';
+import { ChecklistTemplateItem, CostSettings, Listing, ListingAddress, ListingPatch, ListingStatus, PublicSaleInput } from './listing.model';
 import { CommuteService } from '../commute/commute.service';
 import { ShopsService } from '../shops/shops.service';
 import { TransitService } from '../transit/transit.service';
@@ -41,9 +41,14 @@ export class ListingsService {
   async update(id: string, patch: ListingPatch): Promise<Listing> {
     const [settings, templates] = await Promise.all([this.costs.get(), this.checklist.list()]);
     const address = patch.address && (await this.locate(patch.address));
+    const sale = patch.publicSale && parsePublicSale(patch.publicSale);
     return this.store.update((all) => {
       const groupId = applyPatch(all, id, patch, templates);
-      if (address) for (const member of all) if (member.groupId === groupId && !member.removedAt) Object.assign(member, address);
+      for (const member of all) {
+        if (member.groupId !== groupId || member.removedAt) continue;
+        if (address) Object.assign(member, address);
+        if (sale) member.publicSale = { url: null, status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...member.publicSale, ...sale };
+      }
       return groupAndRepresent(all, settings, this.sources).find((l) => l.groupId === groupId)!;
     });
   }
@@ -94,6 +99,20 @@ export class ListingsService {
       splitFromGroup(all, listing);
     });
   }
+}
+
+function parsePublicSale(input: PublicSaleInput): PublicSaleInput {
+  const sale: PublicSaleInput = {};
+  if (input.url !== undefined) {
+    if (input.url !== null && !/^https?:\/\/\S+$/.test(input.url.trim())) throw new BadRequestException('url must be an http(s) link');
+    sale.url = input.url?.trim() || null;
+  }
+  for (const key of ['startAt', 'endAt'] as const) {
+    if (input[key] === undefined) continue;
+    if (input[key] !== null && Number.isNaN(Date.parse(input[key]))) throw new BadRequestException(`${key} must be a date`);
+    sale[key] = input[key] && new Date(input[key]).toISOString();
+  }
+  return sale;
 }
 
 function applyPatch(all: Listing[], id: string, patch: ListingPatch, templates: ChecklistTemplateItem[]): string {
