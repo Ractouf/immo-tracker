@@ -124,6 +124,13 @@ export interface ChecklistTemplateItem {
   kind: 'house' | 'apartment' | 'all';
 }
 
+export interface ContactProfile {
+  name: string;
+  phone: string;
+  situation: string;
+  availability: string;
+}
+
 export interface Appointment {
   id: string;
   at: string | null;

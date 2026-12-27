@@ -1,0 +1,29 @@
+<form #form="ngForm" class="flex flex-col gap-4" (ngSubmit)="save(form)">
+  @if (profile) {
+    <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+      <div class="field">
+        <label for="contactName">Nom</label>
+        <input type="text" id="contactName" name="name" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="profile.name">
+      </div>
+      <div class="field">
+        <label for="contactPhone">Téléphone</label>
+        <input type="text" id="contactPhone" name="phone" autocomplete="tel" required pattern=".*\S.*" [(ngModel)]="profile.phone">
+      </div>
+      <div class="field sm:col-span-2">
+        <label for="contactAvailability">Disponibilités pour visiter <span class="font-normal text-gray-400">facultatif</span></label>
+        <input type="text" id="contactAvailability" name="availability" placeholder="en semaine après 18h et le samedi" [(ngModel)]="profile.availability">
+      </div>
+      <div class="field sm:col-span-2">
+        <label for="contactSituation">Ma situation <span class="font-normal text-gray-400">facultatif</span></label>
+        <textarea id="contactSituation" name="situation" rows="3" placeholder="Nous sommes deux et nous avons chacun un CDI." [(ngModel)]="profile.situation"></textarea>
+      </div>
+    </div>
+  }
+  @if (error) {
+    <p class="text-sm text-red-600">{{ error }}</p>
+  }
+  <div class="flex justify-end gap-2">
+    <ng-content />
+    <button type="submit" class="primary" [class]="saveState" [disabled]="!profile || saveState === SaveState.Loading || form.invalid">{{ submitLabel }}</button>
+  </div>
+</form>
