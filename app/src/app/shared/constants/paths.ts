@@ -5,4 +5,5 @@ export const PATHS = {
   agencies: '/agencies',
   map: '/map',
   options: '/options',
+  compare: '/compare',
 } as const;
