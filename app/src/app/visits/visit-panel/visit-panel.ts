@@ -5,6 +5,7 @@ import { Dropdown } from '../../shared/dropdown/dropdown';
 import { VISIT_STAGES, formatVisitDate, visitLabel } from '../../shared/constants/visit-stages';
 import { Appointment, ChecklistItem, ChecklistTemplateItem, Listing, Visit, VisitPatch, VisitStage } from '../../shared/models/listing.model';
 import { appliesTo } from '../../shared/services/checklist.service';
+import { randomId } from '../../shared/utils/random-id';
 
 interface ChecklistRow {
   label: string;
@@ -78,7 +79,7 @@ export class VisitPanel implements OnChanges {
   }
 
   addAppointment(): void {
-    const id = crypto.randomUUID();
+    const id = randomId();
     this.open.add(id);
     this.saveAppointments([...this.visit.appointments, { id, at: null, notes: null }]);
   }
