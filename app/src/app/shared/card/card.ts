@@ -89,6 +89,7 @@ export class Card {
 
   @Output() statusChange = new EventEmitter<{ listing: Listing; status: ListingStatus }>();
   @Output() mergeRequest = new EventEmitter<Listing>();
+  @Output() contactRequest = new EventEmitter<Listing>();
   @Output() routeToggle = new EventEmitter<string>();
   @Input() activeRoutes: ReadonlySet<string> = new Set();
   @Input() panel: NearbyPanel = 'transport';

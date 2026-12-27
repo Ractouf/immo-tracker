@@ -1,0 +1,60 @@
+<app-modal [title]="step === 'profile' ? 'Tes infos de contact' : 'Message pour l’agence'" (close)="close.emit()">
+  @if (step === 'profile') {
+    <div class="content text-sm">
+      <p class="text-gray-600">Elles seront reprises dans chaque message aux agences. Tu pourras les changer dans Options, onglet Contact.</p>
+      <app-contact-profile-form submitLabel="Continuer" (saved)="useProfile($event)">
+        <button type="button" class="secondary" (click)="step = 'message'">Passer</button>
+      </app-contact-profile-form>
+    </div>
+  } @else if (step === 'message') {
+    <div class="content text-sm">
+      @if (ads.length > 1) {
+        <div class="field">
+          <label>Annonce à laquelle répondre</label>
+          <div class="flex flex-wrap gap-1.5">
+            @for (option of ads; track option.id) {
+              <button type="button" class="chip" [class.selected]="option === ad" [disabled]="edited" (click)="selectAd(option)">
+                {{ sources.label(option.source) }} · {{ option.price | price }}@if (option.agencyName) { · {{ option.agencyName }}}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <fieldset class="flex flex-col gap-1" [disabled]="edited">
+        <legend class="mb-1 font-medium text-gray-700">Questions à poser</legend>
+        @for (question of questions; track question.text) {
+          <label class="flex cursor-pointer items-start gap-2" [class.text-gray-400]="edited">
+            <input type="checkbox" class="mt-1" [(ngModel)]="question.selected" (ngModelChange)="write()" [ngModelOptions]="{ standalone: true }" [disabled]="edited">
+            {{ question.text }}
+          </label>
+        }
+      </fieldset>
+
+      @if (listing.ownerNote) {
+        <p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600"><span class="font-medium">Ta note (pas envoyée) :</span> {{ listing.ownerNote }}</p>
+      }
+
+      <div class="field">
+        <div class="labels">
+          <label for="contactMessage">Message</label>
+          @if (edited) {
+            <button type="button" class="cursor-pointer text-xs text-blue-600 hover:text-blue-800" (click)="write()">Repartir du modèle</button>
+          }
+        </div>
+        <textarea #area id="contactMessage" class="[field-sizing:content]" rows="8" [(ngModel)]="message" (input)="edited = true"></textarea>
+      </div>
+      @if (error) {
+        <p class="text-red-600">{{ error }}</p>
+      }
+    </div>
+
+    <div class="commands flex-wrap">
+      <a class="link blue mr-auto text-sm" [href]="ad.url" target="_blank" rel="noopener">Ouvrir l’annonce <i class="fas fa-arrow-up-right-from-square"></i></a>
+      @if (canMarkContacted) {
+        <button type="button" class="secondary" title="Le bien passe dans Visites, à l’étape Contacté" (click)="contacted.emit()">Message envoyé</button>
+      }
+      <button type="button" class="primary" [class]="copyState" (click)="copy(area)">{{ copyState === SaveState.Ok ? 'Copié' : 'Copier' }}</button>
+    </div>
+  }
+</app-modal>

@@ -234,6 +234,9 @@
   </div>
 
   <div class="relative z-2 flex items-center gap-0.5 border-t border-gray-100 px-2 py-2 empty:hidden">
+    @if (contactRequest.observed && canEditNote && !listing.removedAt) {
+      <button type="button" class="icon" title="Écrire à l’agence" (click)="contactRequest.emit(listing)"><i class="fas fa-envelope"></i></button>
+    }
     @if (mode !== 'visits' && mergeRequest.observed) {
       <button type="button" class="icon relative" title="Fusionner" (click)="mergeRequest.emit(listing)">
         <i class="fas fa-code-merge"></i>

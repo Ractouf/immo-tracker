@@ -26,6 +26,7 @@ export class ListingsStore {
   mergeSource: Listing | null = null;
   mergeCandidates: Listing[] = [];
   detail: { listing: Listing; canUnlink: boolean } | null = null;
+  contact: Listing | null = null;
 
   constructor(
     private readonly listingsService: ListingsService,
@@ -98,6 +99,15 @@ export class ListingsStore {
 
   openDetail(listing: Listing, canUnlink = true): void {
     this.detail = { listing, canUnlink };
+  }
+
+  openContact(listing: Listing): void {
+    this.contact = listing;
+  }
+
+  async markContacted(listing: Listing): Promise<void> {
+    this.contact = null;
+    await this.update(listing, { visit: { stage: 'contacte' } });
   }
 
   async afterMerge(): Promise<void> {
