@@ -35,7 +35,7 @@ export function contactQuestions(listing: Listing): ContactQuestion[] {
       const unclear = [listing.waterIncluded == null && 'l’eau', listing.heatingIncluded == null && 'le chauffage'].filter(Boolean).join(' et ');
       ask(!!unclear, `Les charges${amount ? ` (${amount} €)` : ''} comprennent-elles ${unclear} ?`);
     }
-    ask(!mentions(LAUNDRY), 'Y a-t-il un emplacement avec raccordement pour une machine à laver ?');
+    ask(listing.answers?.hasLaundry === undefined && !mentions(LAUNDRY), 'Y a-t-il un emplacement avec raccordement pour une machine à laver ?');
   }
   ask(!listing.netHabitableSurface, 'Quelle est la surface habitable ?');
   ask(!listing.peb, 'Quel est le PEB du bien ?');

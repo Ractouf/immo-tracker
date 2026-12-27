@@ -69,6 +69,7 @@ export function listingTags(listing: Listing, locale: string): string[] {
     listing.hasGarden ? 'Jardin' : null,
     listing.hasCellar ? 'Cave' : null,
     listing.isFurnished ? 'Meublé' : null,
+    listing.answers?.hasLaundry === undefined ? null : listing.answers.hasLaundry ? 'Machine à laver' : 'Pas de machine à laver',
     label(HEATING_LABELS, listing.heatingType),
     availabilityLabel(listing, locale),
   ].filter((tag): tag is string => !!tag);

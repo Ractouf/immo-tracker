@@ -27,6 +27,7 @@ export class ListingsStore {
   mergeCandidates: Listing[] = [];
   detail: { listing: Listing; canUnlink: boolean } | null = null;
   contact: Listing | null = null;
+  answersFor: Listing | null = null;
 
   constructor(
     private readonly listingsService: ListingsService,
@@ -103,6 +104,10 @@ export class ListingsStore {
 
   openContact(listing: Listing): void {
     this.contact = listing;
+  }
+
+  openAnswers(listing: Listing): void {
+    this.answersFor = listing;
   }
 
   async markContacted(listing: Listing): Promise<void> {

@@ -124,6 +124,21 @@ export interface ChecklistTemplateItem {
   kind: 'house' | 'apartment' | 'all';
 }
 
+export interface ListingAnswers {
+  monthlyCharges?: number;
+  waterIncluded?: boolean;
+  heatingIncluded?: boolean;
+  electricityIncluded?: boolean;
+  internetIncluded?: boolean;
+  netHabitableSurface?: number;
+  peb?: string;
+  heatingType?: string;
+  floor?: number;
+  hasLift?: boolean;
+  availabilityDate?: string;
+  hasLaundry?: boolean;
+}
+
 export interface ContactProfile {
   name: string;
   phone: string;
@@ -228,6 +243,7 @@ export interface Listing extends Partial<ListingDetails> {
   groupHistory?: Listing[];
   splitFrom?: string[];
   toVisit: boolean;
+  answers?: ListingAnswers;
   reviewedAt?: string | null;
   visit?: Visit | null;
   trueCost?: TrueCost | null;

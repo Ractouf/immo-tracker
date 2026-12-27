@@ -90,6 +90,7 @@ export class Card {
   @Output() statusChange = new EventEmitter<{ listing: Listing; status: ListingStatus }>();
   @Output() mergeRequest = new EventEmitter<Listing>();
   @Output() contactRequest = new EventEmitter<Listing>();
+  @Output() answersRequest = new EventEmitter<Listing>();
   @Output() routeToggle = new EventEmitter<string>();
   @Input() activeRoutes: ReadonlySet<string> = new Set();
   @Input() panel: NearbyPanel = 'transport';
@@ -275,6 +276,10 @@ export class Card {
   get address(): string {
     const { street, houseNumber, postalCode, locality } = this.listing;
     return street ? `${street} ${houseNumber ?? ''}, ${postalCode} ${locality}`.replace(' ,', ',') : 'Adresse non communiquée';
+  }
+
+  get answerCount(): number {
+    return Object.keys(this.listing.answers ?? {}).length;
   }
 
   get canEditNote(): boolean {

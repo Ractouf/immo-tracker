@@ -40,7 +40,7 @@
       } @else {
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           @for (listing of pagedItems; track listing.id) {
-            <app-card [listing]="listing" [mode]="currentMode" (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)" (contactRequest)="store.openContact($event)"
+            <app-card [listing]="listing" [mode]="currentMode" (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)" (contactRequest)="store.openContact($event)" (answersRequest)="store.openAnswers($event)"
               (historyOpen)="store.openDetail($event)" (listingChange)="store.update($event.listing, $event.patch)" (showOnMap)="store.showOnMap($event)" />
           }
         </div>
