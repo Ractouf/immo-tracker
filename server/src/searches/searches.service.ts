@@ -1,12 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { ListingSearch, SearchPropertyType } from './search.type';
-import type { ListingTransaction } from '../listings/listing.type';
+import { LISTING_TRANSACTIONS } from '../listings/listing.type';
+import { ListingSearch, SEARCH_PROPERTY_TYPES } from './search.type';
 
 const FILE = join(__dirname, '..', '..', 'data', 'searches.json');
-const PROPERTY_TYPES: SearchPropertyType[] = ['house', 'apartment', 'house-and-apartment', 'apartment-block'];
-const TRANSACTIONS: ListingTransaction[] = ['for-sale', 'for-rent'];
 
 @Injectable()
 export class SearchesService {
@@ -49,8 +47,8 @@ export class SearchesService {
 function parseSearch(id: string, raw: any): ListingSearch {
   const name = typeof raw?.name === 'string' ? raw.name.trim() : '';
   if (!name) throw new BadRequestException('Recherche sans nom');
-  if (!TRANSACTIONS.includes(raw.transaction)) throw new BadRequestException(`Transaction invalide : ${raw.transaction}`);
-  if (!PROPERTY_TYPES.includes(raw.propertyType)) throw new BadRequestException(`Type de bien invalide : ${raw.propertyType}`);
+  if (!LISTING_TRANSACTIONS.includes(raw.transaction)) throw new BadRequestException(`Transaction invalide : ${raw.transaction}`);
+  if (!SEARCH_PROPERTY_TYPES.includes(raw.propertyType)) throw new BadRequestException(`Type de bien invalide : ${raw.propertyType}`);
 
   const postalCodes = Array.isArray(raw.postalCodes) ? raw.postalCodes.map(String) : [];
   if (postalCodes.length === 0 || postalCodes.some((code: string) => !/^\d{4}$/.test(code))) {

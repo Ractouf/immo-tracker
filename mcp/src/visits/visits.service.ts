@@ -1,9 +1,7 @@
-import type { Listing, VisitPatch, VisitStage } from '../../../server/src/listings/listing.type.ts';
+import type { Listing, VisitPatch } from '../../../server/src/listings/listing.type.ts';
 import { listChecklist } from '../checklist/checklist.service.ts';
 import { findListing, updateListing } from '../listings/listings.service.ts';
 import { visitChecklist } from './visits.helper.ts';
-
-export const VISIT_STAGES = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'] as const satisfies readonly VisitStage[];
 
 export async function followed(id: string): Promise<Listing> {
   const listing = await findListing(id);

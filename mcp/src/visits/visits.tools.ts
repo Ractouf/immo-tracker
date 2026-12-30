@@ -5,7 +5,8 @@ import { listChecklist } from '../checklist/checklist.service.ts';
 import { text } from '../common/api.helper.ts';
 import { findListing, listListings, listRemoved, updateListing } from '../listings/listings.service.ts';
 import { openVisits, visitChecklist } from './visits.helper.ts';
-import { followed, saveVisit, VISIT_STAGES } from './visits.service.ts';
+import { VISIT_STAGES } from '../../../server/src/common/shared/visit-rules.helper.ts';
+import { followed, saveVisit } from './visits.service.ts';
 
 export function registerVisitsTools(server: McpServer): void {
   server.registerTool(

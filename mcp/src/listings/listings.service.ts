@@ -2,8 +2,6 @@ import type { Listing, ListingPatch, ListingStatus } from '../../../server/src/l
 import { api } from '../common/api.helper.ts';
 import { listingIds } from './listings.helper.ts';
 
-export const STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const satisfies readonly ListingStatus[];
-
 export const listListings = (status?: ListingStatus) => api<Listing[]>('GET', status ? `/listings?status=${status}` : '/listings');
 
 export const listRemoved = () => api<Listing[]>('GET', '/listings?removed=true');

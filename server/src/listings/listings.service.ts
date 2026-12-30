@@ -10,7 +10,8 @@ import { ListingsStoreService } from './listings-store.service';
 import { trueCost } from './helpers/true-cost.helper';
 import { markDifferent, mergeGroups, splitFromGroup } from './helpers/groups.helper';
 import { isOtherProperty, suggestMatches } from './merge-match/merge-match';
-import { OPEN_STAGES, applyVisitPatch } from './helpers/visits.helper';
+import { OPEN_STAGES } from '../common/shared/visit-rules.helper';
+import { applyVisitPatch } from './helpers/visits.helper';
 
 @Injectable()
 export class ListingsService {

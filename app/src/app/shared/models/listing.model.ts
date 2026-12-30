@@ -1,3 +1,5 @@
+import type { VisitStage } from '@common/visit-rules.helper';
+
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
 
 export interface ListingDetails {
@@ -109,7 +111,7 @@ export interface ListingCommute {
   route?: string;
 }
 
-export type VisitStage = 'a_contacter' | 'contacte' | 'dossier' | 'accepte' | 'refuse' | 'abandon';
+export type { VisitStage };
 
 export interface ChecklistItem {
   label: string;
@@ -240,21 +242,3 @@ export interface SyncSummary {
   shortSources?: ListingSource[];
 }
 
-export interface MunicipalityCount {
-  locality: string;
-  count: number;
-}
-
-export interface AgencyStats {
-  agencyName: string;
-  total: number;
-  active: number;
-  pending: number;
-  oui: number;
-  peutetre: number;
-  non: number;
-  soldCount: number;
-  removedCount: number;
-  avgPrice: number | null;
-  municipalities: MunicipalityCount[];
-}

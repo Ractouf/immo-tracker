@@ -1,7 +1,5 @@
-import type { CommuteMode, Destination, DestinationInput } from '../../../server/src/destinations/destination.type.ts';
+import type { Destination, DestinationInput } from '../../../server/src/destinations/destination.type.ts';
 import { api } from '../common/api.helper.ts';
-
-export const COMMUTE_MODES = ['transit', 'bike', 'car'] as const satisfies readonly CommuteMode[];
 
 export const listDestinations = () => api<Destination[]>('GET', '/destinations');
 

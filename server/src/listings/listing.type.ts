@@ -1,12 +1,19 @@
+import type { VisitStage } from '../common/shared/visit-rules.helper';
 import type { ListingCommute } from '../destinations/destination.type';
 import type { ListingSource } from '../sources/sources.service';
 import type { ListingShops } from '../shops/shop.type';
 import type { ListingTransit } from '../transit/transit.type';
 
-export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
+export type { VisitStage };
+
+export const LISTING_STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const;
+
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export type { ListingSource };
-export type ListingTransaction = 'for-sale' | 'for-rent';
+export const LISTING_TRANSACTIONS = ['for-sale', 'for-rent'] as const;
+
+export type ListingTransaction = (typeof LISTING_TRANSACTIONS)[number];
 export type RemovedReason = 'sold' | 'offline';
 
 export interface ListingPatch {
@@ -29,7 +36,6 @@ export interface ListingAddress {
   lon: number;
 }
 
-export type VisitStage = 'a_contacter' | 'contacte' | 'dossier' | 'accepte' | 'refuse' | 'abandon';
 
 export interface ChecklistItem {
   label: string;

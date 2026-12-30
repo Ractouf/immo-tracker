@@ -1,6 +1,6 @@
-export type CommuteMode = 'transit' | 'bike' | 'car';
+export const COMMUTE_MODES = ['transit', 'bike', 'car'] as const;
 
-export const COMMUTE_MODES: CommuteMode[] = ['transit', 'bike', 'car'];
+export type CommuteMode = (typeof COMMUTE_MODES)[number];
 
 export interface Destination {
   id: string;

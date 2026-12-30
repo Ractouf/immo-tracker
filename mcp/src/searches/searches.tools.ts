@@ -1,6 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { LISTING_TRANSACTIONS } from '../../../server/src/listings/listing.type.ts';
+import { SEARCH_PROPERTY_TYPES } from '../../../server/src/searches/search.type.ts';
 import { text } from '../common/api.helper.ts';
 import { listSearches, listSites, removeSearch, saveSearch } from './searches.service.ts';
 
@@ -25,8 +27,8 @@ export function registerSearchesTools(server: McpServer): void {
         name: z.string().min(1).optional(),
         active: z.boolean().optional(),
         sites: z.array(z.string()).min(1).optional(),
-        transaction: z.enum(['for-rent', 'for-sale']).optional(),
-        propertyType: z.enum(['house', 'apartment', 'house-and-apartment', 'apartment-block']).optional(),
+        transaction: z.enum(LISTING_TRANSACTIONS).optional(),
+        propertyType: z.enum(SEARCH_PROPERTY_TYPES).optional(),
         postalCodes: z.array(z.string().regex(/^\d{4}$/)).min(1).optional(),
         minPrice: z.number().min(0).nullable().optional(),
         maxPrice: z.number().min(0).nullable().optional(),

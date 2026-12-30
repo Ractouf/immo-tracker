@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ChecklistTemplateItem, Listing } from '../models/listing.model';
+import { ChecklistTemplateItem } from '../models/listing.model';
 
 const BASE_URL = '/api/checklist';
 
@@ -16,11 +16,6 @@ export const KIND_ITEMS: { id: ChecklistTemplateItem['kind']; value: string }[] 
   { id: 'house', value: 'Maison' },
   { id: 'apartment', value: 'Appartement' },
 ];
-
-export function appliesTo(item: ChecklistTemplateItem, listing: Pick<Listing, 'transaction' | 'propertyType'>): boolean {
-  const kind = listing.propertyType?.startsWith('APARTMENT') ? 'apartment' : 'house';
-  return (item.transaction === 'all' || item.transaction === (listing.transaction ?? 'for-sale')) && (item.kind === 'all' || item.kind === kind);
-}
 
 @Injectable({ providedIn: 'root' })
 export class ChecklistService {

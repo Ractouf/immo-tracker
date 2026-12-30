@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { text } from '../common/api.helper.ts';
 import { listListings, listRemoved } from '../listings/listings.service.ts';
-import { agencyStats } from './agencies.helper.ts';
+import { communeCounts, computeAgencyStats } from '../../../server/src/common/shared/agency-stats.helper.ts';
 
 export function registerAgenciesTools(server: McpServer): void {
   server.registerTool(
@@ -13,8 +13,9 @@ export function registerAgenciesTools(server: McpServer): void {
       annotations: { readOnlyHint: true },
     },
     async ({ query }) => {
-      const stats = agencyStats([...(await listListings()), ...(await listRemoved())]);
-      return text(query ? stats.filter((s) => s.agency.toLowerCase().includes(query.toLowerCase())) : stats);
+      const stats = computeAgencyStats([...(await listListings()), ...(await listRemoved())], 'Unknown agency', (l) => l.locality ?? l.postalCode ?? 'Unknown');
+      const wanted = query ? stats.filter((s) => s.agencyName.toLowerCase().includes(query.toLowerCase())) : stats;
+      return text(wanted.map(({ municipalities, ...s }) => ({ ...s, communes: communeCounts({ ...s, municipalities }) })));
     },
   );
 }

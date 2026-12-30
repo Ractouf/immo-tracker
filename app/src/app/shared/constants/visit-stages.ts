@@ -15,8 +15,6 @@ const LABELS: Record<VisitProgress, string | Record<Transaction, string>> = {
   abandon: 'Abandonné',
 };
 
-export const VISIT_STAGES: VisitStage[] = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'];
-
 const PROGRESS_ORDER: VisitProgress[] = ['a_contacter', 'contacte', 'visite_prevue', 'visite', 'dossier', 'accepte', 'refuse', 'abandon'];
 
 export function visitLabel(progress: VisitProgress, transaction: Transaction = 'for-sale'): string {

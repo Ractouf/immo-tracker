@@ -1,6 +1,8 @@
 import type { ListingTransaction } from '../listings/listing.type';
 
-export type SearchPropertyType = 'house' | 'apartment' | 'house-and-apartment' | 'apartment-block';
+export const SEARCH_PROPERTY_TYPES = ['house', 'apartment', 'house-and-apartment', 'apartment-block'] as const;
+
+export type SearchPropertyType = (typeof SEARCH_PROPERTY_TYPES)[number];
 
 export interface ListingSearch {
   id: string;

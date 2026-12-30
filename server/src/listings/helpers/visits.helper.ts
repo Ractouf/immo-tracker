@@ -1,16 +1,10 @@
 import { randomUUID } from 'crypto';
 import { DEFAULT_CHECKLIST } from '../../checklist/checklist.service';
+import { appliesTo, VISIT_STAGES } from '../../common/shared/visit-rules.helper';
 import type { Appointment, ChecklistItem, ChecklistTemplateItem, Listing, Visit, VisitPatch, VisitStage } from '../listing.type';
 
-export const VISIT_STAGES: VisitStage[] = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'];
-export const OPEN_STAGES = new Set<VisitStage>(['a_contacter', 'contacte', 'dossier']);
 
 type ChecklistListing = Pick<Listing, 'ownerNote' | 'transaction' | 'propertyType'>;
-
-export function appliesTo(item: ChecklistTemplateItem, listing: Pick<Listing, 'transaction' | 'propertyType'>): boolean {
-  const kind = listing.propertyType?.startsWith('APARTMENT') ? 'apartment' : 'house';
-  return (item.transaction === 'all' || item.transaction === listing.transaction) && (item.kind === 'all' || item.kind === kind);
-}
 
 export function startChecklist(listing: ChecklistListing, templates: ChecklistTemplateItem[]): ChecklistItem[] {
   const covered = templates.filter((t) => appliesTo(t, listing)).map((t) => t.label.toLowerCase());

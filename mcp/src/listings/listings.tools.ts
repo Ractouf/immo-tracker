@@ -2,9 +2,15 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { text } from '../common/api.helper.ts';
 import { listChecklist } from '../checklist/checklist.service.ts';
-import { SORT_FIELDS, sortListings } from './listing-sort.helper.ts';
+import { LISTING_SORTS, sortBy } from '../../../server/src/common/shared/listing-sort.helper.ts';
+import { LISTING_STATUSES, type Listing } from '../../../server/src/listings/listing.type.ts';
 import { detail, listingIds, summarize } from './listings.helper.ts';
-import { findListing, listListings, listRemoved, STATUSES, updateListing } from './listings.service.ts';
+import { findListing, listListings, listRemoved, updateListing } from './listings.service.ts';
+
+function sorted(listings: Listing[], sort: 'recent' | keyof typeof LISTING_SORTS, order?: 'asc' | 'desc'): Listing[] {
+  if (sort === 'recent') return order === 'asc' ? [...listings].reverse() : listings;
+  return sortBy(listings, LISTING_SORTS[sort].key, order ? (order === 'asc' ? 1 : -1) : LISTING_SORTS[sort].defaultDirection);
+}
 
 export function registerListingsTools(server: McpServer): void {
   server.registerTool(
@@ -14,9 +20,9 @@ export function registerListingsTools(server: McpServer): void {
         'List tracked homes as compact summaries, most recently updated first unless sorted otherwise. Defaults to the ones still to sort. A home advertised several times appears once. ' +
         'rentPlusCharges is what is certain to be paid; trueCost adds an estimate of the bills not covered (trueCostEstimated).',
       inputSchema: {
-        status: z.enum([...STATUSES, 'removed']).default('pending').describe('pending = to sort, oui = yes, peutetre = maybe, non = no, removed = sold or offline'),
+        status: z.enum([...LISTING_STATUSES, 'removed']).default('pending').describe('pending = to sort, oui = yes, peutetre = maybe, non = no, removed = sold or offline'),
         query: z.string().optional().describe('Only homes whose title, address, agency or note contains this text'),
-        sort: z.enum(SORT_FIELDS).default('recent').describe('recent = last update, priceDrop = share below its highest price, peb = energy rating'),
+        sort: z.enum(['recent', ...Object.keys(LISTING_SORTS) as (keyof typeof LISTING_SORTS)[]]).default('recent').describe('recent = last update, priceDrop = share below its highest price, peb = energy rating'),
       order: z.enum(['asc', 'desc']).optional().describe('Defaults to the natural way: recent, surface and priceDrop high first, the others low first'),
       limit: z.number().int().min(1).max(200).default(30),
         offset: z.number().int().min(0).default(0),
@@ -27,7 +33,7 @@ export function registerListingsTools(server: McpServer): void {
       const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
       const all = status === 'removed' ? await listRemoved() : await listListings(status);
       const wanted = query ? all.filter((l) => plain([l.title, l.street, l.houseNumber, l.postalCode, l.locality, l.agencyName, l.ownerNote].filter(Boolean).join(' ')).includes(plain(query))) : all;
-      return text({ total: wanted.length, offset, listings: sortListings(wanted, sort, order ?? (['recent', 'surface', 'priceDrop'].includes(sort) ? 'desc' : 'asc')).slice(offset, offset + limit).map(summarize) });
+      return text({ total: wanted.length, offset, listings: sorted(wanted, sort, order).slice(offset, offset + limit).map(summarize) });
     },
   );
 
@@ -53,7 +59,7 @@ export function registerListingsTools(server: McpServer): void {
     {
       description: 'Set the status of homes: pending = to sort, oui = yes, peutetre = maybe, non = no. Applies to every listing of the home.',
       inputSchema: {
-        decisions: z.array(z.object({ id: z.string(), status: z.enum(STATUSES) })).min(1).max(100),
+        decisions: z.array(z.object({ id: z.string(), status: z.enum(LISTING_STATUSES) })).min(1).max(100),
       },
     },
     async ({ decisions }) => {

@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
+import { LISTING_TRANSACTIONS } from '../../../server/src/listings/listing.type.ts';
 import { text } from '../common/api.helper.ts';
 import { listChecklist, removeChecklistPoint, saveChecklistPoint } from './checklist.service.ts';
 
@@ -20,7 +21,7 @@ export function registerChecklistTools(server: McpServer): void {
       inputSchema: {
         id: z.string().optional(),
         label: z.string().min(1).optional(),
-        transaction: z.enum(['all', 'for-rent', 'for-sale']).optional(),
+        transaction: z.enum(['all', ...LISTING_TRANSACTIONS]).optional(),
         kind: z.enum(['all', 'house', 'apartment']).optional(),
       },
     },

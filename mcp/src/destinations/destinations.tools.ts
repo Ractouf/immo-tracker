@@ -1,7 +1,8 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { text } from '../common/api.helper.ts';
-import { COMMUTE_MODES, listDestinations, removeDestination, saveDestination, searchAddress } from './destinations.service.ts';
+import { COMMUTE_MODES } from '../../../server/src/destinations/destination.type.ts';
+import { listDestinations, removeDestination, saveDestination, searchAddress } from './destinations.service.ts';
 
 export function registerDestinationsTools(server: McpServer): void {
   server.registerTool(

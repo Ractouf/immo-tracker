@@ -2,9 +2,9 @@ import { Component, EventEmitter, Inject, Input, LOCALE_ID, OnChanges, Output } 
 import { FormsModule } from '@angular/forms';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { Dropdown } from '../../shared/dropdown/dropdown';
-import { VISIT_STAGES, formatVisitDate, visitLabel } from '../../shared/constants/visit-stages';
+import { VISIT_STAGES, visitChecklist } from '@common/visit-rules.helper';
+import { formatVisitDate, visitLabel } from '../../shared/constants/visit-stages';
 import { Appointment, ChecklistItem, ChecklistTemplateItem, Listing, Visit, VisitPatch, VisitStage } from '../../shared/models/listing.model';
-import { appliesTo } from '../../shared/services/checklist.service';
 import { randomId } from '../../shared/utils/random-id';
 
 interface ChecklistRow {
@@ -41,15 +41,7 @@ export class VisitPanel implements OnChanges {
 
   ngOnChanges(): void {
     this.stageItems = VISIT_STAGES.map((id) => ({ id, value: visitLabel(id, this.listing.transaction) }));
-    const entries = this.visit.checklist;
-    const fromTemplates = this.templates
-      .filter((t) => appliesTo(t, this.listing))
-      .map((t): ChecklistRow => {
-        const entry = entries.find((e) => e.templateId === t.id);
-        return { label: t.label, done: entry?.done ?? false, templateId: t.id, entry };
-      });
-    const own = entries.filter((e) => !e.templateId).map((e): ChecklistRow => ({ ...e, entry: e }));
-    this.checklist = [...fromTemplates, ...own];
+    this.checklist = visitChecklist(this.listing, this.visit.checklist, this.templates);
   }
 
   get doneCount(): number {

@@ -1,7 +1,6 @@
+import { OPEN_STAGES, visitChecklist as checklistRows } from '../../../server/src/common/shared/visit-rules.helper.ts';
 import type { ChecklistTemplateItem, Listing } from '../../../server/src/listings/listing.type.ts';
 import { summarize } from '../listings/listings.helper.ts';
-
-const OPEN_STAGES = new Set(['a_contacter', 'contacte', 'dossier']);
 
 export const hasOpenVisit = (l: Listing) => !!l.visit && OPEN_STAGES.has(l.visit.stage);
 
@@ -26,10 +25,5 @@ export function openVisits(listings: Listing[], templates: ChecklistTemplateItem
 }
 
 export function visitChecklist(l: Listing, templates: ChecklistTemplateItem[]) {
-  const entries = l.visit?.checklist ?? [];
-  const kind = l.propertyType?.startsWith('APARTMENT') ? 'apartment' : 'house';
-  const fromTemplates = templates
-    .filter((t) => (t.transaction === 'all' || t.transaction === l.transaction) && (t.kind === 'all' || t.kind === kind))
-    .map((t) => ({ label: t.label, done: entries.find((e) => e.templateId === t.id)?.done ?? false, templateId: t.id }));
-  return [...fromTemplates, ...entries.filter((e) => !e.templateId)];
+  return checklistRows(l, l.visit?.checklist ?? [], templates).map(({ entry, ...row }) => row);
 }
