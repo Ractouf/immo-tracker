@@ -36,3 +36,8 @@ export const listSearches = () => api<ListingSearch[]>('GET', '/searches');
 export const sync = () => api<SyncSummary>('POST', '/listings/sync');
 
 export const listChecklist = () => api<ChecklistTemplateItem[]>('GET', '/checklist');
+
+export const saveChecklistPoint = ({ id, ...point }: Omit<ChecklistTemplateItem, 'id'> & { id?: string }) =>
+  id ? api<ChecklistTemplateItem>('PUT', `/checklist/${encodeURIComponent(id)}`, point) : api<ChecklistTemplateItem>('POST', '/checklist', point);
+
+export const removeChecklistPoint = (id: string) => api<void>('DELETE', `/checklist/${encodeURIComponent(id)}`);
