@@ -1,8 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { type Listing, listListings, listRemoved, listSearches, STATUSES, sync, updateListing } from './api.ts';
-import { listingIds, detail, openVisits, summarize } from './listings.ts';
+import { type ChecklistItem, type Listing, listChecklist, listListings, listRemoved, listSearches, STATUSES, sync, updateListing, VISIT_STAGES, type VisitPatch } from './api.ts';
+import { listingIds, detail, openVisits, summarize, visitChecklist } from './listings.ts';
 
 const server = new McpServer(
   { name: 'immo-tracker', version: '0.1.0' },
@@ -16,6 +16,17 @@ async function findListing(id: string): Promise<Listing> {
   const found = [...(await listListings()), ...(await listRemoved())].find((l) => listingIds(l).includes(id));
   if (!found) throw new Error(`No listing ${id}`);
   return found;
+}
+
+async function followed(id: string): Promise<Listing> {
+  const listing = await findListing(id);
+  if (!listing.visit) throw new Error(`${id} is not followed for a visit: use set_visit first`);
+  return listing;
+}
+
+async function saveVisit(listing: Listing, patch: VisitPatch) {
+  const saved = await updateListing(listing.id, { visit: patch });
+  return { id: listing.id, stage: saved.visit?.stage, appointments: saved.visit?.appointments, checklist: saved.visit ? visitChecklist(saved, await listChecklist()) : undefined };
 }
 
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value) }] });
@@ -51,10 +62,10 @@ server.registerTool(
     annotations: { readOnlyHint: true },
   },
   async ({ ids }) => {
-    const all = [...(await listListings()), ...(await listRemoved())];
+    const [all, templates] = await Promise.all([Promise.all([listListings(), listRemoved()]).then((lists) => lists.flat()), listChecklist()]);
     return text(ids.map((id) => {
       const found = all.find((l) => listingIds(l).includes(id));
-      return found ? detail(found) : { id, error: 'No such listing' };
+      return found ? detail(found, templates) : { id, error: 'No such listing' };
     }));
   },
 );
@@ -103,10 +114,85 @@ server.registerTool(
 server.registerTool(
   'list_visits',
   {
-    description: 'Homes the owner is following for a visit (to contact, contacted, application), soonest coming appointment first, with appointments and checklist points done. "removed" means the listing is gone.',
+    description: 'Homes the owner is following for a visit (to contact, contacted, application), soonest coming appointment first, with their appointments and checklist. "removed" means the listing is gone.',
     annotations: { readOnlyHint: true },
   },
-  async () => text(openVisits([...(await listListings()), ...(await listRemoved())])),
+  async () => text(openVisits([...(await listListings()), ...(await listRemoved())], await listChecklist())),
+);
+
+server.registerTool(
+  'set_visit',
+  {
+    description:
+      'Follow a home for a visit or stop following it, and set its stage: a_contacter = to contact, contacte = contacted, dossier = application sent, accepte = accepted, refuse = refused, abandon = dropped. Stopping removes its appointments and checklist.',
+    inputSchema: { id: z.string(), follow: z.boolean().default(true), stage: z.enum(VISIT_STAGES).optional() },
+  },
+  async ({ id, follow, stage }) => {
+    const listing = await findListing(id);
+    const saved = await updateListing(listing.id, { visit: follow ? { ...(stage && { stage }) } : null });
+    return text({ id: listing.id, visit: saved.visit ? { stage: saved.visit.stage } : null });
+  },
+);
+
+server.registerTool(
+  'save_appointment',
+  {
+    description: 'Add a visit appointment to a followed home, or change one by its appointmentId (from list_visits). at is local time, "YYYY-MM-DDTHH:mm" or just "YYYY-MM-DD".',
+    inputSchema: { id: z.string(), appointmentId: z.string().optional(), at: z.string().nullable().optional(), notes: z.string().nullable().optional() },
+  },
+  async ({ id, appointmentId, at, notes }) => {
+    const listing = await followed(id);
+    const appointments = listing.visit!.appointments;
+    const current = appointments.find((a) => a.id === appointmentId);
+    if (appointmentId && !current) throw new Error(`No appointment ${appointmentId} on ${id}`);
+    const next = { id: appointmentId ?? '', at: at === undefined ? (current?.at ?? null) : at, notes: notes === undefined ? (current?.notes ?? null) : notes };
+    return text(await saveVisit(listing, { appointments: current ? appointments.map((a) => (a === current ? next : a)) : [...appointments, next] }));
+  },
+);
+
+server.registerTool(
+  'remove_appointment',
+  {
+    description: 'Remove a visit appointment from a followed home, by its appointmentId (from list_visits).',
+    inputSchema: { id: z.string(), appointmentId: z.string() },
+  },
+  async ({ id, appointmentId }) => {
+    const listing = await followed(id);
+    return text(await saveVisit(listing, { appointments: listing.visit!.appointments.filter((a) => a.id !== appointmentId) }));
+  },
+);
+
+server.registerTool(
+  'set_checklist_item',
+  {
+    description: "Tick or untick a point of a followed home's visit checklist, by its label. A label that isn't in the checklist yet is added to this home only.",
+    inputSchema: { id: z.string(), label: z.string().min(1), done: z.boolean() },
+  },
+  async ({ id, label, done }) => {
+    const listing = await followed(id);
+    const row = visitChecklist(listing, await listChecklist()).find((r) => r.label.toLowerCase() === label.trim().toLowerCase());
+    const entries = listing.visit!.checklist;
+    const checklist: ChecklistItem[] = row?.templateId
+      ? [...entries.filter((e) => e.templateId !== row.templateId), { label: row.label, done, templateId: row.templateId }]
+      : row
+        ? entries.map((e) => (e.label === row.label && !e.templateId ? { ...e, done } : e))
+        : [...entries, { label: label.trim(), done }];
+    return text(await saveVisit(listing, { checklist }));
+  },
+);
+
+server.registerTool(
+  'remove_checklist_item',
+  {
+    description: "Remove a point added to one home's visit checklist, by its label. Points that come from the shared checklist can only be unticked.",
+    inputSchema: { id: z.string(), label: z.string().min(1) },
+  },
+  async ({ id, label }) => {
+    const listing = await followed(id);
+    const checklist = listing.visit!.checklist.filter((e) => e.templateId || e.label.toLowerCase() !== label.trim().toLowerCase());
+    if (checklist.length === listing.visit!.checklist.length) throw new Error(`No point "${label}" added to ${id}`);
+    return text(await saveVisit(listing, { checklist }));
+  },
 );
 
 server.registerTool(

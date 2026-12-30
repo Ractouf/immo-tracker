@@ -1,9 +1,10 @@
 import { request } from 'node:http';
-import type { Listing, ListingPatch, ListingStatus, SyncSummary } from '../../server/src/listings/listing.model.ts';
+import type { ChecklistItem, ChecklistTemplateItem, Listing, ListingPatch, ListingStatus, SyncSummary, VisitPatch, VisitStage } from '../../server/src/listings/listing.model.ts';
 import type { ListingSearch } from '../../server/src/listings/search.model.ts';
 
-export type { Listing, ListingPatch, ListingSearch, ListingStatus, SyncSummary };
+export type { ChecklistItem, ChecklistTemplateItem, Listing, ListingPatch, ListingSearch, ListingStatus, SyncSummary, VisitPatch };
 export const STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const satisfies readonly ListingStatus[];
+export const VISIT_STAGES = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'] as const satisfies readonly VisitStage[];
 
 const BASE_URL = process.env.IMMO_TRACKER_API ?? 'http://localhost:3000';
 
@@ -33,3 +34,5 @@ export const updateListing = (id: string, patch: ListingPatch) => api<Listing>('
 export const listSearches = () => api<ListingSearch[]>('GET', '/searches');
 
 export const sync = () => api<SyncSummary>('POST', '/listings/sync');
+
+export const listChecklist = () => api<ChecklistTemplateItem[]>('GET', '/checklist');

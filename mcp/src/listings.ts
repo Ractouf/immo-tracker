@@ -1,4 +1,4 @@
-import type { Listing } from './api.ts';
+import type { ChecklistTemplateItem, Listing } from './api.ts';
 
 const OPEN_STAGES = new Set(['a_contacter', 'contacte', 'dossier']);
 const DESCRIPTION_LIMIT = 2000;
@@ -84,7 +84,7 @@ export function summarize(l: Listing) {
   };
 }
 
-export function detail(l: Listing) {
+export function detail(l: Listing, templates: ChecklistTemplateItem[]) {
   return {
     ...summarize(l),
     description: l.description ?? (l.description === null ? 'No text found in the listing: open its link to check.' : 'Not read yet: it is filled at the next sync.'),
@@ -93,19 +93,28 @@ export function detail(l: Listing) {
     trueCostParts: l.trueCost?.parts.map((p) => `${p.label}: ${p.amount}${p.estimated ? ' (estimated)' : ''}${p.basis ? `, ${p.basis}` : ''}`),
     otherListings: l.groupHistory?.map((h) => ({ id: h.id, price: h.price, agency: h.agencyName, online: !h.removedAt, url: h.url })),
     publicSale: l.publicSale,
-    visit: l.visit ?? undefined,
+    visit: l.visit ? { ...l.visit, checklist: visitChecklist(l, templates) } : undefined,
   };
 }
 
-export function openVisits(listings: Listing[], now = new Date()) {
+export function openVisits(listings: Listing[], templates: ChecklistTemplateItem[], now = new Date()) {
   return listings
     .filter(hasOpenVisit)
     .map((l) => ({
       ...summarize(l),
       nextAppointment: nextAppointment(l, now),
-      appointments: l.visit!.appointments.map(({ at, notes }) => ({ at, notes })),
-      checklistDone: l.visit!.checklist.filter((i) => i.done).map((i) => i.label),
+      appointments: l.visit!.appointments,
+      checklist: visitChecklist(l, templates),
       stageSince: l.visit!.history.at(-1)?.date.slice(0, 10),
     }))
     .sort((a, b) => (a.nextAppointment ?? '\uffff').localeCompare(b.nextAppointment ?? '\uffff'));
+}
+
+export function visitChecklist(l: Listing, templates: ChecklistTemplateItem[]) {
+  const entries = l.visit?.checklist ?? [];
+  const kind = l.propertyType?.startsWith('APARTMENT') ? 'apartment' : 'house';
+  const fromTemplates = templates
+    .filter((t) => (t.transaction === 'all' || t.transaction === l.transaction) && (t.kind === 'all' || t.kind === kind))
+    .map((t) => ({ label: t.label, done: entries.find((e) => e.templateId === t.id)?.done ?? false, templateId: t.id }));
+  return [...fromTemplates, ...entries.filter((e) => !e.templateId)];
 }
