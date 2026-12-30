@@ -9,7 +9,7 @@ export function withReason(note: string | null | undefined, reason: string): str
   return [own, `[Claude] ${reason.replace(/^\[Claude\]\s*/, '').replace(/\s*\n\s*/g, ' ').trim()}`].filter(Boolean).join('\n');
 }
 
-export const adIds = (l: Listing) => [l.id, ...(l.groupHistory ?? []).map((h) => h.id)];
+export const listingIds = (l: Listing) => [l.id, ...(l.groupHistory ?? []).map((h) => h.id)];
 
 export const hasOpenVisit = (l: Listing) => !!l.visit && OPEN_STAGES.has(l.visit.stage);
 
@@ -93,11 +93,11 @@ export function summarize(l: Listing) {
 export function detail(l: Listing) {
   return {
     ...summarize(l),
-    description: l.description ?? (l.description === null ? 'No text found in the ad: open its link to check.' : 'Not read yet: it is filled at the next sync.'),
+    description: l.description ?? (l.description === null ? 'No text found in the listing: open its link to check.' : 'Not read yet: it is filled at the next sync.'),
     descriptionCut: (l.description?.length ?? 0) >= DESCRIPTION_LIMIT || undefined,
     priceHistory: l.priceHistory.length > 1 ? l.priceHistory.map((p) => `${p.date.slice(0, 10)}: ${p.price}`) : undefined,
     trueCostParts: l.trueCost?.parts.map((p) => `${p.label}: ${p.amount}${p.estimated ? ' (estimated)' : ''}${p.basis ? `, ${p.basis}` : ''}`),
-    otherAds: l.groupHistory?.map((h) => ({ id: h.id, price: h.price, agency: h.agencyName, online: !h.removedAt, url: h.url })),
+    otherListings: l.groupHistory?.map((h) => ({ id: h.id, price: h.price, agency: h.agencyName, online: !h.removedAt, url: h.url })),
     publicSale: l.publicSale,
     visit: l.visit ?? undefined,
   };
