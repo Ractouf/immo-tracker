@@ -1,75 +1,37 @@
-<app-modal title="Compléter les infos" (close)="close.emit()">
-  <form #form="ngForm" autocomplete="off" (ngSubmit)="save(form)">
+<app-modal title="Modifier les infos" (close)="close.emit()">
+  <form #form="ngForm" autocomplete="off" (ngSubmit)="save()">
     <div class="content text-sm">
-      <ng-template #yesNo let-key let-label="label">
-        <div class="field">
-          <label [for]="'answer-' + key">{{ label }}</label>
-          <select class="h-9.5 rounded-lg border border-gray-200 bg-white px-2 text-sm" [class.text-gray-400]="$any(draft)[key] === null" [id]="'answer-' + key" [name]="key" [(ngModel)]="$any(draft)[key]">
-            <option [ngValue]="null">{{ hint(key) }}</option>
-            <option [ngValue]="true">Oui</option>
-            <option [ngValue]="false">Non</option>
-          </select>
-        </div>
-      </ng-template>
-
-      @if (rent) {
-        <h3 class="subtitle mt-2">Charges</h3>
-        <div class="field">
-          <label for="answer-charges">Montant <span class="font-normal text-gray-400">€/mois, 0 si comprises dans le loyer</span></label>
-          <input type="number" id="answer-charges" name="monthlyCharges" step="any" placeholder="Montant" [(ngModel)]="draft.monthlyCharges">
-        </div>
-        <p class="font-medium text-gray-700">Ce qu’elles comprennent</p>
+      @for (section of sections; track section.title) {
+        @if (sections.length > 1) {
+          <h3 class="subtitle mt-2">{{ section.title }}</h3>
+        }
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          @for (cover of covers; track cover.key) {
-            <ng-container *ngTemplateOutlet="yesNo; context: { $implicit: cover.key, label: cover.label }" />
+          @for (field of section.fields; track field.key) {
+            <div class="field">
+              <label [for]="'answer-' + field.key">{{ field.label }}@if (field.unit) { <span class="ml-1 text-xs font-normal text-gray-400">{{ field.unit }}</span>}</label>
+              @switch (field.kind) {
+                @case ('number') {
+                  <input type="number" [id]="'answer-' + field.key" [name]="field.key" [step]="field.step" [placeholder]="field.label" [(ngModel)]="draft[field.key]">
+                }
+                @case ('date') {
+                  <input type="date" [id]="'answer-' + field.key" [name]="field.key" [(ngModel)]="draft[field.key]">
+                }
+                @default {
+                  <app-dropdown [id]="'answer-' + field.key" [name]="field.key" [placeholder]="field.label" [items]="field.kind === 'yesNo' ? yesNo : field.choices!" [attributes]="['label']"
+                    [ngModel]="choice(field.key)" (ngModelChange)="setChoice(field, $event)" />
+                }
+              }
+            </div>
           }
         </div>
       }
-
-      <h3 class="subtitle mt-2">Logement</h3>
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        @if (rent) {
-          <ng-container *ngTemplateOutlet="yesNo; context: { $implicit: 'hasLaundry', label: 'Place pour machine à laver' }" />
-          <div class="field">
-            <label for="answer-date">Disponible le <span class="font-normal text-gray-400">{{ dateHint }}</span></label>
-            <input type="date" id="answer-date" name="availabilityDate" [(ngModel)]="draft.availabilityDate">
-          </div>
-        }
-        <div class="field">
-          <label for="answer-heating">Type de chauffage</label>
-          <select class="h-9.5 rounded-lg border border-gray-200 bg-white px-2 text-sm" [class.text-gray-400]="draft.heatingType === null" id="answer-heating" name="heatingType" [(ngModel)]="draft.heatingType">
-            <option [ngValue]="null">{{ hint('heatingType') }}</option>
-            @for (heating of heatings; track heating.id) {
-              <option [ngValue]="heating.id">{{ heating.label }}</option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label for="answer-peb">PEB</label>
-          <select class="h-9.5 rounded-lg border border-gray-200 bg-white px-2 text-sm" [class.text-gray-400]="draft.peb === null" id="answer-peb" name="peb" [(ngModel)]="draft.peb">
-            <option [ngValue]="null">{{ hint('peb') }}</option>
-            @for (peb of pebs; track peb) {
-              <option [ngValue]="peb">{{ peb }}</option>
-            }
-          </select>
-        </div>
-        <div class="field">
-          <label for="answer-surface">Surface <span class="font-normal text-gray-400">m²</span></label>
-          <input type="number" id="answer-surface" name="netHabitableSurface" step="any" placeholder="Surface" [(ngModel)]="draft.netHabitableSurface">
-        </div>
-        <div class="field">
-          <label for="answer-floor">Étage <span class="font-normal text-gray-400">0 pour le rez</span></label>
-          <input type="number" id="answer-floor" name="floor" step="1" placeholder="Étage" [(ngModel)]="draft.floor">
-        </div>
-        <ng-container *ngTemplateOutlet="yesNo; context: { $implicit: 'hasLift', label: 'Ascenseur' }" />
-      </div>
       @if (error) {
         <p class="error">{{ error }}</p>
       }
     </div>
     <div class="commands">
-      @if (count) {
-        <button type="button" class="link mr-auto" (click)="clear()">Tout effacer</button>
+      @if (edited) {
+        <button type="button" class="link mr-auto" (click)="reset()">Revenir à l’annonce</button>
       }
       <button type="button" class="secondary" (click)="close.emit()">Annuler</button>
       <button type="submit" class="primary" [class]="saveState">Enregistrer</button>

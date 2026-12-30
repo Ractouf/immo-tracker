@@ -40,6 +40,10 @@ export interface ListingAnswers {
   hasLift?: boolean;
   availabilityDate?: string;
   hasLaundry?: boolean;
+  isFurnished?: boolean;
+  hasTerrace?: boolean;
+  hasGarden?: boolean;
+  hasCellar?: boolean;
 }
 
 export type PublicSaleInput = Partial<Pick<PublicSale, 'url' | 'startAt' | 'endAt'>>;

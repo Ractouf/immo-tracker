@@ -19,6 +19,10 @@ const VALID: Record<keyof ListingAnswers, (value: unknown) => boolean> = {
   hasLift: bool,
   availabilityDate: (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)),
   hasLaundry: bool,
+  isFurnished: bool,
+  hasTerrace: bool,
+  hasGarden: bool,
+  hasCellar: bool,
 };
 
 const KEYS = Object.keys(VALID) as (keyof ListingAnswers)[];
