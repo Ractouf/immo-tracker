@@ -1,9 +1,9 @@
 import { request } from 'node:http';
-import type { ChecklistItem, ChecklistTemplateItem, Listing, ListingPatch, ListingStatus, SyncSummary, VisitPatch, VisitStage } from '../../server/src/listings/listing.model.ts';
+import type { ChecklistItem, ChecklistTemplateItem, CostSettings, Listing, ListingPatch, ListingStatus, SyncSummary, VisitPatch, VisitStage } from '../../server/src/listings/listing.model.ts';
 import type { ListingSearch } from '../../server/src/listings/search.model.ts';
 import type { CommuteMode, Destination, DestinationInput } from '../../server/src/commute/commute.model.ts';
 
-export type { CommuteMode, Destination, DestinationInput, ChecklistItem, ChecklistTemplateItem, Listing, ListingPatch, ListingSearch, ListingStatus, SyncSummary, VisitPatch };
+export type { CostSettings, CommuteMode, Destination, DestinationInput, ChecklistItem, ChecklistTemplateItem, Listing, ListingPatch, ListingSearch, ListingStatus, SyncSummary, VisitPatch };
 export const STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const satisfies readonly ListingStatus[];
 export const VISIT_STAGES = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'] as const satisfies readonly VisitStage[];
 
@@ -53,3 +53,7 @@ export const saveDestination = ({ id, ...destination }: DestinationInput & { id?
   id ? api<Destination>('PUT', `/destinations/${encodeURIComponent(id)}`, destination) : api<Destination>('POST', '/destinations', destination);
 
 export const removeDestination = (id: string) => api<void>('DELETE', `/destinations/${encodeURIComponent(id)}`);
+
+export const getCostSettings = () => api<{ settings: CostSettings; defaults: CostSettings }>('GET', '/costs');
+
+export const saveCostSettings = (settings: CostSettings) => api<CostSettings>('PUT', '/costs', settings);
