@@ -1,7 +1,8 @@
 import { request } from 'node:http';
 import type { Listing, ListingPatch, ListingStatus, SyncSummary } from '../../server/src/listings/listing.model.ts';
+import type { ListingSearch } from '../../server/src/listings/search.model.ts';
 
-export type { Listing, ListingPatch, ListingStatus, SyncSummary };
+export type { Listing, ListingPatch, ListingSearch, ListingStatus, SyncSummary };
 export const STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const satisfies readonly ListingStatus[];
 
 const BASE_URL = process.env.IMMO_TRACKER_API ?? 'http://localhost:3000';
@@ -28,3 +29,7 @@ export const listListings = (status?: ListingStatus) => api<Listing[]>('GET', st
 export const listRemoved = () => api<Listing[]>('GET', '/listings?removed=true');
 
 export const updateListing = (id: string, patch: ListingPatch) => api<Listing>('PATCH', `/listings/${encodeURIComponent(id)}`, patch);
+
+export const listSearches = () => api<ListingSearch[]>('GET', '/searches');
+
+export const sync = () => api<SyncSummary>('POST', '/listings/sync');

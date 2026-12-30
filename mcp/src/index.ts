@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { listListings, listRemoved, STATUSES, updateListing } from './api.ts';
+import { listListings, listRemoved, listSearches, STATUSES, sync, updateListing } from './api.ts';
 import { listingIds, detail, openVisits, summarize, withReason } from './listings.ts';
 
 const CRITERIA_FILE = new URL('../../triage-criteria.md', import.meta.url);
@@ -117,6 +117,28 @@ server.registerTool(
     annotations: { readOnlyHint: true },
   },
   async () => text(openVisits([...(await listListings()), ...(await listRemoved())])),
+);
+
+server.registerTool(
+  'list_searches',
+  {
+    description: "The owner's saved searches: sites, rent or buy, property type, postal codes, price range, minimum bedrooms. Only the active ones run on sync.",
+    annotations: { readOnlyHint: true },
+  },
+  async () => text(await listSearches()),
+);
+
+server.registerTool(
+  'sync_listings',
+  {
+    description: 'Run the active searches on every site now: new listings, price changes, removed listings, duplicates. Takes 1 to 10 minutes. Returns the counts and how many listings are left to sort.',
+    annotations: { openWorldHint: true },
+  },
+  async () => {
+    const summary = await sync();
+    const toSort = (await listListings('pending')).length;
+    return text({ ...summary, toSort });
+  },
 );
 
 server.registerPrompt('triage', { description: 'Sort the listings waiting in "À trier" using the saved criteria' }, () => ({
