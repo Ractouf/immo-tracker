@@ -7,7 +7,15 @@ import { ContactProfile, Listing } from '../../models/listing.model';
 import { PricePipe } from '../../pipes/price.pipe';
 import { ContactService } from '../../services/contact.service';
 import { SourcesService } from '../../services/sources.service';
-import { ContactQuestion, contactAds, contactMessage, contactQuestions } from '../../utils/contact-message';
+import { isAsked } from '@common/question-rules.helper';
+import { appliesTo } from '@common/visit-rules.helper';
+import { QuestionsService } from '../../services/questions.service';
+import { contactAds, contactMessage } from '../../utils/contact-message';
+
+interface ContactQuestion {
+  text: string;
+  selected: boolean;
+}
 
 @Component({
   selector: 'app-contact-modal',
@@ -32,16 +40,18 @@ export class ContactModal implements OnInit {
 
   constructor(
     private readonly contactService: ContactService,
+    private readonly questionsService: QuestionsService,
     readonly sources: SourcesService,
   ) { }
 
   async ngOnInit(): Promise<void> {
     this.ads = contactAds(this.listing);
     this.ad = this.ads[0];
-    this.questions = contactQuestions(this.listing);
     this.write();
     try {
-      this.profile = await this.contactService.get();
+      const [profile, questions] = await Promise.all([this.contactService.get(), this.questionsService.list()]);
+      this.profile = profile;
+      this.questions = questions.filter((q) => appliesTo(q, this.listing) && isAsked(q, this.listing)).map((q) => ({ text: q.label, selected: !!q.missing }));
       this.write();
       this.step = this.profile.name && this.profile.phone ? 'message' : 'profile';
     } catch {

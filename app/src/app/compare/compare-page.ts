@@ -7,7 +7,6 @@ import { PEB_ORDER } from '@common/listing-sort.helper';
 import { formatMinutes } from '../shared/pipes/minutes.pipe';
 import { PricePipe, formatPrice } from '../shared/pipes/price.pipe';
 import { ListingsStore } from '../shared/services/listings-store.service';
-import { contactQuestions } from '../shared/utils/contact-message';
 
 interface Cell {
   text: string;
@@ -130,10 +129,6 @@ export class ComparePage implements OnInit {
         title: 'Où j’en suis',
         rows: [
           row('Notes de visite', (l) => ({ text: visitNotes(l) })),
-          row('Encore à demander', (l) => {
-            const questions = contactQuestions(l).filter((q) => q.selected);
-            return { text: questions.length ? `${questions.length} question${questions.length > 1 ? 's' : ''}` : 'Rien', sub: questions.map((q) => q.text).join(' ') };
-          }),
         ],
       },
     ];

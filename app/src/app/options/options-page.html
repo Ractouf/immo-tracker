@@ -12,7 +12,7 @@
       <app-destinations-settings class="flex min-h-0 flex-col" />
     }
     @case ('checklist') {
-      <app-checklist-settings class="flex min-h-0 flex-col" />
+      <app-template-settings class="flex min-h-0 flex-col" [service]="checklistService" [texts]="checklistTexts" />
     }
     @case ('couts') {
       <section class="panel min-h-0 overflow-auto">
@@ -25,6 +25,9 @@
         <div class="header"><h2>Mes infos de contact</h2></div>
         <app-contact-profile-form />
       </section>
+    }
+    @case ('questions') {
+      <app-template-settings class="flex min-h-0 flex-col" [service]="questionsService" [texts]="questionTexts" />
     }
   }
 </main>

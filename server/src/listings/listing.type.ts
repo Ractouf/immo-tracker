@@ -1,3 +1,4 @@
+import type { QuestionCondition } from '../common/shared/question-rules.helper';
 import type { VisitStage } from '../common/shared/visit-rules.helper';
 import type { ListingCommute } from '../destinations/destination.type';
 import type { ListingSource } from '../sources/sources.service';
@@ -68,6 +69,7 @@ export interface ChecklistTemplateItem {
   label: string;
   transaction: ListingTransaction | 'all';
   kind: 'house' | 'apartment' | 'all';
+  missing?: QuestionCondition;
 }
 
 export interface Appointment {

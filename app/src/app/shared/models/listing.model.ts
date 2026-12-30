@@ -1,3 +1,4 @@
+import type { QuestionCondition } from '@common/question-rules.helper';
 import type { VisitStage } from '@common/visit-rules.helper';
 
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
@@ -124,6 +125,7 @@ export interface ChecklistTemplateItem {
   label: string;
   transaction: ListingDetails['transaction'] | 'all';
   kind: 'house' | 'apartment' | 'all';
+  missing?: QuestionCondition;
 }
 
 export interface ListingAnswers {
