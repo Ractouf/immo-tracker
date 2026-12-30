@@ -1,6 +1,6 @@
-import type { Listing } from './listing.model';
-import { autoMergeTarget } from './merge-match/merge-match';
-import { OPEN_STAGES } from './visits';
+import type { Listing } from '../listing.type';
+import { autoMergeTarget } from '../merge-match/merge-match';
+import { OPEN_STAGES } from './visits.helper';
 
 const STATUS_STRENGTH: Record<Listing['status'], number> = { oui: 3, peutetre: 2, non: 1, pending: 0 };
 

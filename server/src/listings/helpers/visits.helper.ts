@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
-import { DEFAULT_CHECKLIST } from '../checklist/checklist.store';
-import type { Appointment, ChecklistItem, ChecklistTemplateItem, Listing, Visit, VisitPatch, VisitStage } from './listing.model';
+import { DEFAULT_CHECKLIST } from '../../checklist/checklist.service';
+import type { Appointment, ChecklistItem, ChecklistTemplateItem, Listing, Visit, VisitPatch, VisitStage } from '../listing.type';
 
 export const VISIT_STAGES: VisitStage[] = ['a_contacter', 'contacte', 'dossier', 'accepte', 'refuse', 'abandon'];
 export const OPEN_STAGES = new Set<VisitStage>(['a_contacter', 'contacte', 'dossier']);

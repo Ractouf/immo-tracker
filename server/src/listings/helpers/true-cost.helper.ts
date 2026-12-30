@@ -1,4 +1,4 @@
-import type { CostPart, CostSettings, Listing, TrueCost } from './listing.model';
+import type { CostPart, CostSettings, Listing, TrueCost } from '../listing.type';
 
 export const DEFAULT_COST_SETTINGS: CostSettings = {
   gasPricePerKwh: 0.09,

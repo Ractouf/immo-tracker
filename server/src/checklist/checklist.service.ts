@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import type { ChecklistTemplateItem } from '../listings/listing.model';
+import type { ChecklistTemplateItem } from '../listings/listing.type';
 
 const FILE = join(__dirname, '..', '..', 'data', 'checklist.json');
 
@@ -36,7 +36,7 @@ const TRANSACTIONS = new Set(['all', 'for-sale', 'for-rent']);
 const KINDS = new Set(['all', 'house', 'apartment']);
 
 @Injectable()
-export class ChecklistStore {
+export class ChecklistService {
   async list(): Promise<ChecklistTemplateItem[]> {
     try {
       return JSON.parse(await fs.readFile(FILE, 'utf-8')) as ChecklistTemplateItem[];

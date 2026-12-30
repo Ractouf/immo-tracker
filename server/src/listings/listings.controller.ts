@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import type { ListingPatch, ListingStatus } from './listing.model';
+import type { ListingPatch, ListingStatus } from './listing.type';
 import { ListingsService } from './listings.service';
 
 @Controller('listings')

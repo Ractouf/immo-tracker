@@ -1,4 +1,4 @@
-import { JourneyLeg, TransitJourney, TransitNetwork } from './transit.model';
+import { JourneyLeg, TransitJourney, TransitNetwork } from '../transit.type';
 
 export const STREET_DETOUR = 1.3;
 export const WALK_METERS_PER_MINUTE = 80;

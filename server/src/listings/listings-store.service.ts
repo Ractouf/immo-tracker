@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import { join } from 'path';
-import { Listing } from './listing.model';
-import { hasLegacyChecklist, upgradeVisit } from './visits';
+import { Listing } from './listing.type';
+import { hasLegacyChecklist, upgradeVisit } from './helpers/visits.helper';
 
 const DATA_DIR = join(__dirname, '..', '..', 'data');
 const DATA_FILE = join(DATA_DIR, 'listings.json');
 
 @Injectable()
-export class ListingsStore {
+export class ListingsStoreService {
   private queue: Promise<unknown> = Promise.resolve();
 
   readAll(): Promise<Listing[]> {

@@ -1,11 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { Agent } from 'https';
-import { readChargesCover } from '../listings/charges';
-import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.model';
-import type { ListingSearch, SearchPropertyType } from '../listings/search.model';
-import { mapWithConcurrency } from '../utils/concurrency';
-import { BROWSER_USER_AGENT, SearchResult, SourceAdapter, listingId, shortDescription } from './source';
+import { readChargesCover } from '../listings/helpers/charges.helper';
+import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.type';
+import type { ListingSearch, SearchPropertyType } from '../searches/search.type';
+import { mapWithConcurrency } from '../common/utils/concurrency.helper';
+import { BROWSER_USER_AGENT, listingId, shortDescription } from './helpers/source.helper';
+import { SearchResult, SourceAdapter } from './source.type';
 
 const BASE_URL = 'https://immovlan.be/fr';
 const PAGE_SIZE = 20;
@@ -39,10 +40,10 @@ const APARTMENT_KINDS = new Set(['appartement', 'studio', 'penthouse', 'duplex',
 const SUBTYPES: Record<string, string> = { flat: 'APARTMENT', studio: 'FLAT_STUDIO', duplex: 'DUPLEX', triplex: 'TRIPLEX', penthouse: 'PENTHOUSE', loft: 'LOFT', 'ground floor': 'GROUND_FLOOR', groundfloor: 'GROUND_FLOOR' };
 
 @Injectable()
-export class ImmovlanSource implements SourceAdapter {
+export class ImmovlanService implements SourceAdapter {
   readonly source = 'immovlan' as const;
   readonly label = 'Immovlan';
-  private readonly logger = new Logger(ImmovlanSource.name);
+  private readonly logger = new Logger(ImmovlanService.name);
 
   async search(search: ListingSearch): Promise<SearchResult> {
     const propertyTypes = PROPERTY_TYPES[search.propertyType];

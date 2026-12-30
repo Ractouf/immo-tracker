@@ -1,47 +1,47 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { ChecklistStore } from '../checklist/checklist.store';
-import { CostSettingsStore } from '../costs/cost-settings.store';
-import { Sources } from '../sources/sources';
-import { ChecklistTemplateItem, CostSettings, Listing, ListingAddress, ListingPatch, ListingStatus, PublicSaleInput } from './listing.model';
-import { CommuteService } from '../commute/commute.service';
+import { ChecklistService } from '../checklist/checklist.service';
+import { CostsService } from '../costs/costs.service';
+import { SourcesService } from '../sources/sources.service';
+import { ChecklistTemplateItem, CostSettings, Listing, ListingAddress, ListingPatch, ListingStatus, PublicSaleInput } from './listing.type';
+import { DestinationsService } from '../destinations/destinations.service';
 import { ShopsService } from '../shops/shops.service';
 import { TransitService } from '../transit/transit.service';
-import { ListingsStore } from './listings.store';
-import { trueCost } from './true-cost';
-import { markDifferent, mergeGroups, splitFromGroup } from './groups';
+import { ListingsStoreService } from './listings-store.service';
+import { trueCost } from './helpers/true-cost.helper';
+import { markDifferent, mergeGroups, splitFromGroup } from './helpers/groups.helper';
 import { isOtherProperty, suggestMatches } from './merge-match/merge-match';
-import { OPEN_STAGES, applyVisitPatch } from './visits';
+import { OPEN_STAGES, applyVisitPatch } from './helpers/visits.helper';
 
 @Injectable()
 export class ListingsService {
   constructor(
-    private readonly store: ListingsStore,
-    private readonly costs: CostSettingsStore,
-    private readonly sources: Sources,
-    private readonly checklist: ChecklistStore,
-    private readonly transit: TransitService,
-    private readonly shops: ShopsService,
-    private readonly commute: CommuteService,
+    private readonly listingsStoreService: ListingsStoreService,
+    private readonly costsService: CostsService,
+    private readonly sourcesService: SourcesService,
+    private readonly checklistService: ChecklistService,
+    private readonly transitService: TransitService,
+    private readonly shopsService: ShopsService,
+    private readonly destinationsService: DestinationsService,
   ) { }
 
   async findByStatus(status?: ListingStatus): Promise<Listing[]> {
-    const [all, settings] = await Promise.all([this.store.readAll(), this.costs.get()]);
-    return groupAndRepresent(all, settings, this.sources)
+    const [all, settings] = await Promise.all([this.listingsStoreService.readAll(), this.costsService.get()]);
+    return groupAndRepresent(all, settings, this.sourcesService)
       .filter((l) => !l.removedAt)
       .filter((l) => (status ? l.status === status : true))
       .sort((a, b) => (b.updatedAt ?? b.firstSeenAt).localeCompare(a.updatedAt ?? a.firstSeenAt));
   }
 
   async findRemoved(): Promise<Listing[]> {
-    const [all, settings] = await Promise.all([this.store.readAll(), this.costs.get()]);
-    return groupAndRepresent(all, settings, this.sources)
+    const [all, settings] = await Promise.all([this.listingsStoreService.readAll(), this.costsService.get()]);
+    return groupAndRepresent(all, settings, this.sourcesService)
       .filter((l) => !!l.removedAt)
       .sort((a, b) => (b.removedAt ?? '').localeCompare(a.removedAt ?? ''));
   }
 
   async duplicates(): Promise<{ aId: string; bId: string; score: number; reasons: string[] }[]> {
-    const [all, settings] = await Promise.all([this.store.readAll(), this.costs.get()]);
-    const homes = groupAndRepresent(all, settings, this.sources);
+    const [all, settings] = await Promise.all([this.listingsStoreService.readAll(), this.costsService.get()]);
+    const homes = groupAndRepresent(all, settings, this.sourcesService);
     const pairs = new Map<string, { aId: string; bId: string; score: number; reasons: string[] }>();
     for (const home of homes) {
       for (const { listing: other, score, reasons } of suggestMatches(home, homes.filter((h) => isOtherProperty(home, h)))) {
@@ -53,17 +53,17 @@ export class ListingsService {
   }
 
   async update(id: string, patch: ListingPatch): Promise<Listing> {
-    const [settings, templates] = await Promise.all([this.costs.get(), this.checklist.list()]);
+    const [settings, templates] = await Promise.all([this.costsService.get(), this.checklistService.list()]);
     const address = patch.address && (await this.locate(patch.address));
     const sale = patch.publicSale && parsePublicSale(patch.publicSale);
-    return this.store.update((all) => {
+    return this.listingsStoreService.update((all) => {
       const groupId = applyPatch(all, id, patch, templates);
       for (const member of all) {
         if (member.groupId !== groupId || member.removedAt) continue;
         if (address) Object.assign(member, address);
         if (sale) member.publicSale = { url: null, status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...member.publicSale, ...sale };
       }
-      return groupAndRepresent(all, settings, this.sources).find((l) => l.groupId === groupId)!;
+      return groupAndRepresent(all, settings, this.sourcesService).find((l) => l.groupId === groupId)!;
     });
   }
 
@@ -72,30 +72,30 @@ export class ListingsService {
     if (!street?.trim() || !Number.isFinite(lat) || !Number.isFinite(lon)) throw new BadRequestException('street, lat and lon are required');
     const located = { street: street.trim(), houseNumber: houseNumber || null, ...(postalCode && { postalCode }), latitude: lat, longitude: lon, manualAddress: true } as Listing;
     const [transit, shops] = await Promise.all([
-      this.transit.nearby(lat, lon).catch(() => null),
-      this.shops.nearby(lat, lon).catch(() => null),
-      this.commute.fill([located]).catch(() => 0),
+      this.transitService.nearby(lat, lon).catch(() => null),
+      this.shopsService.nearby(lat, lon).catch(() => null),
+      this.destinationsService.fill([located]).catch(() => 0),
     ]);
     return { ...located, transit, shops };
   }
 
   async merge(keepId: string, mergeId: string): Promise<Listing> {
     if (keepId === mergeId) throw new Error('Impossible de fusionner une annonce avec elle-même');
-    const settings = await this.costs.get();
+    const settings = await this.costsService.get();
 
-    return this.store.update((all) => {
+    return this.listingsStoreService.update((all) => {
       const keep = all.find((l) => l.id === keepId);
       const toMerge = all.find((l) => l.id === mergeId);
       if (!keep || !toMerge) throw new Error('Annonce introuvable');
       if (keep.groupId === toMerge.groupId) throw new Error('Ces annonces sont déjà fusionnées');
 
       mergeGroups(all, keep.groupId, toMerge.groupId);
-      return groupAndRepresent(all, settings, this.sources).find((l) => l.groupId === keep.groupId)!;
+      return groupAndRepresent(all, settings, this.sourcesService).find((l) => l.groupId === keep.groupId)!;
     });
   }
 
   markDifferent(aId: string, bId: string): Promise<void> {
-    return this.store.update((all) => {
+    return this.listingsStoreService.update((all) => {
       const a = all.find((l) => l.id === aId);
       const b = all.find((l) => l.id === bId);
       if (!a || !b) throw new Error('Annonce introuvable');
@@ -105,7 +105,7 @@ export class ListingsService {
   }
 
   unmerge(id: string): Promise<void> {
-    return this.store.update((all) => {
+    return this.listingsStoreService.update((all) => {
       const listing = all.find((l) => l.id === id);
       if (!listing) throw new Error(`Listing ${id} introuvable`);
 
@@ -150,7 +150,7 @@ function applyPatch(all: Listing[], id: string, patch: ListingPatch, templates: 
 
 const OWN_FIELDS = new Set<string>(['removedAt', 'updatedAt', 'ownerNote', 'groupHistory', 'detailsFetchedAt', 'trueCost']);
 
-function groupAndRepresent(all: Listing[], settings: CostSettings, sources: Sources): Listing[] {
+function groupAndRepresent(all: Listing[], settings: CostSettings, sources: SourcesService): Listing[] {
   const groups = new Map<string, Listing[]>();
   for (const listing of all) {
     const bucket = groups.get(listing.groupId);

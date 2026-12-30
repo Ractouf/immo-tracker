@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
-import { distance, walkSeconds } from '../transit/router';
-import { ListingShops, NearbyShop, Shop, ShopKind, ShopMap } from './shops.model';
+import { distance, walkSeconds } from '../transit/helpers/router.helper';
+import { ListingShops, NearbyShop, Shop, ShopKind, ShopMap } from './shop.type';
 
 const SHOP_MAP_VERSION = 5;
 const CACHE_FILE = join(__dirname, '..', '..', 'data', 'shops.json');

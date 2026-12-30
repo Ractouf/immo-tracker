@@ -1,4 +1,4 @@
-import type { ChargesCover } from './listing.model';
+import type { ChargesCover } from '../listing.type';
 
 type Utility = 'water' | 'heating' | 'electricity' | 'internet';
 type Mode = 'included' | 'separate' | null;

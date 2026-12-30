@@ -1,7 +1,7 @@
 import { request } from 'node:http';
-import type { ChecklistItem, ChecklistTemplateItem, CostSettings, Listing, ListingPatch, ListingStatus, SyncSummary, VisitPatch, VisitStage } from '../../server/src/listings/listing.model.ts';
-import type { ListingSearch } from '../../server/src/listings/search.model.ts';
-import type { CommuteMode, Destination, DestinationInput } from '../../server/src/commute/commute.model.ts';
+import type { ChecklistItem, ChecklistTemplateItem, CostSettings, Listing, ListingPatch, ListingStatus, SyncSummary, VisitPatch, VisitStage } from '../../server/src/listings/listing.type.ts';
+import type { ListingSearch } from '../../server/src/searches/search.type.ts';
+import type { CommuteMode, Destination, DestinationInput } from '../../server/src/destinations/destination.type.ts';
 
 export type { CostSettings, CommuteMode, Destination, DestinationInput, ChecklistItem, ChecklistTemplateItem, Listing, ListingPatch, ListingSearch, ListingStatus, SyncSummary, VisitPatch };
 export const STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const satisfies readonly ListingStatus[];

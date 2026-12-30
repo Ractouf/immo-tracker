@@ -1,13 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
-import { ImmovlanSource } from './immovlan.source';
-import { ImmowebSource } from './immoweb.source';
-import type { SourceAdapter } from './source';
+import { ImmovlanService } from './immovlan.service';
+import { ImmowebService } from './immoweb.service';
+import type { SourceAdapter } from './source.type';
 
-export const SOURCES = [ImmowebSource, ImmovlanSource] as const;
+export const SOURCES = [ImmowebService, ImmovlanService] as const;
 
 export type ListingSource = InstanceType<(typeof SOURCES)[number]>['source'];
 
-export class Sources {
+export class SourcesService {
   private readonly byId: Map<string, SourceAdapter>;
 
   constructor(adapters: SourceAdapter[]) {

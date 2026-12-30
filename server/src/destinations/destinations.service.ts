@@ -3,10 +3,10 @@ import axios from 'axios';
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
-import { Listing } from '../listings/listing.model';
-import { TransitJourney } from '../transit/transit.model';
+import { Listing } from '../listings/listing.type';
+import { TransitJourney } from '../transit/transit.type';
 import { TransitService } from '../transit/transit.service';
-import { COMMUTE_MODES, Destination, DestinationInput, ListingCommute } from './commute.model';
+import { COMMUTE_MODES, Destination, DestinationInput, ListingCommute } from './destination.type';
 
 const DESTINATIONS_FILE = join(__dirname, '..', '..', 'data', 'destinations.json');
 const USER_AGENT = 'immo-tracker/0.1 (personal listing tracker)';
@@ -22,10 +22,10 @@ type RoutedMode = keyof typeof ROUTED_URLS;
 const MINUTES_FIELD = { bike: 'bikeMinutes', car: 'carMinutes' } as const;
 
 @Injectable()
-export class CommuteService {
-  private readonly logger = new Logger(CommuteService.name);
+export class DestinationsService {
+  private readonly logger = new Logger(DestinationsService.name);
 
-  constructor(private readonly transit: TransitService) { }
+  constructor(private readonly transitService: TransitService) { }
 
   async destinations(): Promise<Destination[]> {
     try {
@@ -54,7 +54,7 @@ export class CommuteService {
     const destination = (await this.destinations()).find((d) => d.id === id);
     if (!destination) throw new NotFoundException(`Destination ${id} introuvable`);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new BadRequestException('lat and lon are required');
-    return this.transit.commute(lat, lon, destination.lat, destination.lon);
+    return this.transitService.commute(lat, lon, destination.lat, destination.lon);
   }
 
   async searchAddresses(query: string): Promise<AddressMatch[]> {
@@ -98,7 +98,7 @@ export class CommuteService {
       const lon = listing.longitude as number;
       listing.commute = [];
       for (const d of destinations) {
-        const journey = await this.transit.commute(lat, lon, d.lat, d.lon).catch(() => null);
+        const journey = await this.transitService.commute(lat, lon, d.lat, d.lon).catch(() => null);
         listing.commute.push({
           destinationId: d.id,
           label: d.label,

@@ -1,5 +1,5 @@
 import { strFromU8, unzipSync } from 'fflate';
-import { TransitLine, TransitMode, TransitNetwork, TransitPlatform } from './transit.model';
+import { TransitLine, TransitMode, TransitNetwork, TransitPlatform } from '../transit.type';
 
 export const NETWORK_VERSION = 3;
 

@@ -2,9 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { promises as fs } from 'fs';
 import { dirname, join } from 'path';
-import { NETWORK_VERSION, buildNetwork } from './gtfs';
-import { Router, distance, walkSeconds } from './router';
-import { ListingTransit, NearbyStop, TransitJourney, TransitLine, TransitMode, TransitNetwork } from './transit.model';
+import { NETWORK_VERSION, buildNetwork } from './helpers/gtfs.helper';
+import { Router, distance, walkSeconds } from './helpers/router.helper';
+import { ListingTransit, NearbyStop, TransitJourney, TransitLine, TransitMode, TransitNetwork } from './transit.type';
 
 const GTFS_URL = process.env.STIB_GTFS_URL ?? 'https://files.mobilitydatabase.org/mdb-1088/latest.zip';
 const CACHE_FILE = join(__dirname, '..', '..', 'data', 'transit-stops.json');

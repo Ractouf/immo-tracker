@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
-import { readChargesCover } from '../listings/charges';
-import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.model';
-import type { ListingSearch } from '../listings/search.model';
-import { mapWithConcurrency } from '../utils/concurrency';
-import { SearchResult, SourceAdapter, bool, listingId, num, shortDescription, str } from './source';
+import { readChargesCover } from '../listings/helpers/charges.helper';
+import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.type';
+import type { ListingSearch } from '../searches/search.type';
+import { mapWithConcurrency } from '../common/utils/concurrency.helper';
+import { bool, listingId, num, shortDescription, str } from './helpers/source.helper';
+import { SearchResult, SourceAdapter } from './source.type';
 
 const SEARCH_URL = 'https://www.immoweb.be/en/search-results';
 const MAX_PAGES = 50;
@@ -50,10 +51,10 @@ function toListingDetails(c: any, price: number | null): FetchedDetails {
 }
 
 @Injectable()
-export class ImmowebSource implements SourceAdapter {
+export class ImmowebService implements SourceAdapter {
   readonly source = 'immoweb' as const;
   readonly label = 'Immoweb';
-  private readonly logger = new Logger(ImmowebSource.name);
+  private readonly logger = new Logger(ImmowebService.name);
 
   async search(search: ListingSearch): Promise<SearchResult> {
     const url = `${SEARCH_URL}/${search.propertyType}/${search.transaction}`;

@@ -1,7 +1,7 @@
-import type { ListingCommute } from '../commute/commute.model';
-import type { ListingSource } from '../sources/sources';
-import type { ListingShops } from '../shops/shops.model';
-import type { ListingTransit } from '../transit/transit.model';
+import type { ListingCommute } from '../destinations/destination.type';
+import type { ListingSource } from '../sources/sources.service';
+import type { ListingShops } from '../shops/shop.type';
+import type { ListingTransit } from '../transit/transit.type';
 
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
 

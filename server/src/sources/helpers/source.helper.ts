@@ -1,20 +1,4 @@
-import type { ListingSearch } from '../listings/search.model';
-import type { FetchedDetails, FetchedListing, ListingSource, RemovedReason } from '../listings/listing.model';
-
-export interface SearchResult {
-  listings: FetchedListing[];
-  complete: boolean;
-  failed?: boolean;
-}
-
-export interface SourceAdapter {
-  readonly source: ListingSource;
-  readonly label: string;
-  search(search: ListingSearch): Promise<SearchResult>;
-  fetchDetails(url: string, price: number | null): Promise<FetchedDetails | null>;
-  isGone(url: string): Promise<RemovedReason | null>;
-  fetchPublicSaleUrl?(url: string): Promise<string | null>;
-}
+import type { ListingSource } from '../../listings/listing.type';
 
 export const listingId = (source: ListingSource, sourceId: string | number) => `${source}-${sourceId}`;
 
