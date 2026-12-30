@@ -1,15 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CommuteService } from '../commute/commute.service';
-import type { FetchedListing, Listing, ListingSource, SyncSummary } from '../listings/listing.model';
-import { ListingsStore } from '../listings/listings.store';
-import { autoMergeAll } from '../listings/groups';
-import type { ListingSearch } from '../listings/search.model';
-import { isShortRun } from '../listings/short-runs';
-import type { SearchResult, SourceAdapter } from '../sources/source';
-import { Sources } from '../sources/sources';
+import { DestinationsService } from '../destinations/destinations.service';
+import type { FetchedListing, Listing, ListingSource, SyncSummary } from '../listings/listing.type';
+import { ListingsStoreService } from '../listings/listings-store.service';
+import { autoMergeAll } from '../listings/helpers/groups.helper';
+import type { ListingSearch } from '../searches/search.type';
+import { isShortRun } from './helpers/short-runs.helper';
+import type { SearchResult, SourceAdapter } from '../sources/source.type';
+import { SourcesService } from '../sources/sources.service';
 import { ShopsService } from '../shops/shops.service';
 import { TransitService } from '../transit/transit.service';
-import { mapWithConcurrency } from '../utils/concurrency';
+import { mapWithConcurrency } from '../common/utils/concurrency.helper';
 import { BidditService, FINAL_SALE_STATUSES } from './biddit.service';
 
 const BLANK: Pick<
@@ -39,16 +39,16 @@ export class SyncService {
   private currentSync: { key: string; result: Promise<SyncSummary> } | null = null;
 
   constructor(
-    private readonly store: ListingsStore,
-    private readonly sources: Sources,
-    private readonly transit: TransitService,
-    private readonly shops: ShopsService,
-    private readonly commute: CommuteService,
-    private readonly biddit: BidditService,
+    private readonly listingsStoreService: ListingsStoreService,
+    private readonly sourcesService: SourcesService,
+    private readonly transitService: TransitService,
+    private readonly shopsService: ShopsService,
+    private readonly destinationsService: DestinationsService,
+    private readonly bidditService: BidditService,
   ) { }
 
   sync(searches: ListingSearch[]): Promise<SyncSummary> {
-    const plan = searches.flatMap((search) => this.sources.pick(search.sources).map((adapter) => ({ search, adapter })));
+    const plan = searches.flatMap((search) => this.sourcesService.pick(search.sources).map((adapter) => ({ search, adapter })));
     const key = JSON.stringify(searches);
     if (this.currentSync?.key === key) return this.currentSync.result;
     const result = this.enqueue(() => this.runSync(plan)).finally(() => {
@@ -58,18 +58,10 @@ export class SyncService {
     return result;
   }
 
-  enrichAll(): Promise<{ detailsFilled: number; detailsFailed: number; transit: number; shops: number }> {
-    return this.enqueue(async () => {
-      const all = await this.store.readAll();
-      const result = await this.enrich(all);
-      return this.save(all, () => result);
-    });
-  }
-
   refreshCommutes(): Promise<void> {
     return this.enqueue(async () => {
-      const all = await this.store.readAll();
-      await this.commute.fill(all);
+      const all = await this.listingsStoreService.readAll();
+      await this.destinationsService.fill(all);
       await this.save(all, () => undefined);
     });
   }
@@ -79,7 +71,7 @@ export class SyncService {
     const now = new Date().toISOString();
     const runs = await this.timed('Searches', () => this.searchAll(plan), (r) => `${r.length} run(s)`);
     const fetched = collect(runs);
-    const existing = await this.store.readAll();
+    const existing = await this.listingsStoreService.readAll();
     const byId = new Map(existing.map((l) => [l.id, l]));
     const { nouvelles, misesAJour } = this.applyFetched(byId, fetched, now);
     const { disparues, shortSources } = await this.timed('Removal check', () => this.markRemoved(byId, existing, fetched, runs, now), (r) => `${r.disparues} gone`);
@@ -176,7 +168,7 @@ export class SyncService {
     );
 
     if (missing.length) this.logger.log(`Checking ${missing.length} listing(s) missing from results`);
-    const gone = await mapWithConcurrency(missing, 3, (l) => this.sources.of(l.source).isGone(l.url));
+    const gone = await mapWithConcurrency(missing, 3, (l) => this.sourcesService.of(l.source).isGone(l.url));
     let disparues = 0;
     for (const [index, listing] of missing.entries()) {
       const reason = gone[index];
@@ -191,8 +183,8 @@ export class SyncService {
 
   private async classifyRemovals(all: Listing[]): Promise<number> {
     const liveGroups = new Set(all.filter((l) => !l.removedAt).map((l) => l.groupId));
-    const unknown = all.filter((l) => l.removedAt && !l.removedReason && liveGroups.has(l.groupId) && this.sources.find(l.source));
-    const reasons = await mapWithConcurrency(unknown, 3, (l) => this.sources.of(l.source).isGone(l.url));
+    const unknown = all.filter((l) => l.removedAt && !l.removedReason && liveGroups.has(l.groupId) && this.sourcesService.find(l.source));
+    const reasons = await mapWithConcurrency(unknown, 3, (l) => this.sourcesService.of(l.source).isGone(l.url));
     unknown.forEach((listing, index) => (listing.removedReason = reasons[index] ?? 'offline'));
     return unknown.length;
   }
@@ -201,13 +193,13 @@ export class SyncService {
     const { filled, failed } = await this.timed('Details', () => this.fillDetails(all), (r) => `${r.filled}/${r.filled + r.failed} read`);
     const transit = await this.timed('Transit stops', () => this.fillTransit(all), (n) => `${n} listing(s)`);
     const shops = await this.timed('Shops', () => this.fillShops(all), (n) => `${n} listing(s)`);
-    await this.timed('Commutes', () => this.commute.fill(all), (n) => `${n} listing(s)`).catch((error: Error) => this.logger.warn(`Commutes skipped: ${error.message}`));
+    await this.timed('Commutes', () => this.destinationsService.fill(all), (n) => `${n} listing(s)`).catch((error: Error) => this.logger.warn(`Commutes skipped: ${error.message}`));
     return { detailsFilled: filled, detailsFailed: failed, transit, shops };
   }
 
   private async fillDetails(all: Listing[]): Promise<{ filled: number; failed: number }> {
-    const todo = all.filter((l) => !l.removedAt && this.sources.find(l.source) && (!l.detailsFetchedAt || l.chargesText === undefined || l.description === undefined));
-    const details = await mapWithConcurrency(todo, 3, (l) => this.sources.of(l.source).fetchDetails(l.url, l.price).catch(() => undefined));
+    const todo = all.filter((l) => !l.removedAt && this.sourcesService.find(l.source) && (!l.detailsFetchedAt || l.chargesText === undefined || l.description === undefined));
+    const details = await mapWithConcurrency(todo, 3, (l) => this.sourcesService.of(l.source).fetchDetails(l.url, l.price).catch(() => undefined));
     let filled = 0;
     for (const [index, listing] of todo.entries()) {
       const found = details[index];
@@ -221,7 +213,7 @@ export class SyncService {
   private async fillTransit(all: Listing[]): Promise<number> {
     const live = all.filter((l) => !l.removedAt);
     try {
-      for (const listing of live) listing.transit = await this.transit.nearby(listing.latitude, listing.longitude);
+      for (const listing of live) listing.transit = await this.transitService.nearby(listing.latitude, listing.longitude);
       return live.length;
     } catch (error) {
       this.logger.warn(`Transit skipped: ${(error as Error).message}`);
@@ -232,7 +224,7 @@ export class SyncService {
   private async fillShops(all: Listing[]): Promise<number> {
     const live = all.filter((l) => !l.removedAt);
     try {
-      for (const listing of live) listing.shops = await this.shops.nearby(listing.latitude, listing.longitude);
+      for (const listing of live) listing.shops = await this.shopsService.nearby(listing.latitude, listing.longitude);
       return live.length;
     } catch (error) {
       this.logger.warn(`Shops skipped: ${(error as Error).message}`);
@@ -254,7 +246,7 @@ export class SyncService {
   }
 
   private publicSaleDue(listing: Listing, now: string): boolean {
-    if (!listing.isAuction || listing.removedAt || !this.sources.find(listing.source)?.fetchPublicSaleUrl) return false;
+    if (!listing.isAuction || listing.removedAt || !this.sourcesService.find(listing.source)?.fetchPublicSaleUrl) return false;
     const sale = listing.publicSale;
     if (!sale) return true;
     if (!sale.url || FINAL_SALE_STATUSES.includes(sale.status ?? '')) return false;
@@ -262,8 +254,8 @@ export class SyncService {
   }
 
   private async refreshPublicSale(listing: Listing): Promise<void> {
-    const url = listing.publicSale?.url ?? (await this.sources.of(listing.source).fetchPublicSaleUrl!(listing.url));
-    const sale = url ? await this.biddit.fetchSale(url) : null;
+    const url = listing.publicSale?.url ?? (await this.sourcesService.of(listing.source).fetchPublicSaleUrl!(listing.url));
+    const sale = url ? await this.bidditService.fetchSale(url) : null;
     listing.publicSale = { status: null, startAt: null, endAt: null, currentPrice: null, finalPrice: null, ...listing.publicSale, ...withoutNulls(sale ?? {}), url };
   }
 
@@ -274,7 +266,7 @@ export class SyncService {
   }
 
   private save<T>(worked: Listing[], finish: (all: Listing[]) => T): Promise<T> {
-    return this.store.update((all) => {
+    return this.listingsStoreService.update((all) => {
       const current = new Map(all.map((l) => [l.id, l]));
       for (const listing of worked) {
         const { status, toVisit, visit, reviewedAt, ownerNote, groupId, splitFrom } = current.get(listing.id) ?? listing;

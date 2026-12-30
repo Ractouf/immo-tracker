@@ -1,27 +1,27 @@
 import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
-import { ChecklistStore } from './checklist.store';
+import { ChecklistService } from './checklist.service';
 
 @Controller('checklist')
 export class ChecklistController {
-  constructor(private readonly store: ChecklistStore) { }
+  constructor(private readonly checklistService: ChecklistService) { }
 
   @Get()
   list() {
-    return this.store.list();
+    return this.checklistService.list();
   }
 
   @Post()
   add(@Body() body: unknown) {
-    return this.store.add(body);
+    return this.checklistService.add(body);
   }
 
   @Put(':id')
   update(@Param('id') id: string, @Body() body: unknown) {
-    return this.store.update(id, body);
+    return this.checklistService.update(id, body);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.store.remove(id);
+    return this.checklistService.remove(id);
   }
 }

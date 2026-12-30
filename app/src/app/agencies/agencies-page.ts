@@ -5,7 +5,7 @@ import { LISTING_CATEGORIES, LISTING_STATUSES } from '../shared/constants/listin
 import { PATHS } from '../shared/constants/paths';
 import { EmptyMessage, EmptyState } from '../shared/empty-state/empty-state';
 import { FilterBar } from '../shared/filter-bar/filter-bar';
-import { AgencyStats } from '../shared/models/listing.model';
+import type { AgencyStats } from '@common/agency-stats.helper';
 import { PageHeader } from '../shared/page-header/page-header';
 import { ListingsStore } from '../shared/services/listings-store.service';
 import { TableCellType } from '../shared/table/table.enum';

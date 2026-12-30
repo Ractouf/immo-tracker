@@ -61,4 +61,15 @@ CARTO_API_KEY=your-key
 
 Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data).
 
+### MCP
+
+Needs Node.js 22.18+.
+
+```bash
+cd mcp && npm install
+claude mcp add immo-tracker -- node "$PWD/src/main.ts"
+```
+
+With Docker, add `-e IMMO_TRACKER_API=http://localhost:5500/api` before `--`.
+
 Built with Angular (frontend) and NestJS (backend), in TypeScript.

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import type { ListingPatch, ListingStatus } from './listing.model';
+import type { ListingPatch, ListingStatus } from './listing.type';
 import { ListingsService } from './listings.service';
 
 @Controller('listings')
@@ -12,6 +12,11 @@ export class ListingsController {
       return this.listingsService.findRemoved();
     }
     return this.listingsService.findByStatus(status);
+  }
+
+  @Get('duplicates')
+  duplicates() {
+    return this.listingsService.duplicates();
   }
 
   @Patch(':id')

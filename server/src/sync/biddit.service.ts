@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import axios from 'axios';
-import type { PublicSale } from '../listings/listing.model';
+import type { PublicSale } from '../listings/listing.type';
 
 export const FINAL_SALE_STATUSES = ['ENDED', 'SOLD', 'WITHDRAWN'];
 
