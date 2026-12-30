@@ -6,11 +6,15 @@
     "paths": {
       "@merge-match": [
         "../server/src/listings/merge-match/merge-match.ts"
+      ],
+      "@common/*": [
+        "../server/src/common/shared/*.ts"
       ]
     }
   },
   "include": [
     "src/**/*.ts",
-    "../server/src/listings/merge-match/*.ts"
+    "../server/src/listings/merge-match/*.ts",
+    "../server/src/common/shared/*.ts"
   ]
 }

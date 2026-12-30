@@ -1,7 +1,5 @@
 import { Component, Input } from '@angular/core';
 
-export const PEB_ORDER = ['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
-
 const PEB_COLORS: Record<string, string> = {
   A: 'bg-green-700',
   B: 'bg-green-500',

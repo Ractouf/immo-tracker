@@ -1,17 +1,17 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
-import { ContactProfileStore } from './contact-profile.store';
+import { ContactService } from './contact.service';
 
 @Controller('contact-profile')
 export class ContactController {
-  constructor(private readonly store: ContactProfileStore) { }
+  constructor(private readonly contactService: ContactService) { }
 
   @Get()
   get() {
-    return this.store.get();
+    return this.contactService.get();
   }
 
   @Put()
   save(@Body() body: unknown) {
-    return this.store.save(body);
+    return this.contactService.save(body);
   }
 }

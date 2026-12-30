@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EmptyState } from '../shared/empty-state/empty-state';
 import { Listing } from '../shared/models/listing.model';
 import { PageHeader } from '../shared/page-header/page-header';
-import { PEB_ORDER } from '../shared/peb-badge/peb-badge';
+import { PEB_ORDER } from '@common/listing-sort.helper';
 import { formatMinutes } from '../shared/pipes/minutes.pipe';
 import { PricePipe, formatPrice } from '../shared/pipes/price.pipe';
 import { ListingsStore } from '../shared/services/listings-store.service';

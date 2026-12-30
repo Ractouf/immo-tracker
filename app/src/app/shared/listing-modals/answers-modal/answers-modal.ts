@@ -5,7 +5,7 @@ import { HEATING_LABELS } from '../../constants/listing-details';
 import { SaveState } from '../../enums/save-state.enum';
 import { Modal } from '../../modal/modal';
 import { Listing, ListingAnswers } from '../../models/listing.model';
-import { PEB_ORDER } from '../../peb-badge/peb-badge';
+import { PEB_ORDER } from '@common/listing-sort.helper';
 import { ListingsService } from '../../services/listings.service';
 import { ListingsStore } from '../../services/listings-store.service';
 

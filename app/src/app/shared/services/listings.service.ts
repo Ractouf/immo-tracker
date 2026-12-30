@@ -1,7 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ListingSearch } from '../models/search.model';
 import { Listing, ListingAddress, ListingAnswers, ListingStatus, PublicSaleInput, SyncSummary, VisitPatch } from '../models/listing.model';
 
 const BASE_URL = '/api/listings';
@@ -10,8 +9,8 @@ const BASE_URL = '/api/listings';
 export class ListingsService {
   constructor(private readonly http: HttpClient) { }
 
-  sync(searches: ListingSearch[]): Promise<SyncSummary> {
-    return firstValueFrom(this.http.post<SyncSummary>(`${BASE_URL}/sync`, { searches }));
+  sync(): Promise<SyncSummary> {
+    return firstValueFrom(this.http.post<SyncSummary>(`${BASE_URL}/sync`, {}));
   }
 
   findByStatus(status: ListingStatus): Promise<Listing[]> {

@@ -1,0 +1,89 @@
+import type { ChecklistTemplateItem, Listing } from '../../../server/src/listings/listing.type.ts';
+import { visitChecklist } from '../visits/visits.helper.ts';
+
+const DESCRIPTION_LIMIT = 2000;
+
+export const listingIds = (l: Listing) => [l.id, ...(l.groupHistory ?? []).map((h) => h.id)];
+
+export function summarize(l: Listing) {
+  const others = (l.groupHistory ?? []).filter((h) => !h.removedAt);
+  const firstPrice = l.priceHistory[0]?.price;
+  const known = <T>(value: T | null | undefined) => value ?? undefined;
+  const rent = l.transaction === 'for-rent';
+  return {
+    id: l.id,
+    title: l.title,
+    transaction: l.transaction,
+    type: known(l.subtype ?? l.propertyType),
+    price: l.price,
+    firstPrice: firstPrice !== l.price ? firstPrice : undefined,
+    otherPrices: [...new Set(others.map((h) => h.price).filter((p) => p != null && p !== l.price))].join(', ') || undefined,
+    charges: known(l.monthlyCharges),
+    rentPlusCharges: l.trueCost?.parts.filter((p) => !p.estimated && /^(Loyer|Charges)/.test(p.label)).reduce((sum, p) => sum + p.amount, 0),
+    chargesUnknown: rent && l.trueCost?.parts.some((p) => p.estimated && p.label.startsWith('Charges')) ? true : undefined,
+    trueCost: l.trueCost?.total,
+    trueCostEstimated: l.trueCost?.estimated,
+    chargesInclude: rent
+      ? { water: known(l.waterIncluded), heating: known(l.heatingIncluded), electricity: known(l.electricityIncluded), internet: known(l.internetIncluded) }
+      : undefined,
+    chargesText: known(l.chargesText),
+    address: [l.street, l.houseNumber, l.postalCode, l.locality].filter(Boolean).join(' '),
+    bedrooms: known(l.bedroomCount),
+    m2: known(l.netHabitableSurface),
+    landM2: known(l.landSurface),
+    peb: known(l.peb),
+    kwhPerM2: known(l.energyConsumption),
+    floor: known(l.floor),
+    lift: known(l.hasLift),
+    heating: known(l.heatingType),
+    furnished: known(l.isFurnished),
+    pets: known(l.petsAllowed),
+    kitchen: known(l.kitchenType),
+    terrace: l.hasTerrace ? (l.terraceSurface ?? true) : undefined,
+    garden: l.hasGarden ? (l.gardenSurface ?? true) : undefined,
+    cellar: known(l.hasCellar),
+    condition: known(l.buildingCondition),
+    built: known(l.constructionYear),
+    available: l.availableImmediately ? 'now' : known(l.availabilityDate),
+    transit: l.transit
+      ? (['metro', 'tram', 'bus'] as const).flatMap((mode) => {
+          const stop = l.transit?.[mode];
+          return stop ? [`${mode}: ${stop.name} ${stop.walkMinutes}min [${stop.lines.map((line) => line.ref).join(',')}]`] : [];
+        })
+      : undefined,
+    shops: l.shops
+      ? ([['supermarket', l.shops.supermarkets[0]], ['bakery', l.shops.bakery], ['butcher', l.shops.butcher]] as const).flatMap(([kind, shop]) =>
+          shop ? [`${kind}: ${shop.name} ${shop.walkMinutes}min`] : [],
+        )
+      : undefined,
+    commute: l.commute?.map((c) => {
+      const times = [
+        `${c.transitMinutes == null ? '>2h' : `${c.transitMinutes}min`} transit${c.transitLines.length ? ` [${c.transitLines.join('>')}]` : ''}`,
+        c.bikeMinutes != null && `${c.bikeMinutes}min bike`,
+        c.carMinutes != null && `${c.carMinutes}min car`,
+      ];
+      return `${c.label}: ${times.filter(Boolean).join(', ')}`;
+    }),
+    flag: known(l.flagMain),
+    agency: known(l.agencyName),
+    firstSeen: l.firstSeenAt.slice(0, 10),
+    removed: l.removedAt ? `${l.removedAt.slice(0, 10)}${l.removedReason ? ` (${l.removedReason})` : ''}` : undefined,
+    status: l.status,
+    visitStage: l.visit?.stage,
+    note: l.ownerNote || undefined,
+    url: l.url,
+  };
+}
+
+export function detail(l: Listing, templates: ChecklistTemplateItem[]) {
+  return {
+    ...summarize(l),
+    description: l.description ?? (l.description === null ? 'No text found in the listing: open its link to check.' : 'Not read yet: it is filled at the next sync.'),
+    descriptionCut: (l.description?.length ?? 0) >= DESCRIPTION_LIMIT || undefined,
+    priceHistory: l.priceHistory.length > 1 ? l.priceHistory.map((p) => `${p.date.slice(0, 10)}: ${p.price}`) : undefined,
+    trueCostParts: l.trueCost?.parts.map((p) => `${p.label}: ${p.amount}${p.estimated ? ' (estimated)' : ''}${p.basis ? `, ${p.basis}` : ''}`),
+    otherListings: l.groupHistory?.map((h) => ({ id: h.id, price: h.price, agency: h.agencyName, online: !h.removedAt, url: h.url })),
+    publicSale: l.publicSale,
+    visit: l.visit ? { ...l.visit, checklist: visitChecklist(l, templates) } : undefined,
+  };
+}

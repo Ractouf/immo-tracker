@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { LISTING_STATUSES } from '../shared/constants/listing-statuses';
-import { AgencyStats } from '../shared/models/listing.model';
+import type { AgencyStats } from '@common/agency-stats.helper';
 import { communeCounts } from './agency-stats.util';
 import { Table } from '../shared/table/table';
 import { TableCellType } from '../shared/table/table.enum';

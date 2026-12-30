@@ -1,18 +1,18 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
-import { DEFAULT_COST_SETTINGS } from '../listings/true-cost';
-import { CostSettingsStore } from './cost-settings.store';
+import { DEFAULT_COST_SETTINGS } from '../listings/helpers/true-cost.helper';
+import { CostsService } from './costs.service';
 
 @Controller('costs')
 export class CostsController {
-  constructor(private readonly store: CostSettingsStore) { }
+  constructor(private readonly costsService: CostsService) { }
 
   @Get()
   async get() {
-    return { settings: await this.store.get(), defaults: DEFAULT_COST_SETTINGS };
+    return { settings: await this.costsService.get(), defaults: DEFAULT_COST_SETTINGS };
   }
 
   @Put()
   save(@Body() body: unknown) {
-    return this.store.save(body);
+    return this.costsService.save(body);
   }
 }
