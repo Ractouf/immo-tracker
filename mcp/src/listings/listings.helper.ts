@@ -1,18 +1,9 @@
-import type { ChecklistTemplateItem, Listing } from './api.ts';
+import type { ChecklistTemplateItem, Listing } from '../../../server/src/listings/listing.type.ts';
+import { visitChecklist } from '../visits/visits.helper.ts';
 
-const OPEN_STAGES = new Set(['a_contacter', 'contacte', 'dossier']);
 const DESCRIPTION_LIMIT = 2000;
 
 export const listingIds = (l: Listing) => [l.id, ...(l.groupHistory ?? []).map((h) => h.id)];
-
-export const hasOpenVisit = (l: Listing) => !!l.visit && OPEN_STAGES.has(l.visit.stage);
-
-export const localMinute = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-
-export function nextAppointment(l: Listing, now = new Date()): string | undefined {
-  const at = localMinute(now);
-  return (l.visit?.appointments ?? []).map((a) => a.at).filter((a): a is string => !!a && a >= at.slice(0, a.length)).sort()[0];
-}
 
 export function summarize(l: Listing) {
   const others = (l.groupHistory ?? []).filter((h) => !h.removedAt);
@@ -95,48 +86,4 @@ export function detail(l: Listing, templates: ChecklistTemplateItem[]) {
     publicSale: l.publicSale,
     visit: l.visit ? { ...l.visit, checklist: visitChecklist(l, templates) } : undefined,
   };
-}
-
-export function openVisits(listings: Listing[], templates: ChecklistTemplateItem[], now = new Date()) {
-  return listings
-    .filter(hasOpenVisit)
-    .map((l) => ({
-      ...summarize(l),
-      nextAppointment: nextAppointment(l, now),
-      appointments: l.visit!.appointments,
-      checklist: visitChecklist(l, templates),
-      stageSince: l.visit!.history.at(-1)?.date.slice(0, 10),
-    }))
-    .sort((a, b) => (a.nextAppointment ?? '\uffff').localeCompare(b.nextAppointment ?? '\uffff'));
-}
-
-export function visitChecklist(l: Listing, templates: ChecklistTemplateItem[]) {
-  const entries = l.visit?.checklist ?? [];
-  const kind = l.propertyType?.startsWith('APARTMENT') ? 'apartment' : 'house';
-  const fromTemplates = templates
-    .filter((t) => (t.transaction === 'all' || t.transaction === l.transaction) && (t.kind === 'all' || t.kind === kind))
-    .map((t) => ({ label: t.label, done: entries.find((e) => e.templateId === t.id)?.done ?? false, templateId: t.id }));
-  return [...fromTemplates, ...entries.filter((e) => !e.templateId)];
-}
-
-export function agencyStats(listings: Listing[]) {
-  const byAgency = Map.groupBy(listings, (l) => l.agencyName?.trim() || 'Unknown agency');
-  return [...byAgency].map(([agency, homes]) => {
-    const priced = homes.filter((l) => l.price !== null);
-    const communes = Map.groupBy(homes.filter((l) => l.status !== 'non'), (l) => l.locality ?? l.postalCode ?? 'Unknown');
-    const count = (status: Listing['status']) => homes.filter((l) => l.status === status).length;
-    return {
-      agency,
-      total: homes.length,
-      online: homes.filter((l) => !l.removedAt).length,
-      pending: count('pending'),
-      oui: count('oui'),
-      peutetre: count('peutetre'),
-      non: count('non'),
-      sold: homes.filter((l) => l.flagMain === 'sold' || l.removedReason === 'sold').length,
-      removed: homes.filter((l) => l.removedAt).length,
-      avgPrice: priced.length ? Math.round(priced.reduce((sum, l) => sum + l.price!, 0) / priced.length) : null,
-      communes: [...communes].sort(([, a], [, b]) => b.length - a.length).map(([name, list]) => `${name} (${list.length})`),
-    };
-  }).sort((a, b) => b.oui - a.oui || b.peutetre - a.peutetre || b.non - a.non);
 }
