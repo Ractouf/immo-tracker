@@ -18,7 +18,7 @@ Data is stored in JSON files in `server/data/`, with no database. The interface 
 
 ## Run it
 
-Two ways: with Node.js, or [with Docker](#with-docker) to host it on any machine.
+Two ways: with Node.js, or [with Docker](#with-docker).
 
 ### With Node.js
 
@@ -34,18 +34,11 @@ Open http://localhost:5500.
 
 ### With Docker
 
-Runs the whole app in one container. Needs only Docker with Compose, on x86-64 or ARM64 (a PC, a NAS, a Raspberry Pi…).
-
 ```bash
-git clone https://github.com/Ractouf/immo-tracker.git
-cd immo-tracker
 docker compose up -d --build
 ```
 
-Open http://localhost:5500, or `http://<machine>:5500` from another device on your network. The container starts again by itself after a reboot.
-
-> [!WARNING]
-> The app has no login: anyone who can reach it can read and change your data. Keep it on your home network or a VPN, or put a reverse proxy with a login in front of it. Never open its port to the internet.
+Open http://localhost:5500.
 
 #### Settings
 
@@ -58,40 +51,6 @@ All optional, in a `.env` file at the root of the project. Run `docker compose u
 | `CARTO_API_KEY` | none | Key for the [map](#map) |
 | `TZ` | `Europe/Brussels` | Time zone |
 
-#### Where your data is
-
-- **Listings, visits and settings** are in the `data` volume. They survive updates and restarts; only `docker compose down -v` deletes them.
-- **Searches** are kept in each browser. On a new device, create your search again and sync: the ones still online come back with their sorting and visits.
-
-#### Common tasks
-
-Update to the latest version:
-
-```bash
-git pull
-docker compose up -d --build
-```
-
-Back up the data to a `backup` folder, replacing the previous backup:
-
-```bash
-docker compose cp immo-tracker:/immo-tracker/server/data/. ./backup
-```
-
-Bring in data from an install without Docker, or from a backup (use `./backup` instead of `./server/data`). This replaces the files already in the volume:
-
-```bash
-docker compose down
-docker compose run --rm --user root -v ./server/data:/import:ro immo-tracker sh -c "cp -r /import/. data/ && chown -R node:node data"
-docker compose up -d
-```
-
-If something goes wrong, look at the logs:
-
-```bash
-docker compose logs -f
-```
-
 ### Map
 
 The **Carte** tab uses [CARTO](https://carto.com/) basemaps. Get a free API key on https://carto.com/basemaps/apikey/ and add it to a `.env` file at the root of the project:
@@ -99,8 +58,6 @@ The **Carte** tab uses [CARTO](https://carto.com/) basemaps. Get a free API key 
 ```bash
 CARTO_API_KEY=your-key
 ```
-
-Restart the backend after changing it, or run `docker compose up -d` again with Docker.
 
 Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data).
 
