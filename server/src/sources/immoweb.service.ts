@@ -4,15 +4,12 @@ import { readChargesCover } from '../listings/helpers/charges.helper';
 import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.type';
 import type { ListingSearch } from '../searches/search.type';
 import { mapWithConcurrency } from '../common/utils/concurrency.helper';
-import { bool, listingId, num, shortDescription, str } from './helpers/source.helper';
+import { BROWSER_USER_AGENT, bool, listingId, num, shortDescription, str } from './helpers/source.helper';
 import { SearchResult, SourceAdapter } from './source.type';
 
 const SEARCH_URL = 'https://www.immoweb.be/en/search-results';
 const MAX_PAGES = 50;
 const PAGE_CONCURRENCY = 3;
-
-const USER_AGENT =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
 
 const GONE = Symbol('gone');
 
@@ -87,7 +84,7 @@ export class ImmowebService implements SourceAdapter {
 
   async isGone(url: string): Promise<RemovedReason | null> {
     try {
-      const response = await axios.get<string>(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
+      const response = await axios.get<string>(url, { headers: { 'User-Agent': BROWSER_USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
       if (response.status === 404 || response.status === 410) return 'offline';
       return response.data.includes('"isSoldOrRented":true') ? 'sold' : null;
     } catch {
@@ -102,7 +99,7 @@ export class ImmowebService implements SourceAdapter {
 
   async fetchPublicSaleUrl(url: string): Promise<string | null> {
     try {
-      const response = await axios.get<string>(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 15000, responseType: 'text' });
+      const response = await axios.get<string>(url, { headers: { 'User-Agent': BROWSER_USER_AGENT }, timeout: 15000, responseType: 'text' });
       return response.data.match(/"venue":"(https?:[^"]+)"/)?.[1].replaceAll('\\/', '/') ?? null;
     } catch {
       return null;
@@ -110,7 +107,7 @@ export class ImmowebService implements SourceAdapter {
   }
 
   private async fetchClassified(url: string): Promise<any> {
-    const response = await axios.get<string>(url, { headers: { 'User-Agent': USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
+    const response = await axios.get<string>(url, { headers: { 'User-Agent': BROWSER_USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
     if (response.status === 404 || response.status === 410) return GONE;
     if (response.status >= 400) throw new Error(`Immoweb answered ${response.status} for ${url}`);
     const match = response.data.match(/window\.classified = (\{.*?\});\s*\n/s);
@@ -123,7 +120,7 @@ export class ImmowebService implements SourceAdapter {
       params: { ...params, page },
       headers: {
         Accept: 'application/json',
-        'User-Agent': USER_AGENT,
+        'User-Agent': BROWSER_USER_AGENT,
       },
       timeout: 15000,
     });
