@@ -94,7 +94,7 @@ export function stopChipContent(icon: string, stop: NearbyStop, withMinutes = tr
     .join('');
   const more = stop.lines.length > 3 ? `<span class="text-gray-400">+${stop.lines.length - 3}</span>` : '';
   const minutes = withMinutes ? `<span class="text-gray-500">${formatMinutes(stop.walkMinutes)}</span>` : '';
-  return `<i class="fas fa-fw fa-${icon}"></i>${lines}${more}${minutes}`;
+  return `${icon ? `<i class="fas fa-fw fa-${icon}"></i>` : ''}${lines}${more}${minutes}`;
 }
 
 const SUPERMARKET_COLORS: Record<string, { color: string; textColor: string }> = {
@@ -150,7 +150,7 @@ export function nearbyShops(listing: Listing): NearbyPlace[] {
   const supermarkets = (shops.supermarkets ?? []).map((shop, index) => ({
     id: `supermarket-${index}`,
     label: shop.brand ?? 'Supermarché',
-    icon: 'cart-shopping',
+    icon: shop.brand ? '' : 'cart-shopping',
     stop: { ...shop, lines: shop.brand ? [{ ref: shop.brand, ...(SUPERMARKET_COLORS[shop.brand] ?? { color: null, textColor: null }) }] : [] },
   }));
   const single = (id: string, label: string, icon: string, shop: NearbyShop | null | undefined): NearbyPlace[] => (shop ? [{ id, label, icon, stop: { ...shop, lines: [] } }] : []);
