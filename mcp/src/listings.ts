@@ -2,12 +2,6 @@ import type { Listing } from './api.ts';
 
 const OPEN_STAGES = new Set(['a_contacter', 'contacte', 'dossier']);
 const DESCRIPTION_LIMIT = 2000;
-const CLAUDE_LINE = /^\[Claude\] .*$\n?/gm;
-
-export function withReason(note: string | null | undefined, reason: string): string {
-  const own = (note ?? '').replace(CLAUDE_LINE, '').trim();
-  return [own, `[Claude] ${reason.replace(/^\[Claude\]\s*/, '').replace(/\s*\n\s*/g, ' ').trim()}`].filter(Boolean).join('\n');
-}
 
 export const listingIds = (l: Listing) => [l.id, ...(l.groupHistory ?? []).map((h) => h.id)];
 
