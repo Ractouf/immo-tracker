@@ -1,3 +1,4 @@
+import { ListingField, fieldApplies } from '@common/listing-fields.helper';
 import { HEATING_LABELS, label } from '../constants/listing-details';
 import { CommuteMode, Listing, NearbyShop, NearbyStop } from '../models/listing.model';
 import { formatDate } from '@angular/common';
@@ -61,16 +62,52 @@ export function costTooltip(listing: Listing, locale: string): string {
   return [...lines, `Total : ${formatPrice(cost.total, locale)}/mois`].join('\n');
 }
 
+const PUBLIC_SALE_STATUS_LABELS: Record<string, string> = {
+  ENDED: 'Terminée',
+  SOLD: 'Vendue',
+  WITHDRAWN: 'Retirée',
+};
+
+export function publicSaleLabel(listing: Listing): string | null {
+  const sale = listing.publicSale;
+  if (!sale) return null;
+  if (sale.status && PUBLIC_SALE_STATUS_LABELS[sale.status]) return PUBLIC_SALE_STATUS_LABELS[sale.status];
+  const now = new Date().toISOString();
+  if (sale.startAt && now < sale.startAt) return 'À venir';
+  if (sale.endAt && now < sale.endAt) return 'En cours';
+  if (sale.endAt) return 'Prix final en attente';
+  return 'Dates inconnues';
+}
+
+const FLAG_LABELS: Record<string, string> = {
+  under_option: 'Sous option',
+  sold: 'Vendu',
+  new: 'Nouveau',
+};
+
+export function flagLabel(listing: Listing): string | null {
+  return listing.flagMain ? FLAG_LABELS[listing.flagMain] ?? listing.flagMain : null;
+}
+
+export function publicSalePrice(listing: Listing): { value: number; label: string } | null {
+  const sale = listing.publicSale;
+  if (sale?.finalPrice != null) return { value: sale.finalPrice, label: 'Prix final' };
+  if (sale?.currentPrice != null && publicSaleLabel(listing) === 'En cours') return { value: sale.currentPrice, label: 'Offre actuelle' };
+  return null;
+}
+
 export function listingTags(listing: Listing, locale: string): string[] {
+  const applies = (field: ListingField) => fieldApplies(field, listing);
   return [
-    floorLabel(listing.floor),
-    listing.hasLift ? 'Ascenseur' : null,
+    applies('floor') ? floorLabel(listing.floor) : null,
+    applies('hasLift') && listing.hasLift ? 'Ascenseur' : null,
     listing.hasTerrace ? 'Terrasse' : null,
     listing.hasGarden ? 'Jardin' : null,
     listing.hasCellar ? 'Cave' : null,
-    listing.isFurnished ? 'Meublé' : null,
+    applies('isFurnished') && listing.isFurnished ? 'Meublé' : null,
+    !applies('hasLaundry') || listing.answers?.hasLaundry === undefined ? null : listing.answers.hasLaundry ? 'Machine à laver' : 'Pas de machine à laver',
     label(HEATING_LABELS, listing.heatingType),
-    availabilityLabel(listing, locale),
+    applies('availabilityDate') ? availabilityLabel(listing, locale) : null,
   ].filter((tag): tag is string => !!tag);
 }
 
@@ -91,7 +128,7 @@ export function stopChipContent(icon: string, stop: NearbyStop, withMinutes = tr
     .join('');
   const more = stop.lines.length > 3 ? `<span class="text-gray-400">+${stop.lines.length - 3}</span>` : '';
   const minutes = withMinutes ? `<span class="text-gray-500">${formatMinutes(stop.walkMinutes)}</span>` : '';
-  return `<i class="fas fa-fw fa-${icon}"></i>${lines}${more}${minutes}`;
+  return `${icon ? `<i class="fas fa-fw fa-${icon}"></i>` : ''}${lines}${more}${minutes}`;
 }
 
 const SUPERMARKET_COLORS: Record<string, { color: string; textColor: string }> = {
@@ -147,7 +184,7 @@ export function nearbyShops(listing: Listing): NearbyPlace[] {
   const supermarkets = (shops.supermarkets ?? []).map((shop, index) => ({
     id: `supermarket-${index}`,
     label: shop.brand ?? 'Supermarché',
-    icon: 'cart-shopping',
+    icon: shop.brand ? '' : 'cart-shopping',
     stop: { ...shop, lines: shop.brand ? [{ ref: shop.brand, ...(SUPERMARKET_COLORS[shop.brand] ?? { color: null, textColor: null }) }] : [] },
   }));
   const single = (id: string, label: string, icon: string, shop: NearbyShop | null | undefined): NearbyPlace[] => (shop ? [{ id, label, icon, stop: { ...shop, lines: [] } }] : []);

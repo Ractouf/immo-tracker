@@ -9,7 +9,6 @@ import { Modal } from '../../../../shared/modal/modal';
 import { ListingSearch, PROPERTY_TYPE_OPTIONS, TRANSACTION_OPTIONS } from '../../../../shared/models/search.model';
 import { SearchesService } from '../../../../shared/services/searches.service';
 import { SourcesService } from '../../../../shared/services/sources.service';
-import { Toggle } from '../../../../shared/toggle/toggle';
 import { SearchRow } from '../search-row/search-row';
 import { randomId } from '../../../../shared/utils/random-id';
 
@@ -17,7 +16,7 @@ type SearchDraft = Omit<ListingSearch, 'postalCodes' | 'sources'> & { postalCode
 
 @Component({
   selector: 'app-search-modal',
-  imports: [FormsModule, Dropdown, EmptyState, Modal, SearchRow, Toggle, ThousandSeparatorDirective],
+  imports: [FormsModule, Dropdown, EmptyState, Modal, SearchRow, ThousandSeparatorDirective],
   templateUrl: './search-modal.html',
 })
 export class SearchModal {
@@ -68,13 +67,8 @@ export class SearchModal {
     this.draft = { ...search, postalCodes: search.postalCodes.join(', '), sources: search.sources ?? this.sourcesService.ids };
   }
 
-  get priceRangeInvalid(): boolean {
-    const { minPrice, maxPrice } = this.draft ?? {};
-    return minPrice != null && maxPrice != null && minPrice > maxPrice;
-  }
-
   saveDraft(form: NgForm): void {
-    if (!this.draft || form.invalid || this.priceRangeInvalid || this.draft.sources.length === 0) return;
+    if (!this.draft || form.invalid) return;
     const postalCodes = this.parsePostalCodes(this.draft.postalCodes);
     this.searchesService.save({ ...this.draft, name: this.draft.name.trim(), postalCodes });
     this.cancelEdit();

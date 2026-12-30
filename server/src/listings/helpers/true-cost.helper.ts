@@ -61,7 +61,7 @@ export function trueCost(listing: Listing, settings: CostSettings, otherListings
 
   const field = chargesField(listing);
   const fromText = field == null ? chargesFromText(listing.chargesText) : null;
-  if (field != null) parts.push({ label: 'Charges', amount: field, estimated: false });
+  if (field != null) parts.push({ label: 'Charges', amount: field, estimated: false, ...(listing.answers?.monthlyCharges !== undefined && { basis: 'réponse de l’agence' }) });
   else if (fromText?.inRent) parts.push({ label: 'Charges (comprises dans le loyer)', amount: 0, estimated: false });
   else if (fromText) parts.push({ label: 'Charges (lues dans le texte)', amount: fromText.amount, estimated: false });
   else parts.push({ label: 'Charges (non indiquées)', amount: settings.chargesWhenUnknown, estimated: true });

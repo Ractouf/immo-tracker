@@ -4,6 +4,7 @@ import { CostsService } from '../costs/costs.service';
 import { SourcesService } from '../sources/sources.service';
 import { ChecklistTemplateItem, CostSettings, Listing, ListingAddress, ListingPatch, ListingStatus, PublicSaleInput } from './listing.type';
 import { DestinationsService } from '../destinations/destinations.service';
+import { groupAnswers, parseAnswers, withAnswers } from './helpers/answers.helper';
 import { ShopsService } from '../shops/shops.service';
 import { TransitService } from '../transit/transit.service';
 import { ListingsStoreService } from './listings-store.service';
@@ -57,8 +58,11 @@ export class ListingsService {
     const [settings, templates] = await Promise.all([this.costsService.get(), this.checklistService.list()]);
     const address = patch.address && (await this.locate(patch.address));
     const sale = patch.publicSale && parsePublicSale(patch.publicSale);
+    const { answers, invalid } = parseAnswers(patch.answers);
+    if (invalid.length) throw new BadRequestException(`invalid answers: ${invalid.join(', ')}`);
     return this.listingsStoreService.update((all) => {
       const groupId = applyPatch(all, id, patch, templates);
+      if (patch.answers !== undefined) for (const member of all) if (member.groupId === groupId) member.answers = { ...answers };
       for (const member of all) {
         if (member.groupId !== groupId || member.removedAt) continue;
         if (address) Object.assign(member, address);
@@ -149,7 +153,7 @@ function applyPatch(all: Listing[], id: string, patch: ListingPatch, templates: 
   return listing.groupId;
 }
 
-const OWN_FIELDS = new Set<string>(['removedAt', 'updatedAt', 'ownerNote', 'groupHistory', 'detailsFetchedAt', 'trueCost']);
+const OWN_FIELDS = new Set<string>(['removedAt', 'updatedAt', 'ownerNote', 'groupHistory', 'detailsFetchedAt', 'trueCost', 'answers']);
 
 function groupAndRepresent(all: Listing[], settings: CostSettings, sources: SourcesService): Listing[] {
   const groups = new Map<string, Listing[]>();
@@ -162,7 +166,7 @@ function groupAndRepresent(all: Listing[], settings: CostSettings, sources: Sour
   return [...groups.values()].map((members) => {
     const live = members.filter((m) => !m.removedAt).sort((a, b) => a.firstSeenAt.localeCompare(b.firstSeenAt));
     const representative = live[0] ?? [...members].sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt))[0];
-    const filled: Listing = { ...representative };
+    let filled: Listing = { ...representative };
     const record = filled as unknown as Record<string, unknown>;
     for (const other of live.slice(1)) {
       for (const [key, value] of Object.entries(other)) {
@@ -171,7 +175,9 @@ function groupAndRepresent(all: Listing[], settings: CostSettings, sources: Sour
     }
     filled.updatedAt = live.map((m) => m.updatedAt).filter((d) => d !== null).sort().at(-1) ?? filled.updatedAt;
     const groupHistory = members.filter((m) => m !== representative).sort((a, b) => a.firstSeenAt.localeCompare(b.firstSeenAt));
-    filled.trueCost = trueCost(filled, settings, live.filter((m) => m !== representative), (source) => sources.label(source));
+    const answers = groupAnswers(members);
+    filled = withAnswers(filled, answers);
+    filled.trueCost = trueCost(filled, settings, live.filter((m) => m !== representative).map((m) => withAnswers(m, answers)), (source) => sources.label(source));
     const sold = members.find((m) => m.removedReason === 'sold');
     if (sold && !filled.removedAt) Object.assign(filled, { removedAt: sold.removedAt, removedReason: sold.removedReason });
     return groupHistory.length > 0 ? { ...filled, groupHistory } : filled;

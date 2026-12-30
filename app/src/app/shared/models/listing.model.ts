@@ -1,3 +1,4 @@
+import type { QuestionCondition } from '@common/listing-fields.helper';
 import type { VisitStage } from '@common/visit-rules.helper';
 
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';
@@ -124,6 +125,33 @@ export interface ChecklistTemplateItem {
   label: string;
   transaction: ListingDetails['transaction'] | 'all';
   kind: 'house' | 'apartment' | 'all';
+  missing?: QuestionCondition;
+}
+
+export interface ListingAnswers {
+  monthlyCharges?: number;
+  waterIncluded?: boolean;
+  heatingIncluded?: boolean;
+  electricityIncluded?: boolean;
+  internetIncluded?: boolean;
+  netHabitableSurface?: number;
+  peb?: string;
+  heatingType?: string;
+  floor?: number;
+  hasLift?: boolean;
+  availabilityDate?: string;
+  hasLaundry?: boolean;
+  isFurnished?: boolean;
+  hasTerrace?: boolean;
+  hasGarden?: boolean;
+  hasCellar?: boolean;
+}
+
+export interface ContactProfile {
+  name: string;
+  phone: string;
+  situation: string;
+  availability: string;
 }
 
 export interface Appointment {
@@ -223,6 +251,7 @@ export interface Listing extends Partial<ListingDetails> {
   groupHistory?: Listing[];
   splitFrom?: string[];
   toVisit: boolean;
+  answers?: ListingAnswers;
   reviewedAt?: string | null;
   visit?: Visit | null;
   trueCost?: TrueCost | null;

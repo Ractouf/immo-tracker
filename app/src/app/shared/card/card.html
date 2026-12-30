@@ -72,7 +72,18 @@
     @if (visitStageLabel; as stage) {
       <div class="text-sm font-medium text-purple-700">{{ stage }}@if (visitWhen) { · {{ visitWhen }}}</div>
     }
-    <a class="relative z-2 self-start text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing | commune }}</a>
+    <div class="relative z-2 flex items-center gap-0.5">
+      <a class="mr-auto text-sm text-gray-500" [href]="listing.url" target="_blank" rel="noopener" [title]="address">{{ listing | commune }}</a>
+      @if (showOnMap.observed && listing.latitude !== null) {
+        <button type="button" class="icon small !text-gray-400 hover:!text-gray-700" title="Voir sur la carte" (click)="showOnMap.emit({ listing })"><i class="fas fa-map-location-dot"></i></button>
+      }
+      @if (listing.latitude !== null) {
+        <button type="button" class="icon small !text-gray-400 hover:!text-gray-700" title="Voir sur le cadastre" (click)="openCadastre()"><i class="fas fa-draw-polygon"></i></button>
+      }
+      @if (mode !== 'removed' && !listing.houseNumber) {
+        <button type="button" class="icon small !text-gray-400 hover:!text-gray-700" title="Ajouter l'adresse" (click)="editingAddress = !editingAddress"><i class="fas fa-location-dot"></i></button>
+      }
+    </div>
     @if (editingAddress) {
       <div class="field relative z-3">
         <div class="labels">
@@ -242,14 +253,15 @@
         }
       </button>
     }
-    @if (showOnMap.observed && listing.latitude !== null) {
-      <button type="button" class="icon" title="Voir sur la carte" (click)="showOnMap.emit({ listing })"><i class="fas fa-map-location-dot"></i></button>
+    @if (canEditNote && !listing.removedAt) {
+      <button type="button" class="icon" [ngClass]="compare.has(listing.id) ? '!text-blue-600' : ''" [disabled]="!compare.has(listing.id) && compare.full"
+        [title]="compare.has(listing.id) ? 'Retirer de la comparaison' : 'Comparer'" (click)="compare.toggle(listing.id)"><i class="fas fa-scale-balanced"></i></button>
     }
-    @if (listing.latitude !== null) {
-      <button type="button" class="icon" title="Voir sur le cadastre" (click)="openCadastre()"><i class="fas fa-draw-polygon"></i></button>
+    @if (contactRequest.observed && canEditNote && !listing.removedAt && (!listing.visit || listing.visit.stage === 'a_contacter')) {
+      <button type="button" class="icon" title="Écrire à l’agence" (click)="contactRequest.emit(listing)"><i class="fas fa-envelope"></i></button>
     }
-    @if (mode !== 'removed' && !listing.houseNumber) {
-      <button type="button" class="icon" title="Ajouter l'adresse" (click)="editingAddress = !editingAddress"><i class="fas fa-location-dot"></i></button>
+    @if (answersRequest.observed && canEditNote && !listing.removedAt) {
+      <button type="button" class="icon" [ngClass]="answerCount ? '!text-blue-600' : ''" title="Modifier les infos" (click)="answersRequest.emit(listing)"><i class="fas fa-pen"></i></button>
     }
     @if (canEditNote && !listing.ownerNote && !editingNote) {
       <button type="button" class="icon" title="Ajouter une note" (click)="editingNote = true"><i class="fas fa-note-sticky"></i></button>

@@ -269,8 +269,8 @@ export class SyncService {
     return this.listingsStoreService.update((all) => {
       const current = new Map(all.map((l) => [l.id, l]));
       for (const listing of worked) {
-        const { status, toVisit, visit, reviewedAt, ownerNote, groupId, splitFrom } = current.get(listing.id) ?? listing;
-        Object.assign(listing, { status, toVisit, visit, reviewedAt, ownerNote, groupId, splitFrom });
+        const { status, toVisit, visit, reviewedAt, ownerNote, answers, groupId, splitFrom } = current.get(listing.id) ?? listing;
+        Object.assign(listing, { status, toVisit, visit, reviewedAt, ownerNote, answers, groupId, splitFrom });
       }
       all.splice(0, all.length, ...worked);
       return finish(all);

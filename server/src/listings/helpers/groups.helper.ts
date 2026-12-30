@@ -1,4 +1,5 @@
 import type { Listing } from '../listing.type';
+import { groupAnswers } from './answers.helper';
 import { autoMergeTarget } from '../merge-match/merge-match';
 import { OPEN_STAGES } from '../../common/shared/visit-rules.helper';
 
@@ -8,6 +9,8 @@ export function mergeGroups(all: Listing[], keepGroupId: string, mergeGroupId: s
   for (const member of all) if (member.groupId === mergeGroupId) member.groupId = keepGroupId;
   const members = all.filter((m) => m.groupId === keepGroupId);
   const winner = strongestChoice(members);
+  const answers = groupAnswers(members);
+  for (const member of members) member.answers = { ...answers };
   for (const member of members.filter((m) => !m.removedAt)) {
     member.status = winner.status;
     member.toVisit = winner.toVisit;

@@ -16,11 +16,11 @@
           <div class="field">
             <div class="labels">
               <label for="sources">Sites*</label>
-              @if (form.submitted && draft.sources.length === 0) {
+              @if (form.submitted && sources.invalid) {
                 <label class="error">Requis</label>
               }
             </div>
-            <app-dropdown [items]="sourcesService.sources" [attributes]="['label']" [multi]="true" [(ngModel)]="draft.sources" id="sources" name="sources"></app-dropdown>
+            <app-dropdown [items]="sourcesService.sources" [attributes]="['label']" [multi]="true" [(ngModel)]="draft.sources" id="sources" name="sources" #sources="ngModel" required></app-dropdown>
           </div>
 
           <div class="field">
@@ -52,15 +52,10 @@
           </div>
 
           <div class="field">
-            <div class="labels">
-              <label for="minPrice">{{ draft.transaction === 'for-rent' ? 'Loyer mensuel' : 'Prix' }}</label>
-              @if (form.submitted && priceRangeInvalid) {
-                <label class="error">Le minimum dépasse le maximum</label>
-              }
-            </div>
+            <label for="minPrice">{{ draft.transaction === 'for-rent' ? 'Loyer mensuel' : 'Prix' }}</label>
             <div class="flex gap-2">
               <input type="text" inputmode="numeric" placeholder="Min" appThousandSeparator id="minPrice" name="minPrice" [(ngModel)]="draft.minPrice">
-              <input type="text" inputmode="numeric" placeholder="Max" appThousandSeparator id="maxPrice" name="maxPrice" [(ngModel)]="draft.maxPrice" [class.error]="priceRangeInvalid">
+              <input type="text" inputmode="numeric" placeholder="Max" appThousandSeparator id="maxPrice" name="maxPrice" [(ngModel)]="draft.maxPrice">
             </div>
           </div>
 
@@ -68,8 +63,6 @@
             <label for="minBedroomCount">Chambres min.</label>
             <input type="text" inputmode="numeric" placeholder="Ex. 2" appThousandSeparator id="minBedroomCount" name="minBedroomCount" [(ngModel)]="draft.minBedroomCount">
           </div>
-
-          <app-toggle [(ngModel)]="draft.active" name="draftActive" [id]="'draftActive'" [label]="'Active à la prochaine synchronisation'" />
         </div>
 
         <div class="commands">

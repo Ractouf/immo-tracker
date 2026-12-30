@@ -19,7 +19,7 @@
         @for (item of pagedItems; track item) {
           <tr (click)="clickItem(item)">
             @for (attribute of attributes; track attribute.name) {
-              <td [style.width]="attribute.size" [class.py-0]="attribute.type === TableCellType.Image">
+              <td [style.width]="attribute.size" [class.py-0]="attribute.type === TableCellType.Image" [ngClass]="attribute.classes ?? []">
                 @switch (attribute.type) {
                   @case (TableCellType.Currency) {
                     <span>{{ getValue(attribute.name, item) | currency : undefined : undefined : attribute.options?.format }}</span>

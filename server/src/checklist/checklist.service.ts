@@ -1,7 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'crypto';
-import { promises as fs } from 'fs';
+import { Injectable } from '@nestjs/common';
 import { join } from 'path';
+import { TemplateStore } from '../common/services/template-store.service';
 import type { ChecklistTemplateItem } from '../listings/listing.type';
 
 const FILE = join(__dirname, '..', '..', 'data', 'checklist.json');
@@ -32,50 +31,9 @@ export const DEFAULT_CHECKLIST: ChecklistTemplateItem[] = [
   { id: 'surface', label: 'Surface réelle et plan', transaction: 'all', kind: 'all' },
 ];
 
-const TRANSACTIONS = new Set(['all', 'for-sale', 'for-rent']);
-const KINDS = new Set(['all', 'house', 'apartment']);
-
 @Injectable()
-export class ChecklistService {
-  async list(): Promise<ChecklistTemplateItem[]> {
-    try {
-      return JSON.parse(await fs.readFile(FILE, 'utf-8')) as ChecklistTemplateItem[];
-    } catch (error: any) {
-      if (error.code === 'ENOENT') return DEFAULT_CHECKLIST;
-      throw error;
-    }
+export class ChecklistService extends TemplateStore {
+  constructor() {
+    super(FILE, DEFAULT_CHECKLIST);
   }
-
-  async add(value: unknown): Promise<ChecklistTemplateItem> {
-    const item = { ...parse(value), id: randomUUID() };
-    await this.save([...(await this.list()), item]);
-    return item;
-  }
-
-  async update(id: string, value: unknown): Promise<ChecklistTemplateItem> {
-    const all = await this.list();
-    if (!all.some((i) => i.id === id)) throw new NotFoundException(`Point ${id} introuvable`);
-    const item = { ...parse(value), id };
-    await this.save(all.map((i) => (i.id === id ? item : i)));
-    return item;
-  }
-
-  async remove(id: string): Promise<void> {
-    await this.save((await this.list()).filter((i) => i.id !== id));
-  }
-
-  private async save(items: ChecklistTemplateItem[]): Promise<void> {
-    await fs.mkdir(join(FILE, '..'), { recursive: true });
-    await fs.writeFile(FILE, JSON.stringify(items, null, 2), 'utf-8');
-  }
-}
-
-function parse(value: any): Omit<ChecklistTemplateItem, 'id'> {
-  const label = typeof value?.label === 'string' ? value.label.trim() : '';
-  if (!label) throw new BadRequestException('label is required');
-  return {
-    label,
-    transaction: TRANSACTIONS.has(value?.transaction) ? value.transaction : 'all',
-    kind: KINDS.has(value?.kind) ? value.kind : 'all',
-  };
 }

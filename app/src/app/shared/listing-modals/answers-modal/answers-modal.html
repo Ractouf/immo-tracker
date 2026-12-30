@@ -1,0 +1,40 @@
+<app-modal title="Modifier les infos" (close)="close.emit()">
+  <form #form="ngForm" autocomplete="off" (ngSubmit)="save()">
+    <div class="content text-sm">
+      @for (section of sections; track section.title) {
+        @if (sections.length > 1) {
+          <h3 class="subtitle mt-2">{{ section.title }}</h3>
+        }
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          @for (field of section.fields; track field.key) {
+            <div class="field">
+              <label [for]="'answer-' + field.key">{{ field.label }}@if (field.unit) { <span class="ml-1 text-xs font-normal text-gray-400">{{ field.unit }}</span>}</label>
+              @switch (field.kind) {
+                @case ('number') {
+                  <input type="number" [id]="'answer-' + field.key" [name]="field.key" [step]="field.step" [placeholder]="field.label" [(ngModel)]="draft[field.key]">
+                }
+                @case ('date') {
+                  <input type="date" [id]="'answer-' + field.key" [name]="field.key" [(ngModel)]="draft[field.key]">
+                }
+                @default {
+                  <app-dropdown [id]="'answer-' + field.key" [name]="field.key" [placeholder]="field.label" [items]="field.kind === 'yesNo' ? yesNo : field.choices!" [attributes]="['label']"
+                    [ngModel]="choice(field.key)" (ngModelChange)="setChoice(field, $event)" />
+                }
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (error) {
+        <p class="error">{{ error }}</p>
+      }
+    </div>
+    <div class="commands">
+      @if (edited) {
+        <button type="button" class="link mr-auto" (click)="reset()">Revenir à l’annonce</button>
+      }
+      <button type="button" class="secondary" (click)="close.emit()">Annuler</button>
+      <button type="submit" class="primary" [class]="saveState">Enregistrer</button>
+    </div>
+  </form>
+</app-modal>

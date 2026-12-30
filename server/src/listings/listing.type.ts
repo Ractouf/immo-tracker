@@ -1,3 +1,4 @@
+import type { QuestionCondition } from '../common/shared/listing-fields.helper';
 import type { VisitStage } from '../common/shared/visit-rules.helper';
 import type { ListingCommute } from '../destinations/destination.type';
 import type { ListingSource } from '../sources/sources.service';
@@ -24,6 +25,26 @@ export interface ListingPatch {
   reviewed?: boolean;
   address?: ListingAddress;
   publicSale?: PublicSaleInput;
+  answers?: ListingAnswers;
+}
+
+export interface ListingAnswers {
+  monthlyCharges?: number;
+  waterIncluded?: boolean;
+  heatingIncluded?: boolean;
+  electricityIncluded?: boolean;
+  internetIncluded?: boolean;
+  netHabitableSurface?: number;
+  peb?: string;
+  heatingType?: string;
+  floor?: number;
+  hasLift?: boolean;
+  availabilityDate?: string;
+  hasLaundry?: boolean;
+  isFurnished?: boolean;
+  hasTerrace?: boolean;
+  hasGarden?: boolean;
+  hasCellar?: boolean;
 }
 
 export type PublicSaleInput = Partial<Pick<PublicSale, 'url' | 'startAt' | 'endAt'>>;
@@ -48,6 +69,7 @@ export interface ChecklistTemplateItem {
   label: string;
   transaction: ListingTransaction | 'all';
   kind: 'house' | 'apartment' | 'all';
+  missing?: QuestionCondition;
 }
 
 export interface Appointment {
@@ -182,6 +204,7 @@ export interface Listing extends Partial<ListingDetails> {
   trueCost?: TrueCost | null;
   ownerNote: string | null;
   manualAddress?: boolean;
+  answers?: ListingAnswers;
   searchIds?: string[];
 }
 

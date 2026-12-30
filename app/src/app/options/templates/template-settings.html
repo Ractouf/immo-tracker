@@ -1,0 +1,46 @@
+<section class="panel min-h-0">
+  <div class="header">
+    <h2>{{ texts.title }}</h2>
+    <button type="button" class="primary" [title]="texts.add" (click)="edit()"><i class="fas fa-plus"></i></button>
+  </div>
+  <app-table class="min-h-0" [items]="rows" [attributes]="attributes" [options]="options" (action)="onAction($event)" />
+</section>
+
+@if (draft) {
+  <app-modal [title]="draft.id ? texts.edit : texts.create" (close)="draft = null">
+    <form #form="ngForm" autocomplete="off" (ngSubmit)="save(form)">
+      <div class="content">
+        <div class="field">
+          <div class="labels">
+            <label for="templateLabel">{{ texts.item }}*</label>
+            @if (form.submitted && label.invalid) {
+              <label class="error">Requis</label>
+            }
+          </div>
+          <input type="text" id="templateLabel" name="templateLabel" [placeholder]="texts.item" [(ngModel)]="draft.label" #label="ngModel" required pattern=".*\S.*">
+        </div>
+        <div class="field">
+          <label for="templateTransaction">Transaction</label>
+          <app-dropdown [items]="transactionItems" [attributes]="['value']" [clearable]="false" [(ngModel)]="draft.transaction" id="templateTransaction" name="templateTransaction" />
+        </div>
+        <div class="field">
+          <label for="templateKind">Type de bien</label>
+          <app-dropdown [items]="kindItems" [attributes]="['value']" [clearable]="false" [(ngModel)]="draft.kind" id="templateKind" name="templateKind" />
+        </div>
+        @if (texts.conditions) {
+          <div class="field">
+            <label for="templateMissing">Seulement si l’annonce ne précise pas</label>
+            <app-dropdown [items]="conditionItems" [attributes]="['value']" placeholder="Toujours" [(ngModel)]="draft.missing" id="templateMissing" name="templateMissing" />
+          </div>
+        }
+        @if (error) {
+          <p class="error">{{ error }}</p>
+        }
+      </div>
+      <div class="commands">
+        <button type="button" class="secondary" (click)="draft = null">Annuler</button>
+        <button type="submit" class="primary" [class.load]="busy"><span>Enregistrer</span></button>
+      </div>
+    </form>
+  </app-modal>
+}

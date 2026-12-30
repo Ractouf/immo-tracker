@@ -3,8 +3,15 @@
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       @for (field of fields; track field.key) {
         <div class="field">
-          <label [for]="field.key">{{ field.label }} <span class="font-normal text-gray-400">{{ field.unit }}</span></label>
-          <input type="number" [id]="field.key" [name]="field.key" min="0" [step]="field.step" required [(ngModel)]="settings[field.key]">
+          <div class="labels">
+            <label [for]="field.key">{{ field.label }}* <span class="font-normal text-gray-400">{{ field.unit }}</span></label>
+            @if (form.submitted && input.errors?.['required']) {
+              <label class="error">Requis</label>
+            } @else if (form.submitted && input.errors?.['min']) {
+              <label class="error">Minimum 0</label>
+            }
+          </div>
+          <input type="number" [id]="field.key" [name]="field.key" min="0" [step]="field.step" required [(ngModel)]="settings[field.key]" #input="ngModel">
         </div>
       }
     </div>
@@ -14,6 +21,6 @@
   }
   <div class="flex justify-end gap-2">
     <button type="button" class="secondary" (click)="reset()">Valeurs par défaut</button>
-    <button type="submit" class="primary" [class]="saveState" [disabled]="saveState === SaveState.Loading || form.invalid">Enregistrer</button>
+    <button type="submit" class="primary" [class]="saveState">Enregistrer</button>
   </div>
 </form>

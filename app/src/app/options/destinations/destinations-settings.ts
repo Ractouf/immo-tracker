@@ -78,7 +78,7 @@ export class DestinationsSettings implements OnInit {
   }
 
   async onAction({ action, item }: TableActionEvent<Destination>): Promise<void> {
-    if (action.label === 'Modifier') return this.edit(item);
+    if (action.label !== 'Supprimer') return this.edit(item);
     if (!(await this.confirm.confirm(`Supprimer « ${item.label} » ?`, 'Ce trajet ne sera plus calculé pour les annonces.', 'danger', 'Supprimer'))) return;
     await this.destinationsService.remove(item.id);
     await this.load();

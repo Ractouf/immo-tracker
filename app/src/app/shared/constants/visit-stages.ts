@@ -44,3 +44,11 @@ export function formatVisitDate(at: string, locale: string): string {
   const day = date.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' });
   return at.includes('T') ? `${day} à ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}` : day;
 }
+
+export function visitWhen(visit: Visit, locale: string): string | null {
+  const progress = visitProgress(visit);
+  const at = progress === 'visite_prevue' ? nextAppointment(visit)?.at : progress === 'visite' ? lastAppointment(visit)?.at : null;
+  if (!at) return null;
+  const count = progress === 'visite' ? visit.appointments.filter((a) => a.at && a.at <= at).length : 0;
+  return (count > 1 ? `${count}× · ` : '') + formatVisitDate(at, locale);
+}

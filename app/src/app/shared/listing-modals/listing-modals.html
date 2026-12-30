@@ -6,3 +6,11 @@
 @if (store.detail; as detail) {
   <app-detail-modal [listing]="detail.listing" [canUnlink]="detail.canUnlink" (close)="store.detail = null" (unlinked)="store.afterUnlink()" />
 }
+
+@if (store.contact; as listing) {
+  <app-contact-modal [listing]="listing" (close)="store.contact = null" (contacted)="store.markContacted(listing)" />
+}
+
+@if (store.answersFor; as listing) {
+  <app-answers-modal [listing]="listing" (close)="store.answersFor = null" />
+}

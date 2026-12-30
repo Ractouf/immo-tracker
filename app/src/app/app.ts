@@ -1,8 +1,10 @@
 import { Component } from '@angular/core';
 import { AgenciesPage } from './agencies/agencies-page';
+import { ComparePage } from './compare/compare-page';
 import { Listings } from './listings/listings';
 import { MapPage } from './map/map-page';
 import { OptionsPage } from './options/options-page';
+import { CompareBar } from './shared/compare-bar/compare-bar';
 import { Confirm } from './shared/confirm/confirm';
 import { PATHS } from './shared/constants/paths';
 import { ListingModals } from './shared/listing-modals/listing-modals';
@@ -13,7 +15,7 @@ import { VisitsPage } from './visits/visits-page';
 
 @Component({
   selector: 'app-root',
-  imports: [Confirm, Listings, VisitsPage, DuplicatesPage, AgenciesPage, MapPage, OptionsPage, ListingModals, Loading, Sidebar],
+  imports: [CompareBar, Confirm, Listings, VisitsPage, DuplicatesPage, AgenciesPage, MapPage, OptionsPage, ComparePage, ListingModals, Loading, Sidebar],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

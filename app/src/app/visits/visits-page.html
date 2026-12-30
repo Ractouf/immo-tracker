@@ -11,7 +11,7 @@
       <div class="flex flex-col gap-4">
         @for (listing of section.items; track listing.id) {
           <div class="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
-            <app-card [listing]="listing" mode="visits" (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)"
+            <app-card [listing]="listing" mode="visits" (statusChange)="store.judge($event.listing, $event.status)" (mergeRequest)="store.openMerge($event)" (contactRequest)="store.openContact($event)" (answersRequest)="store.openAnswers($event)"
               (historyOpen)="store.openDetail($event)" (listingChange)="store.update($event.listing, $event.patch)" (showOnMap)="store.showOnMap($event)" />
             <app-visit-panel [listing]="listing" [templates]="templates" (visitChange)="store.update(listing, { visit: $event })" />
           </div>
