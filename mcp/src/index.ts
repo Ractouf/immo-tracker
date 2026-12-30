@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { getCostSettings, saveCostSettings, COMMUTE_MODES, listDestinations, removeDestination, saveDestination, searchAddress, type ChecklistItem, type Listing, listChecklist, removeChecklistPoint, saveChecklistPoint, listListings, listRemoved, listSearches, STATUSES, sync, updateListing, VISIT_STAGES, type VisitPatch } from './api.ts';
-import { listingIds, detail, openVisits, summarize, visitChecklist } from './listings.ts';
+import { agencyStats, listingIds, detail, openVisits, summarize, visitChecklist } from './listings.ts';
 
 const server = new McpServer(
   { name: 'immo-tracker', version: '0.1.0' },
@@ -345,6 +345,19 @@ server.registerTool(
   async (change) => {
     const { settings } = await getCostSettings();
     return text(await saveCostSettings({ ...settings, ...Object.fromEntries(Object.entries(change).filter(([, v]) => v !== undefined)) }));
+  },
+);
+
+server.registerTool(
+  'list_agencies',
+  {
+    description: 'Agencies behind the tracked homes (online and removed), with how many homes each has per status, sold and removed, their average price and the communes of the homes not rejected. Sorted by most Oui.',
+    inputSchema: { query: z.string().optional().describe('Only agencies whose name contains this text') },
+    annotations: { readOnlyHint: true },
+  },
+  async ({ query }) => {
+    const stats = agencyStats([...(await listListings()), ...(await listRemoved())]);
+    return text(query ? stats.filter((s) => s.agency.toLowerCase().includes(query.toLowerCase())) : stats);
   },
 );
 
