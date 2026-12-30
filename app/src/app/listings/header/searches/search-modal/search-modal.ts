@@ -68,13 +68,8 @@ export class SearchModal {
     this.draft = { ...search, postalCodes: search.postalCodes.join(', '), sources: search.sources ?? this.sourcesService.ids };
   }
 
-  get priceRangeInvalid(): boolean {
-    const { minPrice, maxPrice } = this.draft ?? {};
-    return minPrice != null && maxPrice != null && minPrice > maxPrice;
-  }
-
   saveDraft(form: NgForm): void {
-    if (!this.draft || form.invalid || this.priceRangeInvalid || this.draft.sources.length === 0) return;
+    if (!this.draft || form.invalid) return;
     const postalCodes = this.parsePostalCodes(this.draft.postalCodes);
     this.searchesService.save({ ...this.draft, name: this.draft.name.trim(), postalCodes });
     this.cancelEdit();

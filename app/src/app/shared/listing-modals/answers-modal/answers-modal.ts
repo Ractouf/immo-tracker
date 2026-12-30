@@ -86,7 +86,7 @@ export class AnswersModal implements OnInit {
   }
 
   async save(form: NgForm): Promise<void> {
-    if (form.invalid || this.saveState === SaveState.Loading) return;
+    if (this.saveState === SaveState.Loading) return;
     this.saveState = SaveState.Loading;
     this.error = null;
     const answers = Object.fromEntries(Object.entries(this.draft).filter(([, value]) => value !== null && value !== '')) as ListingAnswers;

@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Inject, Input, LOCALE_ID, OnChanges, Output } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { Dropdown } from '../../shared/dropdown/dropdown';
 import { VISIT_STAGES, visitChecklist } from '@common/visit-rules.helper';
@@ -102,9 +102,10 @@ export class VisitPanel implements OnChanges {
     this.saveChecklist(entry ? this.visit.checklist.map((e) => (e === entry ? updated : e)) : [...this.visit.checklist, updated]);
   }
 
-  add(): void {
+  add(form: NgForm): void {
+    if (form.invalid) return;
     const label = this.newItem.trim();
-    if (!label) return;
+    form.resetForm();
     this.newItem = '';
     this.saveChecklist([...this.visit.checklist, { label, done: false }]);
   }

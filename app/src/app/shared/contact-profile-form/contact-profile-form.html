@@ -2,19 +2,29 @@
   @if (profile) {
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
       <div class="field">
-        <label for="contactName">Nom</label>
-        <input type="text" id="contactName" name="name" placeholder="Nom" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="profile.name">
+        <div class="labels">
+          <label for="contactName">Nom*</label>
+          @if (form.submitted && name.invalid) {
+            <label class="error">Requis</label>
+          }
+        </div>
+        <input type="text" id="contactName" name="name" placeholder="Nom" autocomplete="name" required pattern=".*\S.*" [(ngModel)]="profile.name" #name="ngModel">
       </div>
       <div class="field">
-        <label for="contactPhone">Téléphone</label>
-        <input type="text" id="contactPhone" name="phone" placeholder="Téléphone" autocomplete="tel" required pattern=".*\S.*" [(ngModel)]="profile.phone">
+        <div class="labels">
+          <label for="contactPhone">Téléphone*</label>
+          @if (form.submitted && phone.invalid) {
+            <label class="error">Requis</label>
+          }
+        </div>
+        <input type="text" id="contactPhone" name="phone" placeholder="Téléphone" autocomplete="tel" required pattern=".*\S.*" [(ngModel)]="profile.phone" #phone="ngModel">
       </div>
       <div class="field sm:col-span-2">
-        <label for="contactAvailability">Disponibilités pour visiter <span class="font-normal text-gray-400">facultatif</span></label>
+        <label for="contactAvailability">Disponibilités pour visiter</label>
         <input type="text" id="contactAvailability" name="availability" placeholder="Disponibilités pour visiter" [(ngModel)]="profile.availability">
       </div>
       <div class="field sm:col-span-2">
-        <label for="contactSituation">Ma situation <span class="font-normal text-gray-400">facultatif</span></label>
+        <label for="contactSituation">Ma situation</label>
         <textarea id="contactSituation" name="situation" rows="3" placeholder="Ma situation" [(ngModel)]="profile.situation"></textarea>
       </div>
     </div>
@@ -24,6 +34,6 @@
   }
   <div class="flex justify-end gap-2">
     <ng-content />
-    <button type="submit" class="primary" [class]="saveState" [disabled]="!profile || saveState === SaveState.Loading || form.invalid">{{ submitLabel }}</button>
+    <button type="submit" class="primary" [class]="saveState">{{ submitLabel }}</button>
   </div>
 </form>

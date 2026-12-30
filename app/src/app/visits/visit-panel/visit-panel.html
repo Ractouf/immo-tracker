@@ -54,9 +54,9 @@
           </li>
         }
       </ul>
-      <form class="field !flex-row" (ngSubmit)="add()">
-        <input type="text" name="newItem" placeholder="Ajouter un point" [(ngModel)]="newItem">
-        <button type="submit" class="secondary" [disabled]="!newItem.trim()">Ajouter</button>
+      <form #form="ngForm" class="field !flex-row" (ngSubmit)="add(form)">
+        <input type="text" name="newItem" placeholder="Ajouter un point" required pattern=".*\S.*" [(ngModel)]="newItem">
+        <button type="submit" class="secondary">Ajouter</button>
       </form>
     </section>
   </div>

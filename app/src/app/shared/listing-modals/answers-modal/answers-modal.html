@@ -16,7 +16,7 @@
         <h3 class="subtitle mt-2">Charges</h3>
         <div class="field">
           <label for="answer-charges">Montant <span class="font-normal text-gray-400">€/mois, 0 si comprises dans le loyer</span></label>
-          <input type="number" id="answer-charges" name="monthlyCharges" min="0" max="5000" step="any" placeholder="Montant" [(ngModel)]="draft.monthlyCharges">
+          <input type="number" id="answer-charges" name="monthlyCharges" step="any" placeholder="Montant" [(ngModel)]="draft.monthlyCharges">
         </div>
         <p class="font-medium text-gray-700">Ce qu’elles comprennent</p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -55,11 +55,11 @@
         </div>
         <div class="field">
           <label for="answer-surface">Surface <span class="font-normal text-gray-400">m²</span></label>
-          <input type="number" id="answer-surface" name="netHabitableSurface" min="1" max="10000" step="any" placeholder="Surface" [(ngModel)]="draft.netHabitableSurface">
+          <input type="number" id="answer-surface" name="netHabitableSurface" step="any" placeholder="Surface" [(ngModel)]="draft.netHabitableSurface">
         </div>
         <div class="field">
           <label for="answer-floor">Étage <span class="font-normal text-gray-400">0 pour le rez</span></label>
-          <input type="number" id="answer-floor" name="floor" min="-5" max="100" step="1" placeholder="Étage" [(ngModel)]="draft.floor">
+          <input type="number" id="answer-floor" name="floor" step="1" placeholder="Étage" [(ngModel)]="draft.floor">
         </div>
         <ng-container *ngTemplateOutlet="yesNo; context: { $implicit: 'hasLift', label: 'Ascenseur' }" />
       </div>
@@ -72,7 +72,7 @@
         <button type="button" class="link mr-auto" (click)="clear()">Tout effacer</button>
       }
       <button type="button" class="secondary" (click)="close.emit()">Annuler</button>
-      <button type="submit" class="primary" [class]="saveState" [disabled]="form.invalid || saveState === SaveState.Loading">Enregistrer</button>
+      <button type="submit" class="primary" [class]="saveState">Enregistrer</button>
     </div>
   </form>
 </app-modal>
