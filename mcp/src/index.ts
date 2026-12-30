@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { getCostSettings, saveCostSettings, COMMUTE_MODES, listDestinations, removeDestination, saveDestination, searchAddress, type ChecklistItem, type Listing, listChecklist, removeChecklistPoint, saveChecklistPoint, listListings, listRemoved, listSearches, STATUSES, sync, updateListing, VISIT_STAGES, type VisitPatch } from './api.ts';
+import { listDuplicates, markDifferent, mergeListings, splitListing, getCostSettings, saveCostSettings, COMMUTE_MODES, listDestinations, removeDestination, saveDestination, searchAddress, type ChecklistItem, type Listing, listChecklist, removeChecklistPoint, saveChecklistPoint, listListings, listRemoved, listSearches, STATUSES, sync, updateListing, VISIT_STAGES, type VisitPatch } from './api.ts';
 import { agencyStats, listingIds, detail, openVisits, summarize, visitChecklist } from './listings.ts';
 
 const server = new McpServer(
@@ -358,6 +358,56 @@ server.registerTool(
   async ({ query }) => {
     const stats = agencyStats([...(await listListings()), ...(await listRemoved())]);
     return text(query ? stats.filter((s) => s.agency.toLowerCase().includes(query.toLowerCase())) : stats);
+  },
+);
+
+server.registerTool(
+  'list_duplicates',
+  {
+    description: 'Pairs of homes that look like the same property listed twice, best match first, with why they match. Merge them with merge_listings, or mark them as different.',
+    annotations: { readOnlyHint: true },
+  },
+  async () => {
+    const [pairs, all] = await Promise.all([listDuplicates(), Promise.all([listListings(), listRemoved()]).then((lists) => lists.flat())]);
+    const home = (id: string) => summarize(all.find((l) => l.id === id)!);
+    return text(pairs.map(({ aId, bId, score, reasons }) => ({ score, reasons, a: home(aId), b: home(bId) })));
+  },
+);
+
+server.registerTool(
+  'merge_listings',
+  {
+    description: "Merge two homes that are the same property, so they show as one. The merged home keeps the strongest status and visit of the two.",
+    inputSchema: { keepId: z.string(), mergeId: z.string() },
+  },
+  async ({ keepId, mergeId }) => {
+    const [keep, merge] = await Promise.all([findListing(keepId), findListing(mergeId)]);
+    return text(summarize(await mergeListings(keep.id, merge.id)));
+  },
+);
+
+server.registerTool(
+  'split_listing',
+  {
+    description: 'Take one listing out of the home it was merged into, by the id of that listing (from otherListings in get_listing_details), so it shows on its own again.',
+    inputSchema: { id: z.string() },
+  },
+  async ({ id }) => {
+    await splitListing(id);
+    return text(`${id} split from its home.`);
+  },
+);
+
+server.registerTool(
+  'mark_different',
+  {
+    description: 'Mark two homes as different properties, so they are no longer suggested as duplicates nor merged at sync.',
+    inputSchema: { aId: z.string(), bId: z.string() },
+  },
+  async ({ aId, bId }) => {
+    const [a, b] = await Promise.all([findListing(aId), findListing(bId)]);
+    await markDifferent(a.id, b.id);
+    return text(`${a.id} and ${b.id} marked as different.`);
   },
 );
 
