@@ -1,20 +1,13 @@
-import { BadRequestException, Controller, Get, Post } from '@nestjs/common';
+import { BadRequestException, Controller, Post } from '@nestjs/common';
 import { SearchesService } from '../searches/searches.service';
-import { SourcesService } from '../sources/sources.service';
 import { SyncService } from './sync.service';
 
 @Controller()
 export class SyncController {
   constructor(
     private readonly syncService: SyncService,
-    private readonly sourcesService: SourcesService,
     private readonly searchesService: SearchesService,
   ) { }
-
-  @Get('sources')
-  list() {
-    return this.sourcesService.list();
-  }
 
   @Post('listings/sync')
   async sync() {
