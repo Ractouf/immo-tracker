@@ -4,7 +4,6 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { listListings, listRemoved, STATUSES, updateListing } from './api.ts';
 import { listingIds, detail, openVisits, summarize, withReason } from './listings.ts';
-import { sync } from './sync.ts';
 
 const CRITERIA_FILE = new URL('../../triage-criteria.md', import.meta.url);
 
@@ -118,16 +117,6 @@ server.registerTool(
     annotations: { readOnlyHint: true },
   },
   async () => text(openVisits([...(await listListings()), ...(await listRemoved())])),
-);
-
-server.registerTool(
-  'sync_listings',
-  {
-    description:
-      "Run the owner's saved search on every site now: new listings, price changes, removed listings, duplicates. Takes 1 to 10 minutes. Returns the counts, how many are left to sort, and what happened to the Oui and the visits.",
-    annotations: { openWorldHint: true },
-  },
-  async () => text(await sync()),
 );
 
 server.registerPrompt('triage', { description: 'Sort the listings waiting in "À trier" using the saved criteria' }, () => ({
