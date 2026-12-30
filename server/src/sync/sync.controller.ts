@@ -15,9 +15,4 @@ export class SyncController {
     if (!active.length) throw new BadRequestException('Aucune recherche active');
     return this.syncService.sync(active);
   }
-
-  @Post('listings/enrich')
-  enrich() {
-    return this.syncService.enrichAll();
-  }
 }

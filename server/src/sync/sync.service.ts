@@ -58,14 +58,6 @@ export class SyncService {
     return result;
   }
 
-  enrichAll(): Promise<{ detailsFilled: number; detailsFailed: number; transit: number; shops: number }> {
-    return this.enqueue(async () => {
-      const all = await this.listingsStoreService.readAll();
-      const result = await this.enrich(all);
-      return this.save(all, () => result);
-    });
-  }
-
   refreshCommutes(): Promise<void> {
     return this.enqueue(async () => {
       const all = await this.listingsStoreService.readAll();
