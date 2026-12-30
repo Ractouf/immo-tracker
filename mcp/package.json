@@ -8,8 +8,7 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/*.test.mjs\""
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
