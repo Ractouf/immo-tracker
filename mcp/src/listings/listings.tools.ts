@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { text } from '../common/api.helper.ts';
 import { listChecklist } from '../checklist/checklist.service.ts';
+import { SORT_FIELDS, sortListings } from './listing-sort.helper.ts';
 import { detail, listingIds, summarize } from './listings.helper.ts';
 import { findListing, listListings, listRemoved, STATUSES, updateListing } from './listings.service.ts';
 
@@ -10,21 +11,23 @@ export function registerListingsTools(server: McpServer): void {
     'list_listings',
     {
       description:
-        'List tracked homes as compact summaries, newest change first. Defaults to the ones still to sort. A home advertised several times appears once. ' +
+        'List tracked homes as compact summaries, most recently updated first unless sorted otherwise. Defaults to the ones still to sort. A home advertised several times appears once. ' +
         'rentPlusCharges is what is certain to be paid; trueCost adds an estimate of the bills not covered (trueCostEstimated).',
       inputSchema: {
         status: z.enum([...STATUSES, 'removed']).default('pending').describe('pending = to sort, oui = yes, peutetre = maybe, non = no, removed = sold or offline'),
         query: z.string().optional().describe('Only homes whose title, address, agency or note contains this text'),
-        limit: z.number().int().min(1).max(200).default(30),
+        sort: z.enum(SORT_FIELDS).default('recent').describe('recent = last update, priceDrop = share below its highest price, peb = energy rating'),
+      order: z.enum(['asc', 'desc']).optional().describe('Defaults to the natural way: recent, surface and priceDrop high first, the others low first'),
+      limit: z.number().int().min(1).max(200).default(30),
         offset: z.number().int().min(0).default(0),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ status, query, limit, offset }) => {
+    async ({ status, query, sort, order, limit, offset }) => {
       const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
       const all = status === 'removed' ? await listRemoved() : await listListings(status);
       const wanted = query ? all.filter((l) => plain([l.title, l.street, l.houseNumber, l.postalCode, l.locality, l.agencyName, l.ownerNote].filter(Boolean).join(' ')).includes(plain(query))) : all;
-      return text({ total: wanted.length, offset, listings: wanted.slice(offset, offset + limit).map(summarize) });
+      return text({ total: wanted.length, offset, listings: sortListings(wanted, sort, order ?? (['recent', 'surface', 'priceDrop'].includes(sort) ? 'desc' : 'asc')).slice(offset, offset + limit).map(summarize) });
     },
   );
 
