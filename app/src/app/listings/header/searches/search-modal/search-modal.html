@@ -63,8 +63,6 @@
             <label for="minBedroomCount">Chambres min.</label>
             <input type="text" inputmode="numeric" placeholder="Ex. 2" appThousandSeparator id="minBedroomCount" name="minBedroomCount" [(ngModel)]="draft.minBedroomCount">
           </div>
-
-          <app-toggle [(ngModel)]="draft.active" name="draftActive" [id]="'draftActive'" [label]="'Active à la prochaine synchronisation'" />
         </div>
 
         <div class="commands">

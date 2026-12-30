@@ -9,7 +9,6 @@ import { Modal } from '../../../../shared/modal/modal';
 import { ListingSearch, PROPERTY_TYPE_OPTIONS, TRANSACTION_OPTIONS } from '../../../../shared/models/search.model';
 import { SearchesService } from '../../../../shared/services/searches.service';
 import { SourcesService } from '../../../../shared/services/sources.service';
-import { Toggle } from '../../../../shared/toggle/toggle';
 import { SearchRow } from '../search-row/search-row';
 import { randomId } from '../../../../shared/utils/random-id';
 
@@ -17,7 +16,7 @@ type SearchDraft = Omit<ListingSearch, 'postalCodes' | 'sources'> & { postalCode
 
 @Component({
   selector: 'app-search-modal',
-  imports: [FormsModule, Dropdown, EmptyState, Modal, SearchRow, Toggle, ThousandSeparatorDirective],
+  imports: [FormsModule, Dropdown, EmptyState, Modal, SearchRow, ThousandSeparatorDirective],
   templateUrl: './search-modal.html',
 })
 export class SearchModal {
