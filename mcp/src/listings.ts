@@ -17,7 +17,6 @@ export const localMinute = (d: Date) => new Date(d.getTime() - d.getTimezoneOffs
 
 export function nextAppointment(l: Listing, now = new Date()): string | undefined {
   const at = localMinute(now);
-  // A date without a time counts until the end of that day.
   return (l.visit?.appointments ?? []).map((a) => a.at).filter((a): a is string => !!a && a >= at.slice(0, a.length)).sort()[0];
 }
 
@@ -35,13 +34,10 @@ export function summarize(l: Listing) {
     firstPrice: firstPrice !== l.price ? firstPrice : undefined,
     otherPrices: [...new Set(others.map((h) => h.price).filter((p) => p != null && p !== l.price))].join(', ') || undefined,
     charges: known(l.monthlyCharges),
-    // Rent + charges as the true cost counts them (charges read from the text when the site's field is empty, cheapest
-    // merged ad). Just the rent when the charges are unknown.
     rentPlusCharges: l.trueCost?.parts.filter((p) => !p.estimated && /^(Loyer|Charges)/.test(p.label)).reduce((sum, p) => sum + p.amount, 0),
     chargesUnknown: rent && l.trueCost?.parts.some((p) => p.estimated && p.label.startsWith('Charges')) ? true : undefined,
     trueCost: l.trueCost?.total,
     trueCostEstimated: l.trueCost?.estimated,
-    // true = in the charges, false = paid on top, left out = the ad doesn't say.
     chargesInclude: rent
       ? { water: known(l.waterIncluded), heating: known(l.heatingIncluded), electricity: known(l.electricityIncluded), internet: known(l.internetIncluded) }
       : undefined,
@@ -98,7 +94,6 @@ export function detail(l: Listing) {
   return {
     ...summarize(l),
     description: l.description ?? (l.description === null ? 'No text found in the ad: open its link to check.' : 'Not read yet: it is filled at the next sync.'),
-    // The end of a long ad is cut: what it doesn't mention may be in the missing part.
     descriptionCut: (l.description?.length ?? 0) >= DESCRIPTION_LIMIT || undefined,
     priceHistory: l.priceHistory.length > 1 ? l.priceHistory.map((p) => `${p.date.slice(0, 10)}: ${p.price}`) : undefined,
     trueCostParts: l.trueCost?.parts.map((p) => `${p.label}: ${p.amount}${p.estimated ? ' (estimated)' : ''}${p.basis ? `, ${p.basis}` : ''}`),

@@ -1,5 +1,3 @@
-// Every call to the immo-tracker backend goes through here. Nothing else touches server/data/listings.json:
-// the backend owns it, and writing it from two processes at once would lose changes.
 import { request } from 'node:http';
 import type { Listing, ListingPatch, ListingStatus, SyncSummary } from '../../server/src/listings/listing.model.ts';
 
@@ -8,7 +6,6 @@ export const STATUSES = ['pending', 'oui', 'peutetre', 'non'] as const satisfies
 
 const BASE_URL = process.env.IMMO_TRACKER_API ?? 'http://localhost:3000';
 
-// node:http rather than fetch, which gives up after 5 minutes: a big sync can take longer.
 export function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   return new Promise((resolve, reject) => {
     const req = request(`${BASE_URL}${path}`, { method, headers: { 'Content-Type': 'application/json' } }, (res) => {

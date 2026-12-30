@@ -94,7 +94,6 @@ server.registerTool(
   async ({ decisions }) => {
     const all = await listListings();
     const lines: string[] = [];
-    // One at a time: each save rewrites the backend's file.
     for (const { id, status, reason } of decisions) {
       const listing = all.find((l) => adIds(l).includes(id));
       if (!listing) {
