@@ -9,9 +9,6 @@ dist/
 # Local data (regenerated via sync, not source-controlled)
 server/data/*.json
 
-# Personal triage settings (MCP server)
-/triage-criteria.md
-
 # System files
 .DS_Store
 
