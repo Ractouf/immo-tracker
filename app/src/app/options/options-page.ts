@@ -11,6 +11,7 @@ type OptionsTab = 'trajets' | 'checklist' | 'couts' | 'contact';
   selector: 'app-options-page',
   imports: [PageHeader, ChecklistSettings, ContactProfileForm, CostsSettings, DestinationsSettings],
   templateUrl: './options-page.html',
+  host: { class: 'flex h-full flex-col' },
 })
 export class OptionsPage {
   readonly tabs: { id: OptionsTab; label: string }[] = [

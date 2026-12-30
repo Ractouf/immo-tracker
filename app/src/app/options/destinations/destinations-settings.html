@@ -1,9 +1,9 @@
-<section class="panel">
+<section class="panel min-h-0">
   <div class="header">
     <h2>Trajets</h2>
     <button type="button" class="primary" title="Ajouter un trajet" (click)="edit()"><i class="fas fa-plus"></i></button>
   </div>
-  <app-table [items]="destinations" [attributes]="attributes" [options]="options" (action)="onAction($event)" />
+  <app-table class="min-h-0" [items]="destinations" [attributes]="attributes" [options]="options" (action)="onAction($event)" />
 </section>
 
 @if (draft) {
