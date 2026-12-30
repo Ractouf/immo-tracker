@@ -62,6 +62,40 @@ export function costTooltip(listing: Listing, locale: string): string {
   return [...lines, `Total : ${formatPrice(cost.total, locale)}/mois`].join('\n');
 }
 
+const PUBLIC_SALE_STATUS_LABELS: Record<string, string> = {
+  ENDED: 'Terminée',
+  SOLD: 'Vendue',
+  WITHDRAWN: 'Retirée',
+};
+
+export function publicSaleLabel(listing: Listing): string | null {
+  const sale = listing.publicSale;
+  if (!sale) return null;
+  if (sale.status && PUBLIC_SALE_STATUS_LABELS[sale.status]) return PUBLIC_SALE_STATUS_LABELS[sale.status];
+  const now = new Date().toISOString();
+  if (sale.startAt && now < sale.startAt) return 'À venir';
+  if (sale.endAt && now < sale.endAt) return 'En cours';
+  if (sale.endAt) return 'Prix final en attente';
+  return 'Dates inconnues';
+}
+
+const FLAG_LABELS: Record<string, string> = {
+  under_option: 'Sous option',
+  sold: 'Vendu',
+  new: 'Nouveau',
+};
+
+export function flagLabel(listing: Listing): string | null {
+  return listing.flagMain ? FLAG_LABELS[listing.flagMain] ?? listing.flagMain : null;
+}
+
+export function publicSalePrice(listing: Listing): { value: number; label: string } | null {
+  const sale = listing.publicSale;
+  if (sale?.finalPrice != null) return { value: sale.finalPrice, label: 'Prix final' };
+  if (sale?.currentPrice != null && publicSaleLabel(listing) === 'En cours') return { value: sale.currentPrice, label: 'Offre actuelle' };
+  return null;
+}
+
 export function listingTags(listing: Listing, locale: string): string[] {
   const applies = (field: ListingField) => fieldApplies(field, listing);
   return [

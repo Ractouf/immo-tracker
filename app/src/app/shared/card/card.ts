@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Badge } from '../badge/badge';
 import { ConfirmService } from '../confirm/confirm.service';
-import { formatVisitDate, lastAppointment, nextAppointment, visitLabel, visitProgress } from '../constants/visit-stages';
+import { visitLabel, visitProgress, visitWhen } from '../constants/visit-stages';
 import { ListingSpecs } from '../listing-specs/listing-specs';
 import { UNKNOWN_AGENCY } from '../constants/agencies';
 import { LISTING_STATUSES, ListingCategory } from '../constants/listing-statuses';
@@ -17,9 +17,10 @@ import { PricePipe } from '../pipes/price.pipe';
 import { Price } from './price/price';
 import { SearchesService } from '../services/searches.service';
 import { SourcesService } from '../services/sources.service';
+import { CompareService } from '../services/compare.service';
 import { AddressMatch, DestinationsService } from '../../options/destinations/destinations.service';
 import { Dropdown } from '../dropdown/dropdown';
-import { PriceSpread, STOP_CHIP_CLASS, chargesCover, costTooltip, listingTags, priceSpread, NEARBY_PANELS, NearbyPanel, NearbyPlace, availablePanels, nearbyShops, resolvePanel, stopChipContent, stopRoute, transitStops, tripRoute } from './listing-details';
+import { PriceSpread, STOP_CHIP_CLASS, chargesCover, costTooltip, flagLabel, listingTags, priceSpread, publicSaleLabel, publicSalePrice, NEARBY_PANELS, NearbyPanel, NearbyPlace, availablePanels, nearbyShops, resolvePanel, stopChipContent, stopRoute, transitStops, tripRoute } from './listing-details';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { propertyPriceHistory } from '../utils/price-history';
 
@@ -33,17 +34,6 @@ export interface ListingPatch {
 
 export type CardMode = ListingCategory | 'visits';
 
-const FLAG_LABELS: Record<string, string> = {
-  under_option: 'Sous option',
-  sold: 'Vendu',
-  new: 'Nouveau',
-};
-
-const PUBLIC_SALE_STATUS_LABELS: Record<string, string> = {
-  ENDED: 'Terminée',
-  SOLD: 'Vendue',
-  WITHDRAWN: 'Retirée',
-};
 
 const ECAD_URL = 'https://www.minfin.fgov.be/ecad-web/#/?local=fr_BE';
 const CADASTRAL_PARCELS_URL = 'https://eservices.minfin.fgov.be/geoservices/arcgis/rest/services/WMS/Cadastral_Layers/MapServer/11/query';
@@ -134,6 +124,7 @@ export class Card {
     destroyRef: DestroyRef,
     private readonly destinationsService: DestinationsService,
     private readonly sanitizer: DomSanitizer,
+    readonly compare: CompareService,
   ) {
     void destinationsService.all().then((all) => (this.preferred = new Map(all.map((d) => [d.id, d.preferred ?? []]))));
     searchesService.changes.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refreshSearches());
@@ -172,13 +163,7 @@ export class Card {
   }
 
   get visitWhen(): string | null {
-    const visit = this.listing.visit;
-    if (!visit) return null;
-    const progress = visitProgress(visit);
-    const at = progress === 'visite_prevue' ? nextAppointment(visit)?.at : progress === 'visite' ? lastAppointment(visit)?.at : null;
-    if (!at) return null;
-    const count = progress === 'visite' ? visit.appointments.filter((a) => a.at && a.at <= at).length : 0;
-    return (count > 1 ? `${count}× · ` : '') + formatVisitDate(at, this.locale);
+    return this.listing.visit ? visitWhen(this.listing.visit, this.locale) : null;
   }
 
   saveOwnerNote(): void {
@@ -245,8 +230,7 @@ export class Card {
   }
 
   get flagLabel(): string | null {
-    if (!this.listing.flagMain) return null;
-    return FLAG_LABELS[this.listing.flagMain] ?? this.listing.flagMain;
+    return flagLabel(this.listing);
   }
 
   get publicSale(): PublicSale | null {
@@ -256,21 +240,11 @@ export class Card {
   }
 
   get publicSaleLabel(): string | null {
-    const sale = this.listing.publicSale;
-    if (!sale) return null;
-    if (sale.status && PUBLIC_SALE_STATUS_LABELS[sale.status]) return PUBLIC_SALE_STATUS_LABELS[sale.status];
-    const now = new Date().toISOString();
-    if (sale.startAt && now < sale.startAt) return 'À venir';
-    if (sale.endAt && now < sale.endAt) return 'En cours';
-    if (sale.endAt) return 'Prix final en attente';
-    return 'Dates inconnues';
+    return publicSaleLabel(this.listing);
   }
 
   get publicSalePrice(): { value: number; label: string } | null {
-    const sale = this.listing.publicSale;
-    if (sale?.finalPrice != null) return { value: sale.finalPrice, label: 'Prix final' };
-    if (sale?.currentPrice != null && this.publicSaleLabel === 'En cours') return { value: sale.currentPrice, label: 'Offre actuelle' };
-    return null;
+    return publicSalePrice(this.listing);
   }
 
   get address(): string {

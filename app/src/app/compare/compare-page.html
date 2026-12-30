@@ -1,23 +1,6 @@
 <app-page-header title="Comparer" />
 
 <main class="page flex flex-col gap-4">
-  <div class="flex flex-wrap items-center gap-1.5">
-    @for (listing of yes; track listing.id) {
-      <button type="button" class="chip disabled:cursor-not-allowed disabled:opacity-40" [class.selected]="isSelected(listing)" [disabled]="!isSelected(listing) && selected.length >= max" (click)="toggle(listing.id)">
-        {{ listing.street ?? listing.locality }} · {{ listing.price | price }}
-      </button>
-    }
-    <select #more class="h-7 max-w-64 rounded-full border border-gray-200 bg-white px-2 text-xs disabled:opacity-40" aria-label="Ajouter un Peut-être" [disabled]="selected.length >= max" (change)="toggle(more.value); more.value = ''">
-      <option value="">+ Un Peut-être…</option>
-      @for (listing of maybe; track listing.id) {
-        @if (!isSelected(listing)) {
-          <option [value]="listing.id">{{ placeOf(listing) }} · {{ listing.price | price }}</option>
-        }
-      }
-    </select>
-    <span class="ml-auto text-xs text-gray-500">{{ selected.length }}/{{ max }} biens</span>
-  </div>
-
   @if (selected.length >= 2) {
     <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
       <table class="w-full table-fixed text-sm">
@@ -28,7 +11,17 @@
               <th class="p-4 text-left font-normal">
                 <div class="relative">
                   <img class="h-32 w-full cursor-pointer rounded-lg bg-gray-100 object-cover" [src]="listing.pictureUrl" alt="" (click)="store.openDetail(listing, false)">
-                  <button type="button" class="round absolute right-1.5 top-1.5" title="Retirer" (click)="toggle(listing.id)"><i class="fas fa-xmark"></i></button>
+                  @if (flagLabel(listing) || listing.isAuction) {
+                    <div class="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
+                      @if (flagLabel(listing); as flag) {
+                        <app-badge color="amber" [text]="flag" />
+                      }
+                      @if (listing.isAuction) {
+                        <app-badge color="primary" text="Vente publique" />
+                      }
+                    </div>
+                  }
+                  <button type="button" class="round absolute right-1.5 top-1.5" title="Retirer" (click)="remove(listing.id)"><i class="fas fa-xmark"></i></button>
                 </div>
                 <div class="mt-2 font-semibold text-gray-900">{{ placeOf(listing) }}</div>
                 <a class="link blue external" [href]="listing.url" target="_blank" rel="noopener">Voir l’annonce</a>
@@ -44,6 +37,20 @@
                 <th class="px-4 py-2.5 text-left font-normal text-gray-500">{{ row.label }}</th>
                 @for (cell of row.cells; track $index) {
                   <td class="px-4 py-2.5">
+                    @if (cell.lines) {
+                      <div class="flex flex-col">
+                        @for (line of cell.lines; track $index) {
+                          <span class="text-gray-900">{{ line }}</span>
+                        }
+                      </div>
+                    }
+                    @if (cell.chips) {
+                      <div class="flex flex-wrap gap-1.5">
+                        @for (chip of cell.chips; track $index) {
+                          <span [class]="stopChipClass + ' ring-gray-200'" [title]="chip.title" [innerHTML]="chip.html"></span>
+                        }
+                      </div>
+                    }
                     <span [class]="cell.best ? 'font-semibold text-emerald-700' : 'text-gray-900'">{{ cell.text }} @if (cell.best) {<i class="fas fa-check text-xs" title="Le meilleur des biens comparés"></i>}</span>
                     @if (cell.sub) {
                       <span class="block text-xs text-gray-500">{{ cell.sub }}</span>
@@ -57,6 +64,8 @@
       </table>
     </div>
   } @else if (!store.loading) {
-    <app-empty-state icon="scale-balanced" text="Choisis au moins 2 biens à comparer." />
+    <app-empty-state icon="scale-balanced" text="Choisis au moins 2 biens.">
+      <a class="primary" [href]="PATHS.listings + '/yes'">Aller aux annonces</a>
+    </app-empty-state>
   }
 </main>

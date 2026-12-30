@@ -253,6 +253,10 @@
         }
       </button>
     }
+    @if (canEditNote && !listing.removedAt) {
+      <button type="button" class="icon" [ngClass]="compare.has(listing.id) ? '!text-blue-600' : ''" [disabled]="!compare.has(listing.id) && compare.full"
+        [title]="compare.has(listing.id) ? 'Retirer de la comparaison' : 'Comparer'" (click)="compare.toggle(listing.id)"><i class="fas fa-scale-balanced"></i></button>
+    }
     @if (contactRequest.observed && canEditNote && !listing.removedAt && (!listing.visit || listing.visit.stage === 'a_contacter')) {
       <button type="button" class="icon" title="Écrire à l’agence" (click)="contactRequest.emit(listing)"><i class="fas fa-envelope"></i></button>
     }
