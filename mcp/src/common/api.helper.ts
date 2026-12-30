@@ -14,7 +14,7 @@ export function api<T>(method: string, path: string, body?: unknown): Promise<T>
         else resolve((text ? JSON.parse(text) : null) as T);
       });
     });
-    req.on('error', () => reject(new Error(`The immo-tracker backend is not reachable at ${BASE_URL}. Start it with "npm run dev" in immo-tracker/server.`)));
+    req.on('error', () => reject(new Error(`The immo-tracker backend is not reachable at ${BASE_URL}. Start it, or set IMMO_TRACKER_API to its URL.`)));
     req.end(body === undefined ? undefined : JSON.stringify(body));
   });
 }
