@@ -14,6 +14,11 @@ export class ListingsController {
     return this.listingsService.findByStatus(status);
   }
 
+  @Get('duplicates')
+  duplicates() {
+    return this.listingsService.duplicates();
+  }
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() body: ListingPatch) {
     return this.listingsService.update(id, body);

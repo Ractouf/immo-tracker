@@ -9,6 +9,7 @@ import { TransitService } from '../transit/transit.service';
 import { ListingsStore } from './listings.store';
 import { trueCost } from './true-cost';
 import { markDifferent, mergeGroups, splitFromGroup } from './groups';
+import { isOtherProperty, suggestMatches } from './merge-match/merge-match';
 import { OPEN_STAGES, applyVisitPatch } from './visits';
 
 @Injectable()
@@ -36,6 +37,19 @@ export class ListingsService {
     return groupAndRepresent(all, settings, this.sources)
       .filter((l) => !!l.removedAt)
       .sort((a, b) => (b.removedAt ?? '').localeCompare(a.removedAt ?? ''));
+  }
+
+  async duplicates(): Promise<{ aId: string; bId: string; score: number; reasons: string[] }[]> {
+    const [all, settings] = await Promise.all([this.store.readAll(), this.costs.get()]);
+    const homes = groupAndRepresent(all, settings, this.sources);
+    const pairs = new Map<string, { aId: string; bId: string; score: number; reasons: string[] }>();
+    for (const home of homes) {
+      for (const { listing: other, score, reasons } of suggestMatches(home, homes.filter((h) => isOtherProperty(home, h)))) {
+        const key = [home.groupId, other.groupId].sort().join('|');
+        if ((pairs.get(key)?.score ?? -1) < score) pairs.set(key, { aId: home.id, bId: other.id, score, reasons });
+      }
+    }
+    return [...pairs.values()].sort((x, y) => y.score - x.score);
   }
 
   async update(id: string, patch: ListingPatch): Promise<Listing> {
