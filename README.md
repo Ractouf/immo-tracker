@@ -18,7 +18,9 @@ Data is stored in JSON files in `server/data/`, with no database. The interface 
 
 ## Run it
 
-Needs Node.js.
+Two ways: with Node.js, or [with Docker](#with-docker).
+
+### With Node.js
 
 ```bash
 # Backend, port 3000
@@ -30,6 +32,25 @@ cd app && npm install && npm run dev
 
 Open http://localhost:5500.
 
+### With Docker
+
+```bash
+docker compose up -d --build
+```
+
+Open http://localhost:5500.
+
+#### Settings
+
+All optional, in a `.env` file at the root of the project. Run `docker compose up -d` again after a change.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `HOST_PORT` | `5500` | Port the app opens on |
+| `HOST_BIND` | `0.0.0.0` | Set to `127.0.0.1` to refuse other devices |
+| `CARTO_API_KEY` | none | Key for the [map](#map) |
+| `TZ` | `Europe/Brussels` | Time zone |
+
 ### Map
 
 The **Carte** tab uses [CARTO](https://carto.com/) basemaps. Get a free API key on https://carto.com/basemaps/apikey/ and add it to a `.env` file at the root of the project:
@@ -37,8 +58,6 @@ The **Carte** tab uses [CARTO](https://carto.com/) basemaps. Get a free API key 
 ```bash
 CARTO_API_KEY=your-key
 ```
-
-Restart the backend after changing it.
 
 Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data).
 
