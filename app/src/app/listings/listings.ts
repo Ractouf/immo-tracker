@@ -114,8 +114,7 @@ export class Listings implements OnInit, AfterViewInit {
   }
 
   async sync(): Promise<void> {
-    const searches = this.searchesService.active;
-    if (searches.length === 0) {
+    if (this.searchesService.active.length === 0) {
       this.setSyncMessage('Active au moins une recherche (bouton Recherches) avant de synchroniser.');
       return;
     }
@@ -123,7 +122,7 @@ export class Listings implements OnInit, AfterViewInit {
     this.syncState = SaveState.Loading;
     this.setSyncMessage(null);
     try {
-      const summary = await this.listingsService.sync(searches);
+      const summary = await this.listingsService.sync();
       await this.store.loadAll();
       this.setSyncMessage(
         `${summary.nouvelles} nouvelle(s), ${summary.misesAJour} mise(s) à jour, ${summary.disparues} disparue(s)` +
