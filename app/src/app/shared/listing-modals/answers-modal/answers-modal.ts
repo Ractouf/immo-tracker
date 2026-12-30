@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { fieldApplies } from '@common/listing-fields.helper';
 import { PEB_ORDER } from '@common/listing-sort.helper';
 import { HEATING_LABELS } from '../../constants/listing-details';
 import { SaveState } from '../../enums/save-state.enum';
@@ -19,8 +20,6 @@ interface Field {
   unit?: string;
   step?: string;
   choices?: { id: string; label: string }[];
-  rent?: boolean;
-  apartment?: boolean;
 }
 
 const YES_NO = [
@@ -28,10 +27,9 @@ const YES_NO = [
   { id: 'false', label: 'Non' },
 ];
 
-const SECTIONS: { title: string; rent?: boolean; fields: Field[] }[] = [
+const SECTIONS: { title: string; fields: Field[] }[] = [
   {
     title: 'Charges',
-    rent: true,
     fields: [
       { key: 'monthlyCharges', label: 'Montant', kind: 'number', unit: '€/mois', step: 'any' },
       { key: 'waterIncluded', label: 'Eau comprise', kind: 'yesNo' },
@@ -46,14 +44,14 @@ const SECTIONS: { title: string; rent?: boolean; fields: Field[] }[] = [
       { key: 'netHabitableSurface', label: 'Surface', kind: 'number', unit: 'm²', step: 'any' },
       { key: 'peb', label: 'PEB', kind: 'choice', choices: PEB_ORDER.map((peb) => ({ id: peb, label: peb })) },
       { key: 'heatingType', label: 'Type de chauffage', kind: 'choice', choices: Object.entries(HEATING_LABELS).map(([id, label]) => ({ id, label })) },
-      { key: 'floor', label: 'Étage', kind: 'number', step: '1', apartment: true },
-      { key: 'hasLift', label: 'Ascenseur', kind: 'yesNo', apartment: true },
+      { key: 'floor', label: 'Étage', kind: 'number', step: '1' },
+      { key: 'hasLift', label: 'Ascenseur', kind: 'yesNo' },
       { key: 'hasTerrace', label: 'Terrasse', kind: 'yesNo' },
       { key: 'hasGarden', label: 'Jardin', kind: 'yesNo' },
       { key: 'hasCellar', label: 'Cave', kind: 'yesNo' },
-      { key: 'isFurnished', label: 'Meublé', kind: 'yesNo', rent: true },
-      { key: 'hasLaundry', label: 'Place pour machine à laver', kind: 'yesNo', rent: true },
-      { key: 'availabilityDate', label: 'Disponible le', kind: 'date', rent: true },
+      { key: 'isFurnished', label: 'Meublé', kind: 'yesNo' },
+      { key: 'hasLaundry', label: 'Place pour machine à laver', kind: 'yesNo' },
+      { key: 'availabilityDate', label: 'Disponible le', kind: 'date' },
     ],
   },
 ];
@@ -81,10 +79,7 @@ export class AnswersModal implements OnInit {
   ) { }
 
   ngOnInit(): void {
-    const rent = this.listing.transaction === 'for-rent';
-    const apartment = !!this.listing.propertyType?.startsWith('APARTMENT');
-    this.sections = SECTIONS.filter((s) => rent || !s.rent)
-      .map((s) => ({ title: s.title, fields: s.fields.filter((f) => (rent || !f.rent) && (apartment || !f.apartment)) }));
+    this.sections = SECTIONS.map((s) => ({ title: s.title, fields: s.fields.filter((f) => fieldApplies(f.key, this.listing)) })).filter((s) => s.fields.length);
     for (const field of this.sections.flatMap((s) => s.fields)) this.initial[field.key] = this.current(field.key);
     this.draft = { ...this.initial };
   }

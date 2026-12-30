@@ -4,7 +4,7 @@ import { ConfirmService } from '../../shared/confirm/confirm.service';
 import { Dropdown } from '../../shared/dropdown/dropdown';
 import { Modal } from '../../shared/modal/modal';
 import { ChecklistTemplateItem } from '../../shared/models/listing.model';
-import { QUESTION_CONDITIONS } from '@common/question-rules.helper';
+import { QUESTION_CONDITIONS } from '@common/listing-fields.helper';
 import { KIND_ITEMS, TRANSACTION_ITEMS, TemplateService } from '../../shared/services/template.service';
 import { Table } from '../../shared/table/table';
 import { TableCellType } from '../../shared/table/table.enum';
@@ -37,7 +37,7 @@ export class TemplateSettings implements OnInit {
 
   readonly transactionItems = TRANSACTION_ITEMS;
   readonly kindItems = KIND_ITEMS;
-  readonly conditionItems = Object.entries(QUESTION_CONDITIONS).map(([id, c]) => ({ id, value: c.label }));
+  readonly conditionItems = Object.entries(QUESTION_CONDITIONS).map(([id, value]) => ({ id, value }));
   attributes: TableAttribute[] = [];
   private readonly badges: TableAttribute[] = [
     { name: 'transactionLabel', label: 'Transaction', type: TableCellType.Badge, options: { color: (v: string) => (v === TRANSACTION_ITEMS[0].value ? ALL_COLOR : 'blue') } },
@@ -100,7 +100,7 @@ export class TemplateSettings implements OnInit {
       ...i,
       transactionLabel: TRANSACTION_ITEMS.find((t) => t.id === i.transaction)!.value,
       kindLabel: KIND_ITEMS.find((k) => k.id === i.kind)!.value,
-      missingLabel: i.missing ? QUESTION_CONDITIONS[i.missing].label : '',
+      missingLabel: i.missing ? QUESTION_CONDITIONS[i.missing] : '',
     }));
   }
 }

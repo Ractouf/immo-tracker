@@ -1,4 +1,4 @@
-import type { QuestionCondition } from '@common/question-rules.helper';
+import type { QuestionCondition } from '@common/listing-fields.helper';
 import type { VisitStage } from '@common/visit-rules.helper';
 
 export type ListingStatus = 'pending' | 'oui' | 'peutetre' | 'non';

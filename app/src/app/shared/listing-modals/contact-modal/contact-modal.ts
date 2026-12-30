@@ -7,7 +7,7 @@ import { ContactProfile, Listing } from '../../models/listing.model';
 import { PricePipe } from '../../pipes/price.pipe';
 import { ContactService } from '../../services/contact.service';
 import { SourcesService } from '../../services/sources.service';
-import { isAsked } from '@common/question-rules.helper';
+import { isAsked } from '@common/listing-fields.helper';
 import { appliesTo } from '@common/visit-rules.helper';
 import { QuestionsService } from '../../services/questions.service';
 import { contactAds, contactMessage } from '../../utils/contact-message';

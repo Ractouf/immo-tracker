@@ -1,3 +1,4 @@
+import { ListingField, fieldApplies } from '@common/listing-fields.helper';
 import { HEATING_LABELS, label } from '../constants/listing-details';
 import { CommuteMode, Listing, NearbyShop, NearbyStop } from '../models/listing.model';
 import { formatDate } from '@angular/common';
@@ -62,16 +63,17 @@ export function costTooltip(listing: Listing, locale: string): string {
 }
 
 export function listingTags(listing: Listing, locale: string): string[] {
+  const applies = (field: ListingField) => fieldApplies(field, listing);
   return [
-    floorLabel(listing.floor),
-    listing.hasLift ? 'Ascenseur' : null,
+    applies('floor') ? floorLabel(listing.floor) : null,
+    applies('hasLift') && listing.hasLift ? 'Ascenseur' : null,
     listing.hasTerrace ? 'Terrasse' : null,
     listing.hasGarden ? 'Jardin' : null,
     listing.hasCellar ? 'Cave' : null,
-    listing.isFurnished ? 'Meublé' : null,
-    listing.answers?.hasLaundry === undefined ? null : listing.answers.hasLaundry ? 'Machine à laver' : 'Pas de machine à laver',
+    applies('isFurnished') && listing.isFurnished ? 'Meublé' : null,
+    !applies('hasLaundry') || listing.answers?.hasLaundry === undefined ? null : listing.answers.hasLaundry ? 'Machine à laver' : 'Pas de machine à laver',
     label(HEATING_LABELS, listing.heatingType),
-    availabilityLabel(listing, locale),
+    applies('availabilityDate') ? availabilityLabel(listing, locale) : null,
   ].filter((tag): tag is string => !!tag);
 }
 

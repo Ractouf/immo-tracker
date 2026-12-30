@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { join } from 'path';
 import { TemplateStore } from '../common/services/template-store.service';
-import { QUESTION_CONDITIONS } from '../common/shared/question-rules.helper';
+import { QUESTION_CONDITIONS } from '../common/shared/listing-fields.helper';
 import type { ChecklistTemplateItem } from '../listings/listing.type';
 
 const FILE = join(__dirname, '..', '..', 'data', 'questions.json');
