@@ -51,9 +51,7 @@
 
     <div class="commands flex-wrap">
       <a class="link blue mr-auto text-sm" [href]="ad.url" target="_blank" rel="noopener">Ouvrir l’annonce <i class="fas fa-arrow-up-right-from-square"></i></a>
-      @if (canMarkContacted) {
-        <button type="button" class="secondary" title="Le bien passe dans Visites, à l’étape Contacté" (click)="contacted.emit()">Message envoyé</button>
-      }
+      <button type="button" class="secondary" title="Le bien passe dans Visites, à l’étape Contacté" (click)="contacted.emit()">Message envoyé</button>
       <button type="button" class="primary" [class]="copyState" (click)="copy(area)">{{ copyState === SaveState.Ok ? 'Copié' : 'Copier' }}</button>
     </div>
   }

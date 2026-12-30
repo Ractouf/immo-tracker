@@ -60,10 +60,6 @@ export class ContactModal implements OnInit {
     }
   }
 
-  get canMarkContacted(): boolean {
-    return !this.listing.visit || this.listing.visit.stage === 'a_contacter';
-  }
-
   write(): void {
     this.edited = false;
     this.message = contactMessage(this.ad, this.sources.label(this.ad.source), this.profile, this.questions.filter((q) => q.selected).map((q) => q.text));
