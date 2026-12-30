@@ -124,7 +124,7 @@ server.registerTool(
   'sync_listings',
   {
     description:
-      "Run the owner's saved search on every site now: new listings, price changes, removed listings, duplicates. Backs the data up first. Takes 1 to 10 minutes. Returns the counts, how many are left to sort, and what happened to the Oui and the visits.",
+      "Run the owner's saved search on every site now: new listings, price changes, removed listings, duplicates. Takes 1 to 10 minutes. Returns the counts, how many are left to sort, and what happened to the Oui and the visits.",
     annotations: { openWorldHint: true },
   },
   async () => text(await sync()),
