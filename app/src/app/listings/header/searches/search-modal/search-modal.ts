@@ -11,6 +11,7 @@ import { SearchesService } from '../../../../shared/services/searches.service';
 import { SourcesService } from '../../../../shared/services/sources.service';
 import { Toggle } from '../../../../shared/toggle/toggle';
 import { SearchRow } from '../search-row/search-row';
+import { randomId } from '../../../../shared/utils/random-id';
 
 type SearchDraft = Omit<ListingSearch, 'postalCodes' | 'sources'> & { postalCodes: string; sources: string[] };
 
@@ -48,7 +49,7 @@ export class SearchModal {
     this.draftFromList = this.modalOpen;
     this.modalOpen = true;
     this.draft = {
-      id: crypto.randomUUID(),
+      id: randomId(),
       name: '',
       active: true,
       sources: this.sourcesService.ids,

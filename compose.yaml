@@ -1,0 +1,17 @@
+services:
+  immo-tracker:
+    build: .
+    image: immo-tracker
+    container_name: immo-tracker
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-0.0.0.0}:${HOST_PORT:-5500}:3000"
+    environment:
+      CARTO_API_KEY: ${CARTO_API_KEY:-}
+      TZ: ${TZ:-Europe/Brussels}
+    volumes:
+      - data:/immo-tracker/server/data
+
+volumes:
+  data:
