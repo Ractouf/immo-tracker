@@ -63,7 +63,7 @@ The **Carte** tab uses [CARTO](https://carto.com/) basemaps. Get a free API key 
 CARTO_API_KEY=your-key
 ```
 
-Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data).
+Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data), through [gtfs.be](https://gtfs.be/).
 
 ### MCP
 

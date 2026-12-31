@@ -1,10 +1,11 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { TransitLine, TransitMode, TransitNetwork, TransitPlatform } from '../transit.type';
 
-export const NETWORK_VERSION = 3;
+export const NETWORK_VERSION = 4;
 
 const MODES: Record<string, TransitMode> = { '0': 'tram', '1': 'metro', '3': 'bus' };
 const NEEDED = new Set(['stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt', 'calendar.txt', 'calendar_dates.txt', 'shapes.txt']);
+const MAX_WEEKS = 8;
 const SHAPE_STEP_METERS = 15;
 const WINDOW_START = 6.5 * 3600;
 const WINDOW_END = 10.5 * 3600;
@@ -19,8 +20,11 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   const table = (name: string) => (files[name] ? parseCsv(text(name)) : []);
 
   const feed = table('feed_info.txt')[0] ?? {};
-  const serviceDate = pickWeekday(feed.feed_start_date ?? '');
-  const running = runningServices(table('calendar.txt'), table('calendar_dates.txt'), serviceDate);
+  const trips = table('trips.txt');
+  const calendar = table('calendar.txt');
+  const exceptions = table('calendar_dates.txt');
+  const serviceDate = busiestTuesday(feed.feed_start_date ?? '', feed.feed_end_date ?? '', calendar, exceptions, trips);
+  const running = runningServices(calendar, exceptions, serviceDate);
 
   const lines: TransitLine[] = [];
   const lineIndexByRoute = new Map<string, number>();
@@ -34,7 +38,7 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   const timetableTrip = new Map<string, number>();
   const tripLines: number[] = [];
   const tripShapeIds: string[] = [];
-  for (const t of table('trips.txt')) {
+  for (const t of trips) {
     const line = lineIndexByRoute.get(t.route_id);
     if (line === undefined) continue;
     lineByTrip.set(t.trip_id, line);
@@ -128,11 +132,21 @@ function readShapes(csv: string, wanted: Set<string>): { shapes: number[][]; sha
   return { shapes, shapeIndex };
 }
 
-function pickWeekday(feedStart: string): string {
+function busiestTuesday(feedStart: string, feedEnd: string, calendar: Record<string, string>[], exceptions: Record<string, string>[], trips: Record<string, string>[]): string {
+  const tripsByService = new Map<string, number>();
+  for (const t of trips) tripsByService.set(t.service_id, (tripsByService.get(t.service_id) ?? 0) + 1);
+
   const date = new Date(`${isoDate(feedStart) || new Date().toISOString().slice(0, 10)}T12:00:00Z`);
-  do date.setUTCDate(date.getUTCDate() + 1);
-  while (date.getUTCDay() !== 2);
-  return date.toISOString().slice(0, 10).replaceAll('-', '');
+  while (date.getUTCDay() !== 2) date.setUTCDate(date.getUTCDate() + 1);
+  let best = { day: '', trips: -1 };
+  for (let week = 0; week < MAX_WEEKS; week++) {
+    const day = date.toISOString().slice(0, 10).replaceAll('-', '');
+    if (week && feedEnd && day > feedEnd) break;
+    const running = [...runningServices(calendar, exceptions, day)].reduce((sum, service) => sum + (tripsByService.get(service) ?? 0), 0);
+    if (running > best.trips) best = { day, trips: running };
+    date.setUTCDate(date.getUTCDate() + 7);
+  }
+  return best.day;
 }
 
 function runningServices(calendar: Record<string, string>[], exceptions: Record<string, string>[], date: string): Set<string> {

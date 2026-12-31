@@ -6,9 +6,9 @@ import { NETWORK_VERSION, buildNetwork } from './helpers/gtfs.helper';
 import { Router, distance, walkSeconds } from './helpers/router.helper';
 import { ListingTransit, NearbyStop, TransitJourney, TransitLine, TransitMode, TransitNetwork } from './transit.type';
 
-const GTFS_URL = process.env.STIB_GTFS_URL ?? 'https://files.mobilitydatabase.org/mdb-1088/latest.zip';
+const GTFS_URL = process.env.STIB_GTFS_URL ?? 'https://data.gtfs.be/stib/gtfs/be-stib-gtfs.zip';
 const CACHE_FILE = join(__dirname, '..', '..', 'data', 'transit-stops.json');
-const MAX_AGE_DAYS = 60;
+const MAX_AGE_DAYS = 30;
 const SEARCH_RADIUS: Record<TransitMode, number> = { metro: 2000, tram: 1200, bus: 800 };
 const COMMUTE_DEPARTURES = [8 * 3600, 8 * 3600 + 600, 8 * 3600 + 1200];
 
@@ -87,4 +87,4 @@ export class TransitService {
   }
 }
 
-const serves = (line: TransitLine, mode: TransitMode) => line.mode === mode && !(mode === 'bus' && /^[MN]/.test(line.ref));
+const serves = (line: TransitLine, mode: TransitMode) => line.mode === mode && !(mode === 'bus' && /^[MNT]/.test(line.ref));
