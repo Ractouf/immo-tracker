@@ -1,15 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import axios from 'axios';
 import { readChargesCover } from '../listings/helpers/charges.helper';
 import type { FetchedDetails, FetchedListing, ListingTransaction, RemovedReason } from '../listings/listing.type';
 import type { ListingSearch } from '../searches/search.type';
-import { mapWithConcurrency } from '../common/utils/concurrency.helper';
-import { BROWSER_USER_AGENT, bool, listingId, num, shortDescription, str } from './helpers/source.helper';
+import { bool, listingId, num, shortDescription, str } from './helpers/source.helper';
+import { ImmowebBrowserService } from './immoweb-browser.service';
 import { SearchResult, SourceAdapter } from './source.type';
 
 const SEARCH_URL = 'https://www.immoweb.be/en/search-results';
 const MAX_PAGES = 50;
-const PAGE_CONCURRENCY = 3;
 
 const GONE = Symbol('gone');
 
@@ -53,6 +51,8 @@ export class ImmowebService implements SourceAdapter {
   readonly label = 'Immoweb';
   private readonly logger = new Logger(ImmowebService.name);
 
+  constructor(private readonly browser: ImmowebBrowserService) { }
+
   async search(search: ListingSearch): Promise<SearchResult> {
     const url = `${SEARCH_URL}/${search.propertyType}/${search.transaction}`;
     const params: Record<string, string> = {
@@ -73,7 +73,7 @@ export class ImmowebService implements SourceAdapter {
 
     const pageCount = Math.min(MAX_PAGES, Math.ceil(first.totalItems / first.results.length));
     const otherPages = Array.from({ length: pageCount - 1 }, (_, index) => index + 2);
-    const rest = await mapWithConcurrency(otherPages, PAGE_CONCURRENCY, (page) => this.fetchPage(url, params, page));
+    const rest = await Promise.all(otherPages.map((page) => this.fetchPage(url, params, page)));
     const results = [first, ...rest].flatMap((page) => page.results);
     const complete = new Set(results.map((raw) => raw.id)).size >= first.totalItems;
     const listings = results.filter((raw) => !raw?.transaction?.sale?.lifeAnnuity).map((raw) => this.mapListing(raw));
@@ -84,7 +84,7 @@ export class ImmowebService implements SourceAdapter {
 
   async isGone(url: string): Promise<RemovedReason | null> {
     try {
-      const response = await axios.get<string>(url, { headers: { 'User-Agent': BROWSER_USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
+      const response = await this.browser.get(url);
       if (response.status === 404 || response.status === 410) return 'offline';
       return response.data.includes('"isSoldOrRented":true') ? 'sold' : null;
     } catch {
@@ -99,7 +99,7 @@ export class ImmowebService implements SourceAdapter {
 
   async fetchPublicSaleUrl(url: string): Promise<string | null> {
     try {
-      const response = await axios.get<string>(url, { headers: { 'User-Agent': BROWSER_USER_AGENT }, timeout: 15000, responseType: 'text' });
+      const response = await this.browser.get(url);
       return response.data.match(/"venue":"(https?:[^"]+)"/)?.[1].replaceAll('\\/', '/') ?? null;
     } catch {
       return null;
@@ -107,7 +107,7 @@ export class ImmowebService implements SourceAdapter {
   }
 
   private async fetchClassified(url: string): Promise<any> {
-    const response = await axios.get<string>(url, { headers: { 'User-Agent': BROWSER_USER_AGENT }, timeout: 15000, responseType: 'text', validateStatus: () => true });
+    const response = await this.browser.get(url);
     if (response.status === 404 || response.status === 410) return GONE;
     if (response.status >= 400) throw new Error(`Immoweb answered ${response.status} for ${url}`);
     const match = response.data.match(/window\.classified = (\{.*?\});\s*\n/s);
@@ -116,15 +116,10 @@ export class ImmowebService implements SourceAdapter {
   }
 
   private async fetchPage(url: string, params: Record<string, string>, page: number): Promise<{ totalItems: number; results: any[] }> {
-    const response = await axios.get(url, {
-      params: { ...params, page },
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': BROWSER_USER_AGENT,
-      },
-      timeout: 15000,
-    });
-    return { totalItems: response.data.totalItems ?? 0, results: response.data.results ?? [] };
+    const response = await this.browser.get(`${url}?${new URLSearchParams({ ...params, page: String(page) })}`, 'application/json');
+    if (response.status >= 400) throw new Error(`Immoweb answered ${response.status} for page ${page}`);
+    const { totalItems, results } = JSON.parse(response.data);
+    return { totalItems: totalItems ?? 0, results: results ?? [] };
   }
 
   private mapListing(raw: any): FetchedListing {

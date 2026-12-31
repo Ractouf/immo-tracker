@@ -32,7 +32,11 @@ cd app && npm install && npm run dev
 
 Open http://localhost:5500.
 
+Immoweb only answers real browsers, so each sync uses [Google Chrome](https://www.google.com/chrome/), which has to be installed. On a Mac it opens in the background. If a "Verify you are human" check appears, solve it within 2 minutes and the sync continues.
+
 ### With Docker
+
+Immoweb can't sync in Docker, as the container has no Chrome. Immovlan can.
 
 ```bash
 docker compose up -d --build
