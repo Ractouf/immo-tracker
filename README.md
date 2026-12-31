@@ -10,7 +10,7 @@ These sites show you the listings, but they don't remember which ones you've alr
 - Sort each listing into **Yes**, **Maybe** or **No**. New ones wait in a **To sort** tab.
 - Tracks price changes, and spots listings that were sold or removed.
 - Shows the same home posted on several sites, or by several agencies, as one listing.
-- Shows the nearest metro, tram and bus stops, and the travel time to the places you go to often by public transport, bike and car.
+- Shows the nearest metro, tram, bus and train stops, and the travel time to the places you go to often by public transport, bike and car.
 - Plans your visits, with a checklist for each one.
 - Stats per real estate agency.
 
@@ -63,7 +63,7 @@ The **Carte** tab uses [CARTO](https://carto.com/) basemaps. Get a free API key 
 CARTO_API_KEY=your-key
 ```
 
-Transport stops and lines come from STIB's open data (CC BY 4.0, Source: STIB - Open Data), through [gtfs.be](https://gtfs.be/).
+Transport stops and lines come from the open data of STIB (CC BY 4.0, Source: STIB - Open Data) and SNCB, through [gtfs.be](https://gtfs.be/).
 
 ### MCP
 

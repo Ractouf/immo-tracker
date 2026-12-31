@@ -1,4 +1,4 @@
-export type TransitMode = 'metro' | 'tram' | 'bus';
+export type TransitMode = 'metro' | 'tram' | 'bus' | 'train';
 
 export interface TransitLine {
   ref: string;
@@ -41,6 +41,7 @@ export interface ListingTransit {
   metro: NearbyStop | null;
   tram: NearbyStop | null;
   bus: NearbyStop | null;
+  train: NearbyStop | null;
   nearestWalkMinutes: number | null;
   source: string;
 }

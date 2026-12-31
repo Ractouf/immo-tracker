@@ -52,6 +52,7 @@ export interface ListingTransit {
   metro: NearbyStop | null;
   tram: NearbyStop | null;
   bus: NearbyStop | null;
+  train?: NearbyStop | null;
   nearestWalkMinutes: number | null;
   source: string;
 }

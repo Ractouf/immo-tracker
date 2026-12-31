@@ -45,6 +45,7 @@ export function listingAttributes(): TableAttribute[] {
     { name: 'transit.nearestWalkMinutes', label: 'Transports', unit: 'min à pied', type: TableCellType.Number, param: 'stop-min' },
     { name: 'transit.metro.walkMinutes', label: 'Métro', unit: 'min à pied', type: TableCellType.Number, param: 'metro-min' },
     { name: 'transit.tram.walkMinutes', label: 'Tram', unit: 'min à pied', type: TableCellType.Number, param: 'tram-min' },
+    { name: 'transit.train.walkMinutes', label: 'Train', unit: 'min à pied', type: TableCellType.Number, param: 'train-min' },
     { name: 'commuteTransitMinutes', label: 'Trajet en transports', unit: 'min', type: TableCellType.Number, param: 'commute-transit' },
     { name: 'commuteBikeMinutes', label: 'Trajet à vélo', unit: 'min', type: TableCellType.Number, param: 'commute-bike' },
     { name: 'commuteCarMinutes', label: 'Trajet en voiture', unit: 'min', type: TableCellType.Number, param: 'commute-car' },

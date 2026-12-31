@@ -46,7 +46,7 @@ export function summarize(l: Listing) {
     built: known(l.constructionYear),
     available: l.availableImmediately ? 'now' : known(l.availabilityDate),
     transit: l.transit
-      ? (['metro', 'tram', 'bus'] as const).flatMap((mode) => {
+      ? (['metro', 'tram', 'bus', 'train'] as const).flatMap((mode) => {
           const stop = l.transit?.[mode];
           return stop ? [`${mode}: ${stop.name} ${stop.walkMinutes}min [${stop.lines.map((line) => line.ref).join(',')}]`] : [];
         })

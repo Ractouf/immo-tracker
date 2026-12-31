@@ -1,33 +1,39 @@
 import { Injectable, Logger } from '@nestjs/common';
 import axios from 'axios';
 import { promises as fs } from 'fs';
-import { dirname, join } from 'path';
+import { join } from 'path';
 import { NETWORK_VERSION, buildNetwork } from './helpers/gtfs.helper';
 import { Router, distance, walkSeconds } from './helpers/router.helper';
 import { ListingTransit, NearbyStop, TransitJourney, TransitLine, TransitMode, TransitNetwork } from './transit.type';
 
-const GTFS_URL = process.env.STIB_GTFS_URL ?? 'https://data.gtfs.be/stib/gtfs/be-stib-gtfs.zip';
-const CACHE_FILE = join(__dirname, '..', '..', 'data', 'transit-stops.json');
+const DATA_DIR = join(__dirname, '..', '..', 'data');
+const OPERATORS = {
+  stib: { label: 'STIB', url: process.env.STIB_GTFS_URL ?? 'https://data.gtfs.be/stib/gtfs/be-stib-gtfs.zip', file: 'transit-stops.json' },
+  sncb: { label: 'SNCB', url: 'https://data.gtfs.be/sncb/gtfs/be-sncb-gtfs.zip', file: 'transit-stops-sncb.json' },
+};
 const MAX_AGE_DAYS = 30;
-const SEARCH_RADIUS: Record<TransitMode, number> = { metro: 2000, tram: 1200, bus: 800 };
+const SEARCH_RADIUS: Record<TransitMode, number> = { metro: 2000, tram: 1200, bus: 800, train: 2000 };
 const COMMUTE_DEPARTURES = [8 * 3600, 8 * 3600 + 600, 8 * 3600 + 1200];
+
+type Operator = keyof typeof OPERATORS;
 
 @Injectable()
 export class TransitService {
   private readonly logger = new Logger(TransitService.name);
-  private network?: Promise<{ network: TransitNetwork; router: Router }>;
+  private readonly networks = new Map<Operator, Promise<TransitNetwork>>();
+  private router?: Router;
 
   async nearby(lat: number | null, lon: number | null): Promise<ListingTransit | null> {
     if (lat === null || lon === null) return null;
-    const { network } = await this.load();
-    const nearest = (mode: TransitMode) => this.nearest(network, lat, lon, mode);
-    const stops = { metro: nearest('metro'), tram: nearest('tram'), bus: nearest('bus') };
+    const [stib, sncb] = await Promise.all([this.network('stib'), this.network('sncb')]);
+    const nearest = (network: TransitNetwork, mode: TransitMode) => this.nearest(network, lat, lon, mode);
+    const stops = { metro: nearest(stib, 'metro'), tram: nearest(stib, 'tram'), bus: nearest(stib, 'bus'), train: nearest(sncb, 'train') };
     const minutes = Object.values(stops).flatMap((s) => (s ? [s.walkMinutes] : []));
-    return { ...stops, nearestWalkMinutes: minutes.length ? Math.min(...minutes) : null, source: `STIB - Open Data - ${network.feedStart}` };
+    return { ...stops, nearestWalkMinutes: minutes.length ? Math.min(...minutes) : null, source: `STIB - Open Data - ${stib.feedStart}, SNCB - Open Data - ${sncb.feedStart}` };
   }
 
   async commute(fromLat: number, fromLon: number, toLat: number, toLon: number): Promise<TransitJourney | null> {
-    const { router } = await this.load();
+    const router = await this.commuteRouter();
     const journeys = COMMUTE_DEPARTURES.map((t) => router.route(fromLat, fromLon, toLat, toLon, t));
     if (journeys.some((j) => !j)) return null;
     return (journeys as TransitJourney[]).sort((a, b) => a.minutes - b.minutes)[1];
@@ -47,8 +53,7 @@ export class TransitService {
       if (p.name !== best.name || distance(lat, lon, p.lat, p.lon) > best.meters + 300) continue;
       for (const l of p.lines) if (serves(network.lines[l], mode)) lineIndexes.add(l);
     }
-    const lines = [...lineIndexes]
-      .map((l) => network.lines[l])
+    const lines = [...new Map([...lineIndexes].map((l) => [network.lines[l].ref, network.lines[l]])).values()]
       .sort((a, b) => a.ref.localeCompare(b.ref, undefined, { numeric: true }))
       .map(({ mode: _, ...line }) => line);
     return {
@@ -61,29 +66,48 @@ export class TransitService {
     };
   }
 
-  private load(): Promise<{ network: TransitNetwork; router: Router }> {
-    this.network ??= this.readOrBuild().then((network) => ({ network, router: new Router(network) })).catch((error) => {
-      this.network = undefined;
-      throw error;
-    });
-    return this.network;
+  private network(operator: Operator): Promise<TransitNetwork> {
+    const known = this.networks.get(operator);
+    if (known) return known;
+    const network = this.readOrBuild(operator);
+    this.networks.set(operator, network);
+    network.catch(() => this.networks.delete(operator));
+    return network;
   }
 
-  private async readOrBuild(): Promise<TransitNetwork> {
+  private async commuteRouter(): Promise<Router> {
+    const network = await this.network('stib');
+    return (this.router ??= new Router(network));
+  }
+
+  private async readOrBuild(operator: Operator): Promise<TransitNetwork> {
+    const { label, url, file } = OPERATORS[operator];
+    const cached = await this.readCache(join(DATA_DIR, file));
+    if (cached && Date.now() - Date.parse(cached.builtAt) < MAX_AGE_DAYS * 86_400_000) return cached;
+
     try {
-      const cached = JSON.parse(await fs.readFile(CACHE_FILE, 'utf-8')) as TransitNetwork;
-      if (cached.version === NETWORK_VERSION && Date.now() - Date.parse(cached.builtAt) < MAX_AGE_DAYS * 86_400_000) return cached;
+      this.logger.log(`Downloading ${label} transit network from ${url}`);
+      const response = await axios.get<ArrayBuffer>(url, { responseType: 'arraybuffer', timeout: 120_000 });
+      const network = buildNetwork(new Uint8Array(response.data));
+      await fs.mkdir(DATA_DIR, { recursive: true });
+      await fs.writeFile(join(DATA_DIR, file), JSON.stringify(network), 'utf-8');
+      this.logger.log(`${label} network: ${network.platforms.length} platforms, ${network.lines.length} lines (feed from ${network.feedStart}, timetable of ${network.serviceDate}, ${network.connections.length / 5} departures)`);
+      return network;
+    } catch (error) {
+      if (!cached) throw error;
+      this.logger.warn(`${label} network not refreshed, using the one from ${cached.builtAt}: ${(error as Error).message}`);
+      return cached;
+    }
+  }
+
+  private async readCache(path: string): Promise<TransitNetwork | null> {
+    try {
+      const cached = JSON.parse(await fs.readFile(path, 'utf-8')) as TransitNetwork;
+      return cached.version === NETWORK_VERSION ? cached : null;
     } catch (error: any) {
       if (error.code !== 'ENOENT') throw error;
+      return null;
     }
-
-    this.logger.log(`Downloading STIB transit network from ${GTFS_URL}`);
-    const response = await axios.get<ArrayBuffer>(GTFS_URL, { responseType: 'arraybuffer', timeout: 120_000 });
-    const network = buildNetwork(new Uint8Array(response.data));
-    await fs.mkdir(dirname(CACHE_FILE), { recursive: true });
-    await fs.writeFile(CACHE_FILE, JSON.stringify(network), 'utf-8');
-    this.logger.log(`Transit network: ${network.platforms.length} platforms, ${network.lines.length} lines (feed from ${network.feedStart}, timetable of ${network.serviceDate}, ${network.connections.length / 5} departures)`);
-    return network;
   }
 }
 

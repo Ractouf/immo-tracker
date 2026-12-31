@@ -115,6 +115,7 @@ export const TRANSIT_MODES = [
   { key: 'metro', label: 'Métro', icon: 'train-subway' },
   { key: 'tram', label: 'Tram', icon: 'train-tram' },
   { key: 'bus', label: 'Bus', icon: 'bus' },
+  { key: 'train', label: 'Train', icon: 'train' },
 ] as const;
 
 export const STOP_CHIP_CLASS = 'inline-flex w-max items-center gap-1 rounded-md bg-white py-0.5 pr-1.5 pl-1 text-xs text-gray-600 ring-1';

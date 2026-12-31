@@ -1,9 +1,9 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { TransitLine, TransitMode, TransitNetwork, TransitPlatform } from '../transit.type';
 
-export const NETWORK_VERSION = 4;
+export const NETWORK_VERSION = 5;
 
-const MODES: Record<string, TransitMode> = { '0': 'tram', '1': 'metro', '3': 'bus' };
+const MODES: Record<string, TransitMode> = { '0': 'tram', '1': 'metro', '3': 'bus', '100': 'train', '101': 'train', '103': 'train' };
 const NEEDED = new Set(['stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt', 'calendar.txt', 'calendar_dates.txt', 'shapes.txt']);
 const MAX_WEEKS = 8;
 const SHAPE_STEP_METERS = 15;
@@ -34,15 +34,12 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
     lineIndexByRoute.set(r.route_id, lines.push({ ref: r.route_short_name, mode, color: r.route_color || null, textColor: r.route_text_color || null }) - 1);
   }
 
-  const lineByTrip = new Map<string, number>();
   const timetableTrip = new Map<string, number>();
   const tripLines: number[] = [];
   const tripShapeIds: string[] = [];
   for (const t of trips) {
     const line = lineIndexByRoute.get(t.route_id);
-    if (line === undefined) continue;
-    lineByTrip.set(t.trip_id, line);
-    if (!running.has(t.service_id)) continue;
+    if (line === undefined || !running.has(t.service_id)) continue;
     timetableTrip.set(t.trip_id, tripLines.push(line) - 1);
     tripShapeIds.push(t.shape_id ?? '');
   }
@@ -64,15 +61,13 @@ export function buildNetwork(zip: Uint8Array): TransitNetwork {
   const [tripCol, stopCol, seqCol, arrCol, depCol] = [col('trip_id'), col('stop_id'), col('stop_sequence'), col('arrival_time'), col('departure_time')];
   for (let i = 1; i < stopTimes.length; i++) {
     const cols = stopTimes[i].split(',');
-    const line = lineByTrip.get(cols[tripCol]);
+    const trip = timetableTrip.get(cols[tripCol]);
     const platform = platformByStop.get(cols[stopCol]?.trim());
-    if (line === undefined || platform === undefined) continue;
+    if (trip === undefined || platform === undefined) continue;
     let served = linesByPlatform.get(platform);
     if (!served) linesByPlatform.set(platform, (served = new Set()));
-    served.add(line);
+    served.add(tripLines[trip]);
 
-    const trip = timetableTrip.get(cols[tripCol]);
-    if (trip === undefined) continue;
     let stops = stopsByTrip.get(trip);
     if (!stops) stopsByTrip.set(trip, (stops = []));
     stops.push([Number(cols[seqCol]), platform, seconds(cols[arrCol]), seconds(cols[depCol])]);
