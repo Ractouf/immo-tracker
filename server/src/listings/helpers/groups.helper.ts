@@ -47,11 +47,12 @@ export function autoMergeAll(all: Listing[]): number {
     }
   }
 
+  const toSort = all.filter((l) => !l.removedAt && l.status === 'pending');
   let merged = 0;
-  for (const listing of all) {
-    if (listing.removedAt || groupSize.get(listing.groupId) !== 1) continue;
+  for (const listing of toSort) {
+    if (groupSize.get(listing.groupId) !== 1) continue;
     const splitGroups = new Set((splitPartners.get(listing.id) ?? []).map((id) => byId.get(id)?.groupId));
-    const target = autoMergeTarget(listing, all.filter((other) => other.groupId !== listing.groupId && !splitGroups.has(other.groupId)));
+    const target = autoMergeTarget(listing, toSort.filter((other) => other.groupId !== listing.groupId && !splitGroups.has(other.groupId)));
     if (!target) continue;
     groupSize.set(target.groupId, groupSize.get(target.groupId)! + 1);
     groupSize.delete(listing.groupId);
